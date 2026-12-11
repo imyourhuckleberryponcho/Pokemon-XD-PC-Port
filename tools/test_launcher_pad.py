@@ -652,7 +652,7 @@ def scenario_modgames(r):
 
 
 PAD_DOWN_TO_REMOVE = 6
-PAD_DOWN_TO_ALLOW = 5
+PAD_DOWN_TO_ALLOW = 6
 
 def scenario_extrausum(r):
 
@@ -752,7 +752,7 @@ def scenario_modtools(r):
     check(r.has(r'Checked "A Good Mod" before switching it on: nothing wrong found'), 'a good mod is checked and goes on with one line, no window')
 
 
-PAD_DOWN_TO_CHECK = 5
+PAD_DOWN_TO_CHECK = 6
 PAD_DOWN_NEXT_MOD = 2
 
 SCENARIOS = {

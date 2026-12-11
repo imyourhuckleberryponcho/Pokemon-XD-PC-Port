@@ -64,6 +64,9 @@ extern "C" void* fightFloor_GetAttackPokemonPtr(void* floor);
 
 namespace xd::follower {
 int SetSlot(const std::string& mod, int slot, int row, std::string& why, int species);
+int SetPlayer2(const std::string& mod, int slot, int row, std::string& why, int species);
+void KeepBeside();
+void ClearPlayer2(const std::string& mod);
 bool ParseModel(const engine::script::Value& v, int& row, int& species);
 void PuppetFrame();
 void DescribeSlot(int slot, char* out, size_t size);
@@ -328,8 +331,10 @@ void Tick() {
   xd::follower::PuppetFrame();
   if (sSettle > 0 && --sSettle == 0) {
     xd::follower::ApplyPending();
-    if (sMember != 0 && !Shown()) xd::follower::Reapply();
+    if (sMember != 0) xd::follower::Reapply();
     if (sMember != 0 && Shown()) PlaceBeside();
+  } else if (sSettle == 0 && sMember != 0) {
+    xd::follower::KeepBeside();
   }
   if (!Shown()) return;
   sInTick = true;
@@ -511,7 +516,7 @@ Value ApiEnable(const std::string& mod, const std::vector<Value>& args, std::str
   std::string why;
   sBlendSlot = static_cast<int>(args[0].integer);
   *XD_BLEND_HOOK = AlwaysBlend;
-  const int r = xd::follower::SetSlot(mod, static_cast<int>(args[0].integer), row, why, species);
+  const int r = xd::follower::SetPlayer2(mod, static_cast<int>(args[0].integer), row, why, species);
   if (r != 0) {
     sBlendSlot = sMember;
     if (sMember == 0) *XD_BLEND_HOOK = nullptr;
@@ -532,7 +537,7 @@ Value ApiDisable(const std::string& mod, const std::vector<Value>&, std::string&
   sMember = 0;
   sBlendSlot = 0;
   *XD_BLEND_HOOK = nullptr;
-  xd::follower::ClearSlot(mod);
+  xd::follower::ClearPlayer2(mod);
   std::fprintf(stderr, "[script %s] player2_disable\n", mod.c_str());
   return Status("ok");
 }

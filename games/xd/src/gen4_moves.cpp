@@ -1872,6 +1872,7 @@ uint8_t fightSeqFightOutPokemonTokuseiCheckWazaHit(void* attacker, void* defende
   if (Gen4On() && defender != nullptr) {
     uint8_t motor = 0;
     if (xd::gen4::MotorDriveHit(attacker, defender, waza, &motor)) return motor;
+    if (xd::gen4::RodDrainHit(attacker, defender, waza, &motor)) return motor;
     xd::gen4::MoldScope mold(attacker, defender);
     const uint16_t ab = fightOutPokemonGetTokuseiDataId(defender);
     if (ab == kLevitate && GravityActive()) {

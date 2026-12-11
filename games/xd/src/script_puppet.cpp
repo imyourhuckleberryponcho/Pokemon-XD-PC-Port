@@ -82,6 +82,8 @@ extern uint32_t pokemon_pkx_data_number;
 namespace {
 void* sSeq = nullptr;
 _GSmodel* sModel = nullptr;
+int sModelFloor = -1;
+void* sModelRoot = nullptr;
 GSthread* sLoader = nullptr;
 int sSpecies = 0;
 int sLoadedModelId = 0;
@@ -303,6 +305,7 @@ bool LoadOnce() {
                    hero, sHeight, sHeight / hero, sScale, Metres(sSpecies), lo.y, sHover ? ", floats" : "", sUpright ? ", upright" : "", sLying ? ", sits up (lies on its back)" : "", OldRule() ? " (round-3 rule)" : "",
                    zext, hi.x - lo.x);
       sSeq = seq, sModel = m;
+      sModelFloor = xd::locomotion::CurrentFloor(), sModelRoot = xd::locomotion::RootJoint(m);
       int national = 0;
       for (const engine::pokedex::Species& sp : xd::pokedex::All())
         if (static_cast<int>(sp.index) == sSpecies) national = sp.national;
@@ -317,6 +320,15 @@ int32_t LoadThread() {
   while (LoadOnce()) {}
   sLoader = nullptr;
   return 1;
+}
+bool ModelGone() {
+  if (sModel == nullptr || xd::locomotion::ModelStillThere(sModel, sModelFloor, sModelRoot)) return false;
+  std::fprintf(stderr, "[puppet] species %d: its model went with its room (room 0x%X, now 0x%X): let go untouched\n", sSpecies,
+               static_cast<unsigned>(sModelFloor), static_cast<unsigned>(xd::locomotion::CurrentFloor()));
+  sWalker.Detach();
+  sSeq = nullptr, sModel = nullptr, sFileGroup = 0, sHaveLast = false, sHaveYaw = false;
+  FxReset();
+  return true;
 }
 struct Cycle { bool on = false; uint32_t start = 0, every = 0; std::vector<int> list; size_t next = 0; };
 Cycle& TheCycle() {
@@ -364,6 +376,7 @@ void Start(int species) {
 }
 
 void Stop() {
+  ModelGone();
   sWalker.Detach();
   if (sLoader == nullptr) FxFree();
   if (sSeq != nullptr && sLoader == nullptr) {
@@ -392,6 +405,7 @@ float DrawnHeight() { return sHeight; }
 void React(const GSvec& hero) { sReact = 24, sReactTo = hero; }
 
 void Recall() {
+  ModelGone();
   if (sModel != nullptr && sBall != 3) sBall = 1, sBallT = 0, FxBegin(true, false);
   else sBall = 3;
   sAppearOnLoad = false;
@@ -405,6 +419,7 @@ bool RecallDone() { return sBall == 3 || (sModel == nullptr && sLoader == nullpt
 void SendOut(bool cry) {
   sHaveLast = false;
   sCry = cry ? 1 : 0;
+  ModelGone();
   if (sModel != nullptr) sBall = 2, sBallT = 0, sAppearOnLoad = false, FxBegin(false, false);
   else sBall = 0, sAppearOnLoad = true;
 }
@@ -529,7 +544,7 @@ void Frame(const GSvec& pos, const GSvec& rot, bool shown) {
     Start(c.list[c.next++]);
     return;
   }
-  if (sModel == nullptr) return;
+  if (sModel == nullptr || ModelGone()) return;
   if (sFxPhase == 3) {
     GSvec before{0, 0, 0};
     GSmodelGetPosition(sModel, &before);

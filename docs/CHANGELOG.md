@@ -7,6 +7,18 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.4
+
+- **Fix: purified Shadow Pokemon can be traded online**: every purified Shadow Pokemon was refused at the trade ("a Shadow Pokemon that is not purified"). Purified ones from More Shadow Pokemon past the game's own 128 can now be traded at the Pokemon Center PC too. Both players need 0.9.4: an older game still refuses them.
+- **Shiny Shadow Pokemon in trades**: with the New Game option "Shadow Pokemon can be shiny", a shiny Shadow Pokemon can be traded once it is purified (it was refused as "Shadow Pokemon can't be shiny"). Not purified, it still can't leave your game. A save that plays the original game doesn't take one. Both players need 0.9.4.
+- **More Shadow Pokemon in online battles**: the extra Shadow Pokemon of More Shadow Pokemon (past the game's own 128) can battle online once they are purified; they battle as the ordinary Pokemon they are now. Not purified, they still can't.
+- **Fix: a possible crash with the walking Pokemon** when leaving a room (a tester's crash leaving Kaminko's manor): the walking Pokemon no longer touches a model that went away with the room.
+- **Fix: taking a Pokemon out of a mod** (launcher Save page): every Pokemon was refused as unreadable since 0.7.3; the plain game's check reads them again.
+- **Fix: stuck while changing keyboard keys with a controller**: on the in-game SETTINGS page (CONTROLS, Keyboard keys, also Player 2's), choosing a row waits for a key; until now only Esc on the keyboard got you out, so with a controller in your hands the game seemed frozen. B or START on the controller now keeps the old key too, and the message says so.
+- **Fix: Co-op: Player 2 together with Pokemon Follow**: after opening and closing the party menu, Player 2 no longer turns into the lab's little girl (the look you chose comes back after every room change and menu), and the Pokemon Follow Pokemon now walks behind you both instead of taking Player 2's place. No mod update needed.
+- **Fix: Disarming Voice always missed** (Gen 5-7 Pokemon): it now never misses, as in the later games. The same was true of Clear Smog, Hyperspace Hole and Hyperspace Fury. Your existing Gen 5-7 pack is corrected when the game starts: nothing to make again.
+- **Fix: Storm Drain and Lightning Rod with the Gen 5, 6 or 7 rules**: a Water move (Storm Drain) or an Electric move (Lightning Rod, Thunder Wave included) now does nothing to the Pokemon and raises its Sp. Atk, as from Black / White on. With XD's own rules and the Gen 4 rules they still only draw the move in a double battle, as in Ruby / Sapphire and Diamond / Pearl.
+
 ## 0.9.3
 
 - **Mod updates for mods you installed yourself**: the launcher's mod browser (Mods page, Browse) now recognises a mod however you installed it (unzipped by hand, a Thunderstore mod manager, an older launcher) and says "Installed (up to date)", "Update available", "Update needs port X" or "Installed (newer than the store)". "Update" replaces it in its own folder; the old version is kept for "Roll back", and what your PC made for it from your discs is kept. A download that turns out to be a different mod with a similar name is added beside yours instead of replacing it.

@@ -10911,8 +10911,8 @@
 = %s already presses %s. Swap them?
 > %s drückt schon %s. Tauschen?
 
-= Press the new key for %s. Esc keeps the old one.
-> Neue Taste für %s drücken. Esc behält die alte.
+= Press the new key for %s. Esc or B on a controller keeps the old one.
+> Neue Taste für %s drücken. Esc oder B am Controller behält die alte.
 
 = Press the new button for %s. Waiting keeps the old one.
 > Neuen Knopf für %s drücken. Warten behält den alten.

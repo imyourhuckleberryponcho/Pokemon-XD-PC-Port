@@ -197,6 +197,38 @@ Saves, settings, mods, logs and bug reports live in one data folder: {p['data']}
 """
 
 
+NEW_094 = """New in 0.9.4
+------------
+- Fix: purified Shadow Pokemon can be traded online: every purified Shadow Pokemon was refused at the trade ("a Shadow
+  Pokemon that is not purified"). Purified ones from More Shadow Pokemon past the game's own 128 can now be traded at
+  the Pokemon Center PC too. Both players need 0.9.4: an older game still refuses them.
+- Shiny Shadow Pokemon in trades: with the New Game option "Shadow Pokemon can be shiny", a shiny Shadow Pokemon can
+  be traded once it is purified (it was refused as "Shadow Pokemon can't be shiny"). Not purified, it still can't
+  leave your game. A save that plays the original game doesn't take one. Both players need 0.9.4.
+- More Shadow Pokemon in online battles: the extra Shadow Pokemon of More Shadow Pokemon (past the game's own 128) can
+  battle online once they are purified; they battle as the ordinary Pokemon they are now. Not purified, they still
+  can't.
+- Fix: a possible crash with the walking Pokemon when leaving a room (a tester's crash leaving Kaminko's manor): the
+  walking Pokemon no longer touches a model that went away with the room.
+- Fix: taking a Pokemon out of a mod (launcher Save page): every Pokemon was refused as unreadable since 0.7.3; the
+  plain game's check reads them again.
+- Fix: stuck while changing keyboard keys with a controller: on the in-game SETTINGS page (CONTROLS, Keyboard keys,
+  also Player 2's), choosing a row waits for a key; until now only Esc on the keyboard got you out, so with a
+  controller in your hands the game seemed frozen. B or START on the controller now keeps the old key too, and the
+  message says so.
+- Fix: Co-op: Player 2 together with Pokemon Follow: after opening and closing the party menu, Player 2 no longer
+  turns into the lab's little girl (the look you chose comes back after every room change and menu), and the Pokemon
+  Follow Pokemon now walks behind you both instead of taking Player 2's place. No mod update needed.
+- Fix: Disarming Voice always missed (Gen 5-7 Pokemon): it now never misses, as in the later games. The same was true
+  of Clear Smog, Hyperspace Hole and Hyperspace Fury. Your existing Gen 5-7 pack is corrected when the game starts:
+  nothing to make again.
+- Fix: Storm Drain and Lightning Rod with the Gen 5, 6 or 7 rules: a Water move (Storm Drain) or an Electric move
+  (Lightning Rod, Thunder Wave included) now does nothing to the Pokemon and raises its Sp. Atk, as from Black / White
+  on. With XD's own rules and the Gen 4 rules they still only draw the move in a double battle, as in Ruby / Sapphire
+  and Diamond / Pearl.
+"""
+
+
 NEW_093 = """New in 0.9.3
 ------------
 - Mod updates for mods you installed yourself: the launcher's mod browser (Mods page, Browse) now recognises a mod
@@ -1184,7 +1216,7 @@ The full history is on the GitHub releases page: """ + RELEASES_URL + """
 
 
 def new_in():
-    return NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
+    return NEW_094 + chr(10) + NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
 
 
 def known_issues(system):
