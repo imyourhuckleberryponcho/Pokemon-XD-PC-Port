@@ -16,6 +16,7 @@ struct GSvec {
 extern "C" {
 void PortInput_SetPadSwapFn(int (*fn)(void));
 int PortInput_Pad2Stick(void);
+int PortInput_Pad2Present(void);
 extern int32_t (*PortXD_HeroMemberPad)(int32_t member);
 extern int32_t (*PortXD_PlayerTwoMember)(void);
 extern int32_t (*PortXD_FieldCameraTarget)(GSvec* out);
@@ -104,9 +105,11 @@ constexpr int kStuckFrames = 20;
 constexpr int kStickWalk = 40;
 
 void CheckP1Step();
+bool Pad2Here();
 int32_t P2Member() {
   if (sMember == 0) return -1;
   CheckP1Step();
+  if (!Pad2Here()) return -1;
   return sMember;
 }
 
@@ -268,6 +271,16 @@ void Trace(const char* tag, int call) {
   std::fflush(f);
 }
 
+bool Pad2Here() {
+  const bool here = PortInput_Pad2Present() != 0;
+  static int said = -1;
+  if (sMember != 0 && said != (here ? 1 : 0)) {
+    said = here ? 1 : 0;
+    std::fprintf(stderr, "[player2] controller 2 %s\n", here ? "is plugged in: both players walk by their own controllers (the tether holds both)"
+                                                             : "is not plugged in: Player 1 walks freely, Player 2 is brought along behind");
+  }
+  return here;
+}
 GSvec sP1From{0, 0, 0};
 int32_t sP1Pass = -1;
 void CheckP1Step() {
@@ -279,6 +292,11 @@ void CheckP1Step() {
   const float lastLen = sP1Pass == pokecoloFrameCounter - 1 ? sLastStep[0] : 0.0f;
   sP1Pass = pokecoloFrameCounter;
   if (step >= kJump) return;
+  if (!Pad2Here()) {
+    sLastStep[0] = step;
+    sA = a;
+    return;
+  }
   bool held = false;
   const GSvec to = Hold(sP1From, a, b, lastLen, &held);
   if (held) LogHeld("P1", to, b);
@@ -318,9 +336,14 @@ void Tick() {
   GSvec a, b;
   const bool both = Pos(0, &a) && Pos(sMember, &b);
   if (both) sFramed = Aim(a, b, sCamFollows);
-  PortXD_HeroMoveRunMember(sMember);
+  const bool pad2 = Pad2Here();
+  if (!pad2) {
+    if (both) sA = a, sB = b, sHaveAB = true, sABFrame = pokecoloFrameCounter, sP1From = a;
+    else sHaveAB = false;
+  }
+  if (pad2) PortXD_HeroMoveRunMember(sMember);
   GSvec b2;
-  if (both && Pos(sMember, &b2)) {
+  if (pad2 && both && Pos(sMember, &b2)) {
     const float rawStep = DistXZ(b, b2);
     if (DistXZ(b2, b) < kJump) {
       bool held = false;
@@ -359,7 +382,7 @@ void Tick() {
     sLastStep[1] = DistXZ(b, b2);
     sA = a, sB = b2, sHaveAB = true, sABFrame = pokecoloFrameCounter;
     sP1From = a;
-  } else {
+  } else if (pad2) {
     sHaveAB = false;
   }
   if (Pos(0, &a) && Pos(sMember, &b)) {

@@ -12714,3 +12714,66 @@
 
 = Installing it would be refused here.
 > Qui l'installazione verrebbe rifiutata.
+
+= 1 mod update available on %s: %s.
+> 1 aggiornamento di mod disponibile su %s: %s.
+
+= %d mod updates available on %s: %s.
+> %d aggiornamenti di mod disponibili su %s: %s.
+
+= See the updates
+> Vedi gli aggiornamenti
+
+= Looking for updates of your mods on %s...
+> Ricerca di aggiornamenti delle tue mod su %s...
+
+= Look for updates on %s when the launcher starts
+> Cerca aggiornamenti su %s all'avvio del launcher
+
+= Look now
+> Cerca ora
+
+= Update needs port %s
+> L'aggiornamento richiede il port %s
+
+= Installed (up to date)
+> Installata (aggiornata)
+
+= Installed (newer than the store)
+> Installata (più recente dello store)
+
+= Installed (not from the store)
+> Installata (non dallo store)
+
+= Check for mod updates when the launcher starts?
+> Cercare aggiornamenti delle mod all'avvio del launcher?
+
+= If you say yes, each time the launcher starts it reads the list of mods on %s once and compares it with the mods you have, however you installed them. It only looks: when a newer version is there, the Mods page says so, and nothing is downloaded or installed until you press "Update".
+> Se dici di sì, a ogni avvio il launcher legge una volta l'elenco delle mod su %s e lo confronta con le tue mod, comunque tu le abbia installate. Guarda soltanto: quando c'è una versione più recente, la pagina Mod lo dice, e nulla viene scaricato o installato finché non premi "Aggiornamento".
+
+= What the site sees: an ordinary request for its public mod list, with the launcher's name and version. Nothing about you or your mods is sent. You can change this any time on the Mods page.
+> Cosa vede il sito: una normale richiesta del suo elenco pubblico di mod, con nome e versione del launcher. Nulla su di te o sulle tue mod viene inviato. Puoi cambiarlo in qualsiasi momento nella pagina Mod.
+
+= Update on %s: version %s (you have %s). "Update" on the Browse tab installs it.
+> Aggiornamento su %s: versione %s (hai la %s). "Aggiornamento" nella scheda Sfoglia la installa.
+
+= Version %s on %s needs Pokemon XD PC %s or newer.
+> La versione %s su %s richiede Pokemon XD PC %s o successivo.
+
+= On %s: %s.
+> Su %s: %s.
+
+= It is not your "%s" (only their names are alike): that one was left as it is.
+> Non è la tua "%s" (solo i nomi si somigliano): quella è rimasta com'era.
+
+= Not installed: this version is signed by another author than the one you have, so it may not be from the same author. Nothing was changed.
+> Non installata: questa versione è firmata da un autore diverso da quella che hai, quindi potrebbe non essere dello stesso autore. Non è stato cambiato nulla.
+
+= Not installed: this version is made for %s, the one you have for %s. Nothing was changed.
+> Non installata: questa versione è fatta per %s, la tua per %s. Non è stato cambiato nulla.
+
+= What your PC made for it (from your discs) was kept; it is made again by itself if the new version needs that.
+> Ciò che il tuo PC ha creato per lei (dai tuoi dischi) è stato tenuto; viene ricreato da solo se la nuova versione ne ha bisogno.
+
+= You have version %s, installed another way (folder "%s"). "Update" replaces it in that folder; the old version is kept for "Roll back", and what your PC made for it stays.
+> Hai la versione %s, installata in altro modo (cartella "%s"). "Aggiornamento" la sostituisce in quella cartella; la vecchia versione è tenuta per "Torna a", e ciò che il tuo PC ha creato per lei resta.

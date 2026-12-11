@@ -770,6 +770,42 @@ before the yes, rated mods after a warning, the signed block list, install throu
   --build <bin with xd_launcher + xd_mod_pack>` (a fake Thunderstore on 127.0.0.1 serving the five real mod zips: consent, filter, rated, install,
   update, blocked, offline, nosection, pad). Handoff: build\handoff	hunder090.md.
 
+### Mods installed another way, and the check at start (0.9.3, modupdates)
+
+Before 0.9.3 the browser only knew mods it installed itself (`installed.json`); a mod unzipped by hand, put there by a Thunderstore mod
+manager or an older launcher showed as "not installed", with no update offer.
+
+- **Recognised however it got there** (`engine/modbrowse` `MatchInstalled` / `Compare`, `launcher_browse.cpp` `StandingOf`): a listed mod is an
+  installed port mod (not a texture pack) when (strong) Thunderstore's own `manifest.json` lies beside its mod.json and names the same package, or
+  its folder is named `Owner-Name` (as mod managers name them); else (weak) its mod.json id or name, letters and digits only, any case, equals the
+  package's name (GameBanana: the mod's name; at least 3 letters). A store mod whose categories name only the other game (`XG` / `XD`) is never the
+  match of a mod made for one game only. A mod installed from the browser keeps its `installed.json` record as before (that record wins).
+- **States** (list row, details, Installed tab note): `Installed (up to date)` / `Update available` (button "Update" on the newest file) /
+  `Update needs port X.Y.Z` (the store's description starts "Needs Pokemon XD PC X.Y.Z", as make_store_files writes it from mod.json `needs_port`;
+  no Update button; the checker would refuse it anyway) / `Installed (newer than the store)` / `Installed (not from the store)` (the store says no
+  version). Versions compared with `engine::mods::CompareVersions` ("1.2" = "1.2.0").
+- **Updating one** (`StartInstall` sets `expectId` / `expectKey` / `expectGames`): downloaded and checked exactly like every install; then the
+  download must be that mod: **another mod id** = it is only name-alike: added beside it as a mod of its own (switched off), the player's mod
+  untouched, said in the result; **same id, another author key** (when the installed one has one) or **made for the other game only** = refused,
+  nothing changed. Otherwise `modupdate::Install` replaces it IN ITS OWN FOLDER (whatever its name), the old version goes to
+  `<data>/mod_updates/previous/<id>` ("Roll back" on the Installed tab), and the old version's `made/` (what the player's PC made from their discs,
+  also `made/choices/`) is COPIED into the new one when the new one brings none (`InstallResult::keptMade`; this also holds for the browser's own
+  updates and the mod.json-link updater now). The launcher's automatic make step makes it again when it is out of date (a make script: made by an
+  older mod version). Afterwards the mod has an `installed.json` record like any browser install.
+- **The check at start** (the rule: nothing online before the player says yes; it always asks): the question "Check for mod updates when the
+  launcher starts?" (Yes, check at start / Not now / Never) comes once some port mod is installed and the build has a store, after the launcher's
+  other first questions (`Host::quietMoment`). Not now = asked again next start; the answer is `startcheck=yes|never` in
+  `<data>/mod_browser/browse.ini`. With yes: one quiet look per start (`Browser::OnStart` -> `StartQuiet`): the signed update file (block list,
+  community), then the store's list (a list younger than 15 minutes comes from the cache); no pictures, and on GameBanana only the installed mods'
+  details. It never installs anything. The Installed tab then shows "N mod updates available on Thunderstore: <names>" with "See the updates"
+  (to the Browse tab), the box "Look for updates on Thunderstore when the launcher starts" and "Look now" (the player's own press is the yes for
+  that one look). The Browse tab itself still asks its own question before browsing (pictures, details). The quiet check uses the source shown
+  first (Thunderstore). Test runs on the player's own files (`playerFilesReadOnly`) neither ask nor check; scripted runs are not asked unless
+  `XD_LAUNCHER_ASK_MODUPDATES=1` (a saved yes still checks).
+- Script steps: `browse:startyes|startnotnow|startnever` (the question), `browse:checknow`, `browse:status=<Owner-Name or number>` (what the
+  browser says about it, in the log). Tests: `modbrowse_test.exe` (matching, states, needs port, XG), `modupdate_test.exe` (made/ kept, own
+  folder), `python tools/test_thunderstore_browser.py --build <bin> --only handinstalled,startcheck`.
+
 ## Updates
 
 Plain-language guide, signing and publishing: `docs/UPDATER.md`. In short: completely opt-in, and even when on it

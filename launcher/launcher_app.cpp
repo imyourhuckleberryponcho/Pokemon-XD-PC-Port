@@ -2169,6 +2169,7 @@ void App::InitModBrowser() {
     return roots;
   };
   host.showInstalled = [this] { wantModsTab_ = 0; };
+  host.quietMoment = [this] { return !askUpdates_ && !askPreset_ && !askData_ && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId); };
   browser_.Init(host);
 }
 
@@ -8424,6 +8425,36 @@ void App::DrawModsInstalled() {
     }
   }
 #endif
+#if XD_LAUNCHER_BROWSE_SOURCE
+  {
+    const std::string store = browser_.StoreName();
+    const std::vector<std::string> ups = browser_.UpdatesFound();
+    if (!ups.empty()) {
+      std::string names;
+      for (const std::string& n : ups) names += (names.empty() ? "" : ", ") + n;
+      ImGui::PushStyleColor(ImGuiCol_Text, kAccentHover);
+      ImGui::TextWrapped("%s", (ups.size() == 1 ? Fmt(Tr("1 mod update available on %s: %s."), store.c_str(), names.c_str())
+                                                : Fmt(Tr("%d mod updates available on %s: %s."), static_cast<int>(ups.size()), store.c_str(), names.c_str()))
+                                   .c_str());
+      ImGui::PopStyleColor();
+      if (ImGui::Button(Lbl(Tr("See the updates"), "See the updates").c_str())) {
+        wantModsTab_ = 1;
+      }
+      ImGui::SameLine();
+    } else if (browser_.Checking()) {
+      ImGui::AlignTextToFramePadding();
+      Dim(Fmt(Tr("Looking for updates of your mods on %s..."), store.c_str()));
+    }
+    bool on = browser_.StartCheckOn();
+    if (ImGui::Checkbox(Lbl(Fmt(Tr("Look for updates on %s when the launcher starts"), store.c_str()).c_str(), "storestartcheck").c_str(), &on)) {
+      browser_.SetStartCheck(on);
+    }
+    SAMELINE_FIT(Tr("Look now"));
+    if (ImGui::Button(Lbl(Tr("Look now"), "storechecknow").c_str())) {
+      browser_.CheckNow();
+    }
+  }
+#endif
   if (ImGui::Button(Lbl(Tr("Check for mod updates"), "Check for mod updates").c_str())) {
     modUpd_.RequestCheck(true);
   }
@@ -12262,6 +12293,7 @@ int App::Run() {
   InitModTools();
   InitModBrowser();
   modUpd_.OnStart();
+  browser_.OnStart(!game_.script.empty());
   ExtraStart();
 #if defined(__ANDROID__)
   LookForUnfinishedPackLogs();

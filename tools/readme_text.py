@@ -197,6 +197,32 @@ Saves, settings, mods, logs and bug reports live in one data folder: {p['data']}
 """
 
 
+NEW_093 = """New in 0.9.3
+------------
+- Mod updates for mods you installed yourself: the launcher's mod browser (Mods page, Browse) now recognises a mod
+  however you installed it (unzipped by hand, a Thunderstore mod manager, an older launcher) and says "Installed (up
+  to date)", "Update available", "Update needs port X" or "Installed (newer than the store)". "Update" replaces it in
+  its own folder; the old version is kept for "Roll back", and what your PC made for it from your discs is kept. A
+  download that turns out to be a different mod with a similar name is added beside yours instead of replacing it.
+- Check for mod updates when the launcher starts? Asked once (Yes / Not now / Never) when you have mods. With yes, the
+  launcher looks at the store's mod list once per start and the Mods page says "N mod updates available". It never
+  downloads or installs anything by itself; nothing goes online before you say yes.
+- Our mods on Pokemon XG: the Battle Tower, the Safari Zone and More Player Models now work on Pokemon XG too (the
+  romhack the port also plays), built from your plain XD disc as on XD; Pokemon Follow and Co-op: Player 2 already
+  worked and now say so. Update the mods (Battle Tower 1.3.0, Safari Zone 1.3.0, More Player Models 1.4.2, Pokemon
+  Follow 1.5.1, Co-op 1.2.1) from the launcher's Mods page.
+- On XG, a move named in a mod is the real one: XG has two moves called Protect (and Calm Mind, Curse, Dragon Dance
+  and a few more), one of them a 1-PP copy; mods naming the move now get the real one (the Battle Tower's trainers had
+  a Protect with 1 PP). Nothing changes on Pokemon XD.
+- Safari Zone on XG: the battle text says "threw the SAFARI BALL" instead of XG's "Shady Ball".
+- Fix: Co-op: Player 2 without a second controller: playing alone with the co-op mod on no longer leaves you stuck
+  next to Player 2 (the game looked frozen in the lab after the first battle). Without controller 2, Player 2 now
+  walks behind you; with controller 2 nothing changes.
+- Android: newer Snapdragon phones: 3D models drawn as spikes on phones with an Adreno 8xx graphics chip (Adreno 829,
+  840) should be fixed: those chips use the safer way of reading models again. Please tell us if it still happens.
+"""
+
+
 NEW_092 = """New in 0.9.2
 ------------
 - Fix: a crash with the walking Pokemon (the Lead follows mod): the game no longer crashes when you leave a room while
@@ -1158,7 +1184,7 @@ The full history is on the GitHub releases page: """ + RELEASES_URL + """
 
 
 def new_in():
-    return NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
+    return NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
 
 
 def known_issues(system):

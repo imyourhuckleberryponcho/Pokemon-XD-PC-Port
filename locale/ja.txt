@@ -12737,3 +12737,66 @@
 
 = Installing it would be refused here.
 > ここではインストールが拒否されます。
+
+= 1 mod update available on %s: %s.
+> %s で MOD の更新が 1 件あります: %s。
+
+= %d mod updates available on %s: %s.
+> %d 件の MOD の更新が %s にあります: %s。
+
+= See the updates
+> 更新を見る
+
+= Looking for updates of your mods on %s...
+> %s であなたの MOD の更新を探しています...
+
+= Look for updates on %s when the launcher starts
+> ランチャーの起動時に %s で更新を探す
+
+= Look now
+> 今すぐ探す
+
+= Update needs port %s
+> 更新には port %s が必要
+
+= Installed (up to date)
+> インストール済み (最新)
+
+= Installed (newer than the store)
+> インストール済み (ストアより新しい)
+
+= Installed (not from the store)
+> インストール済み (ストア以外から)
+
+= Check for mod updates when the launcher starts?
+> ランチャーの起動時に MOD の更新を確認しますか?
+
+= If you say yes, each time the launcher starts it reads the list of mods on %s once and compares it with the mods you have, however you installed them. It only looks: when a newer version is there, the Mods page says so, and nothing is downloaded or installed until you press "Update".
+> 「はい」にすると、ランチャーは起動するたびに %s の MOD 一覧を一度読み、どの方法で入れたかに関係なく、あなたの MOD と比べます。見るだけです: 新しいバージョンがあれば Mods ページに表示され、「アップデート」を押すまで何もダウンロードもインストールもされません。
+
+= What the site sees: an ordinary request for its public mod list, with the launcher's name and version. Nothing about you or your mods is sent. You can change this any time on the Mods page.
+> サイトに見えるもの: 公開 MOD 一覧への普通のリクエストと、ランチャーの名前とバージョンだけです。あなたや あなたの MOD についての情報は送られません。Mods ページでいつでも変更できます。
+
+= Update on %s: version %s (you have %s). "Update" on the Browse tab installs it.
+> %s に更新: バージョン %s (あなたのは %s)。「探す」タブの「アップデート」でインストールできます。
+
+= Version %s on %s needs Pokemon XD PC %s or newer.
+> バージョン %s (%s) には Pokemon XD PC %s 以降が必要です。
+
+= On %s: %s.
+> %s: %s。
+
+= It is not your "%s" (only their names are alike): that one was left as it is.
+> あなたの「%s」とは別の MOD です (名前が似ているだけです)。そちらはそのままです。
+
+= Not installed: this version is signed by another author than the one you have, so it may not be from the same author. Nothing was changed.
+> インストールしませんでした: このバージョンはあなたのものとは別の作者の署名があるため、同じ作者のものではないかもしれません。何も変更していません。
+
+= Not installed: this version is made for %s, the one you have for %s. Nothing was changed.
+> インストールしませんでした: このバージョンは %s 用で、あなたのものは %s 用です。何も変更していません。
+
+= What your PC made for it (from your discs) was kept; it is made again by itself if the new version needs that.
+> あなたの PC がこの MOD のために作ったもの (あなたのディスクから) は残しました。新しいバージョンに必要なら自動で作り直されます。
+
+= You have version %s, installed another way (folder "%s"). "Update" replaces it in that folder; the old version is kept for "Roll back", and what your PC made for it stays.
+> バージョン %s が別の方法でインストールされています (フォルダー「%s」)。「アップデート」でそのフォルダーの中身を置き換えます。古いバージョンは「戻す」用に残り、あなたの PC が作ったものもそのままです。
