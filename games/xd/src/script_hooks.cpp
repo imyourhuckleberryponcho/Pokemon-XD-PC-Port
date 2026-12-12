@@ -38,7 +38,7 @@ engine::script::Value ApiGet(const std::string&, const std::vector<engine::scrip
 engine::script::Value ApiToPlayer1(const std::string&, const std::vector<engine::script::Value>&, std::string&);
 engine::script::Value ApiTriggeredBy(const std::string&, const std::vector<engine::script::Value>&, std::string&);
 engine::script::Value ApiBattlePartner(const std::string&, const std::vector<engine::script::Value>&, std::string&);
-void OnRoomReady();
+void OnRoomReady(int32_t mode);
 void BattleOver();
 void Reset();
 }
@@ -1023,7 +1023,7 @@ void ReportFailures() {
 
 void FieldRoomReady(uint32_t floorId, int32_t mode) {
   if (!sHost) return;
-  xd::player2::OnRoomReady();
+  xd::player2::OnRoomReady(mode);
   Value e = Value::Table();
   e.Set("floor", static_cast<int64_t>(floorId)).Set("mode", static_cast<int64_t>(mode));
   sHost->CallInt(kHookFieldRoomReady, e, "ignored", 0);

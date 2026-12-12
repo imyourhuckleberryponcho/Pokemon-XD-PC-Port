@@ -973,7 +973,7 @@ void Browser::DrawStartQuestion(const Ui& ui) {
     return;
   }
   ui.headingText(Tr("Check for mod updates when the launcher starts?"));
-  ImGui::PushTextWrapPos(560 * ui.scale);
+  ImGui::PushTextWrapPos(ui.W(560));
   ImGui::TextUnformatted(Fmt(Tr("If you say yes, each time the launcher starts it reads the list of mods on %s once and compares it with the mods "
                                 "you have, however you installed them. It only looks: when a newer version is there, the Mods page says so, and "
                                 "nothing is downloaded or installed until you press \"Update\"."),
@@ -1023,9 +1023,9 @@ std::vector<Browser::Note> Browser::NotesFor(const std::string& localId, bool pa
       const Standing s = StandingOf(m);
       const std::string site = m.source == "thunderstore" ? std::string("Thunderstore") : host_.siteName;
       if (s.level == 1) {
-        notes.push_back({Fmt(Tr("Update on %s: version %s (you have %s). \"Update\" on the Browse tab installs it."), site.c_str(), s.storeVersion.c_str(),
-                             s.installedVersion.c_str()),
-                         1});
+        Note n{Fmt(Tr("Update on %s: version %s (you have %s)."), site.c_str(), s.storeVersion.c_str(), s.installedVersion.c_str()), 1};
+        if (s.update != nullptr) n.updateMod = m.id, n.updateFile = s.update->id;
+        notes.push_back(n);
       } else if (s.level == 2) {
         notes.push_back({Fmt(Tr("Version %s on %s needs Pokemon XD PC %s or newer."), s.storeVersion.c_str(), site.c_str(), s.needsPort.c_str()), 0});
       } else if (!s.text.empty()) {
@@ -1059,9 +1059,11 @@ std::vector<Browser::Note> Browser::NotesFor(const std::string& localId, bool pa
   if (!m->hiddenWhy.empty()) {
     notes.push_back({Fmt(Tr("No longer offered on %s."), site.c_str()), 0});
   } else if (const mb::FileEntry* newer = mb::NewerFile(*m, *o)) {
-    notes.push_back({Fmt(Tr("Newer on %s: %s (%s)."), site.c_str(), newer->version.empty() ? newer->name.c_str() : newer->version.c_str(),
-                         DateText(newer->added).c_str()),
-                     1});
+    Note n{Fmt(Tr("Newer on %s: %s (%s)."), site.c_str(), newer->version.empty() ? newer->name.c_str() : newer->version.c_str(),
+               DateText(newer->added).c_str()),
+           1};
+    if (newer->Usable()) n.updateMod = m->id, n.updateFile = newer->id;
+    notes.push_back(n);
   }
   return notes;
 }
@@ -1270,6 +1272,7 @@ void Browser::InstallThread() {
   }
   in.id = report.manifest.id;
   in.version = report.manifest.version;
+  in.makes = report.manifest.make.Present();
   if (!in.expectId.empty()) {
     const std::string newGames = engine::mods::GameTag(report.manifest);
     std::string why;
@@ -1378,6 +1381,7 @@ void Browser::InstallDone(bool ok, const std::string& message, const std::string
     if (!host_.testRun) mb::SaveOrigins(host_.stateFolder / "installed.json", origins_);
   }
   if (ok && host_.reload) host_.reload();
+  if (ok && !localId.empty() && install_.makes && host_.installedMakes) host_.installedMakes(localId);
 }
 
 void Browser::Disclaimer(const Ui& ui) {
@@ -1571,7 +1575,7 @@ void Browser::DrawRow(const Ui& ui, mb::ModEntry& m, float width) {
   ImDrawList* dl = ImGui::GetWindowDrawList();
   dl->AddRectFilled(p, ImVec2(p.x + width, p.y + h), U32(hot ? ui.panelHigh : ui.panel), 8 * ui.scale);
   dl->AddRect(p, ImVec2(p.x + width, p.y + h), U32(hot ? ui.accent : ui.line, hot ? 0.9f : 1.0f), 8 * ui.scale, 0, 1.0f * ui.scale);
-  const ImVec2 picSize(150 * ui.scale, h - 2 * pad);
+  const ImVec2 picSize((ui.narrow ? 96 : 150) * ui.scale, h - 2 * pad);
   ImGui::SetCursorScreenPos(ImVec2(p.x + pad, p.y + pad));
   DrawPicture(ui, m.pictures.empty() ? std::string() : m.pictures.front().small, m.rated, Revealed(m), picSize);
   const float x = p.x + pad * 2 + picSize.x;
@@ -1728,7 +1732,7 @@ void Browser::DrawDetails(const Ui& ui, mb::ModEntry& m) {
     host_.openUrl(!m.pageUrl.empty() ? m.pageUrl : thunderstore_ ? std::string("https://thunderstore.io") : "https://gamebanana.com/mods/" + std::to_string(m.id));
   }
   ImGui::BeginChild("##browsedetails", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
-  const float picW = std::min(420 * ui.scale, ImGui::GetContentRegionAvail().x * 0.48f), picH = picW * 0.62f;
+  const float picW = ui.narrow ? ImGui::GetContentRegionAvail().x : std::min(420 * ui.scale, ImGui::GetContentRegionAvail().x * 0.48f), picH = picW * 0.62f;
   const ImVec2 top = ImGui::GetCursorScreenPos();
   const int count = static_cast<int>(m.pictures.size());
   picture_ = count == 0 ? 0 : std::clamp(picture_, 0, count - 1);
@@ -1742,7 +1746,8 @@ void Browser::DrawDetails(const Ui& ui, mb::ModEntry& m) {
     for (int i = 0; i < count; i++) RequestPicture(Revealed(m) ? m.pictures[static_cast<size_t>(i)].large : std::string());
   }
   const float bottomLeft = ImGui::GetCursorScreenPos().y;
-  ImGui::SetCursorScreenPos(ImVec2(top.x + picW + 18 * ui.scale, top.y));
+  if (ui.narrow) ImGui::SetCursorScreenPos(ImVec2(top.x, bottomLeft + 8 * ui.scale));
+  else ImGui::SetCursorScreenPos(ImVec2(top.x + picW + 18 * ui.scale, top.y));
   ImGui::BeginGroup();
   ImGui::PushTextWrapPos(ImGui::GetContentRegionMax().x);
   ImGui::PushFont(ui.title != nullptr ? ui.title : ImGui::GetFont());
@@ -1875,7 +1880,7 @@ void Browser::DrawWindows(const Ui& ui) {
     if (m != nullptr) {
       for (const std::string& l : m->ratings) labels += (labels.empty() ? "" : ", ") + l;
     }
-    ImGui::PushTextWrapPos(500 * ui.scale);
+    ImGui::PushTextWrapPos(ui.W(500));
     ImGui::TextUnformatted(Fmt(Tr("\"%s\" is rated on %s: %s."), m != nullptr ? m->name.c_str() : "?", SiteName().c_str(),
                                labels.empty() ? Tr("not suitable for everyone") : labels.c_str())
                                .c_str());
@@ -1912,13 +1917,13 @@ void Browser::DrawWindows(const Ui& ui) {
   if (installOpen_ && !ImGui::IsPopupOpen("###browseinstall")) ImGui::OpenPopup("###browseinstall");
   ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
   if (ImGui::BeginPopupModal((Fmt(Tr("Installing %s"), installTitle_.c_str()) + "###browseinstall").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-    ImGui::PushTextWrapPos(540 * ui.scale);
+    ImGui::PushTextWrapPos(ui.W(540));
     if (installBusy_) {
       const int step = installStep_;
       const uint64_t done = installDone_, total = installTotal_;
       ImGui::TextUnformatted(step == 0 ? Tr("Downloading...") : step == 1 ? Tr("Checking the download...") : Tr("Installing..."));
       const float frac = total == 0 ? 0.0f : static_cast<float>(static_cast<double>(done) / static_cast<double>(total));
-      ImGui::ProgressBar(std::clamp(frac, 0.0f, 1.0f), ImVec2(520 * ui.scale, 0),
+      ImGui::ProgressBar(std::clamp(frac, 0.0f, 1.0f), ImVec2(ui.W(520), 0),
                          (mb::SizeText(done) + " / " + mb::SizeText(total)).c_str());
       if (ImGui::Button(Tr("Cancel")) || (ui.back && ui.back()) || scriptAnswer_ == 4) {
         scriptAnswer_ = 0;
@@ -1959,7 +1964,7 @@ void Browser::DrawWindows(const Ui& ui) {
     } else if (resultShown_) {
       ImGui::TextColored(resultOk_ ? ui.good : ui.bad, "%s", resultMessage_.c_str());
       if (!resultDetail_.empty()) {
-        ImGui::BeginChild("##installdetail", ImVec2(520 * ui.scale, 180 * ui.scale), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
+        ImGui::BeginChild("##installdetail", ImVec2(ui.W(520), 180 * ui.scale), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
         ImGui::TextUnformatted(resultDetail_.c_str());
         ImGui::EndChild();
       }

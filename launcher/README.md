@@ -735,7 +735,8 @@ block list in the signed update file, Discord links to GameBanana only.
   (`mod_browser\update_info.json`) and checked again when read.
 - Testing: `XD_MODBROWSE_API=http://127.0.0.1:<port>/apiv11` (a site on this PC only), `XD_MODBROWSE_SECTION=<n>`, `XD_MODBROWSE_ANY_DATE=1` (files from before the port listed too: a look at an older section, e.g. 8519); script steps
   `browse:open|yes|always|refresh|search=<w>|kind=<k>|sort=<s>|mod=<n>|back|show|hide|install=<file>|cancel|replace|keep|done|picture=<n>`,
-  `modstab:installed|browse`, `modzip:<file>`, `drop:<file>` (a real SDL drop event, the player's drop path), `wait:browse`.
+  `modstab:installed|browse`, `installedupdate:<mod id>` (0.9.5: the Update button under a mod's "Update on ..." note on the Installed tab;
+  `wait:browse` waits for the press, then the install), `modzip:<file>`, `drop:<file>` (a real SDL drop event, the player's drop path), `wait:browse`.
 - Code: `launcher/launcher_browse.cpp` (+ `include/launcher_browse.h`), `engine/modbrowse` (GameBanana's answers, the rules, block list,
   where installed mods came from, MD5). Tests: `modbrowse_test.exe`, `launcher_browse_test.exe` (pictures), `python tools/test_mod_browser.py
   --build <bin>` (a fake GameBanana on 127.0.0.1: consent, filter, rated, install, update, blocked, offline, nosection, pad, addzip).
@@ -983,6 +984,19 @@ systems' launcher programs are the ones they were (checked object by object, doc
   the document the player chose when it is complete (`AndroidFlush`).
 - **Mods**: "Add a mod (.zip)..." runs the downloaded-mod safety scan and the mod checker on the zip (`engine/modcheck`), then puts the mod's folder in
   the mods list, switched off. There is no "Open the mods folder".
+- **Browse tab** (0.9.5; it was left out before: "a phone has no source"): the same tab as a PC's (Thunderstore first, GameBanana when named), the
+  same question before anything goes online, the same checked install, "Look for updates on ... when the launcher starts", and the Installed tab's
+  Update button. Every request (the signed update file, the list, the pictures, the zips) goes through `engine::update::FetchToString/FetchToFile`,
+  which on Android is `HttpFetch.java` through JNI (the phone's own HTTPS client; plain http only to 127.0.0.1 for tests); since 0.9.5 every download
+  has its own number, so Cancel on an install stops that download only (the list and pictures run on the browser's thread at the same time).
+  Downloads go to `<data folder>/mod_browser/tmp` (the app's private storage), small reads through the app's cache. A mod with a make step installed
+  from the tab is made right after the install (`Host::installedMakes` -> the same `installing_` row as "Add a mod (.zip)"; the game can't start the
+  make program on a phone, so it must not wait for Play). A make script ends in well under a second: `Convert.java` (the converters'
+  foreground service) used to be stopped before Android had called its `onStartCommand`, and Android then ended the app
+  (`ForegroundServiceDidNotStartInTimeException`, seen on the emulator); since 0.9.5 `end()` stops only a service that is in the foreground,
+  else the service stops itself right after `startForeground`. Upright: the list's pictures are smaller and a mod's picture sits above its facts
+  (`Ui::narrow`); popups are never wider than the screen (`Ui::maxWidth`). Test: `python tools/android/browse_test.py` (the fake Thunderstore of
+  `tools/test_thunderstore_browser.py` reached through `adb reverse`).
 - **HD texture packs** (0.8.11): "Add a texture pack (.zip)..." (Extra assets HD card; on a phone also on the Mods page) unpacks a pack's zip into
   `textures/GXXE01/<name>`: the picked document is read where it is (`pickKeepUri_`, never copied), streamed file by file with a progress bar and
   Cancel, ZIP64 too, free space checked, pictures only; the pack is then ON in the list. Each pack row has "Remove this pack..." on a phone. The

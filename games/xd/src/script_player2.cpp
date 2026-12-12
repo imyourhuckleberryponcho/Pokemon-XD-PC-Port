@@ -322,9 +322,21 @@ void LogCamera() {
                static_cast<unsigned>(GSfloorGetCurrent()), cameraGetType(), floorFieldCameraDataExist(), floorFieldCameraGetEnabled());
 }
 
+void EndStaleTrigger(const char* why) {
+  if (PortXD_TriggeredBy == 0) return;
+  std::fprintf(stderr, "[player2] %s: the script Player 2 started (member %d) ended with the old room: controllers 1 and 2 drive their own players again\n",
+               why, static_cast<int>(PortXD_TriggeredBy));
+  PortXD_TriggeredBy = 0;
+}
+
+int32_t sTickFloor = -1;
 void Tick() {
   if (sInTick || sTickPass == pokecoloFrameCounter) return;
   sTickPass = pokecoloFrameCounter;
+  if (const int32_t floor = GSfloorGetCurrent(); floor != sTickFloor) {
+    if (sTickFloor > 0 && floor > 0) EndStaleTrigger("room change seen by the walk");
+    sTickFloor = floor;
+  }
   sCamFollows = CameraFollows();
   LogCamera();
   Trace("tick", 0);
@@ -487,7 +499,8 @@ Value ApiBattlePartner(const std::string& mod, const std::vector<Value>& args, s
   return Status(pkx > 0 ? "ok" : "off");
 }
 
-void OnRoomReady() {
+void OnRoomReady(int32_t mode) {
+  if (mode != 2) EndStaleTrigger("room change");
   xd::puppet::RoomChanged();
   xd::follower::RoomReady();
   sSettle = kSettleFrames;

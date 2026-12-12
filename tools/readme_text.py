@@ -197,6 +197,33 @@ Saves, settings, mods, logs and bug reports live in one data folder: {p['data']}
 """
 
 
+NEW_095 = """New in 0.9.5
+------------
+- Fix: Battle Revolution models skipped parts of their attacks and faints (a tester: Arcanine, Vaporeon, Armaldo): the
+  converter read Battle Revolution's animation keys one key late, so a body held a pose and then jumped to the next
+  one; a fainted Armaldo even got back up and fell again. The animations now move smoothly. Make the models once more
+  on the launcher's Extra assets page: the Battle Revolution models and a Gen 4 pack made from Battle Revolution now
+  say "out of date", and one Make fixes both (until then they work as before). The game itself is unchanged.
+- Fix: Co-op: the controllers swapped after Player 2 went through a door: when Player 2 walked into a door or room
+  exit (or talked to someone who took you to another room), controller 1 steered Player 2 and controller 2 the hero
+  from then on. Now each controller keeps its own player after every room change. No mod update needed.
+- Update a mod from the Installed tab: when the store has a newer version of a mod you have, the Mods page's Installed
+  tab now has an "Update" button right under the "Update on ..." note, so you no longer have to find the mod on the
+  Browse tab. It works the same way (checked download, the old version kept for "Roll back", what your PC made for the
+  mod kept).
+- Android: the Browse tab for mods (a tester asked where the Safari Zone is): the phone launcher's Mods page now has
+  the Browse tab the PC has, so mods such as the Safari Zone and the Battle Tower can be found, read about and
+  installed on the phone, with no PC and no zip to move. The list, pictures and downloads go through the phone's own
+  secure connection and are checked exactly as on a PC; each download has its own Cancel. A mod that builds its pieces
+  from your disc (the Safari Zone, the Battle Tower) is made right after it is installed. "Look for updates at start"
+  and the Installed tab's "Update" button work on the phone too. Upright, a mod's picture sits above its details.
+- Fix: Android: the app could close right after a mod was made from your disc (the Safari Zone, the Battle Tower):
+  making such a mod takes under a second on a phone, and ending its progress notification that quickly made Android
+  stop the whole app. The notification now ends safely however short the work was. This also covers mods added with
+  "Add a mod (.zip)".
+"""
+
+
 NEW_094 = """New in 0.9.4
 ------------
 - Fix: purified Shadow Pokemon can be traded online: every purified Shadow Pokemon was refused at the trade ("a Shadow
@@ -1216,7 +1243,7 @@ The full history is on the GitHub releases page: """ + RELEASES_URL + """
 
 
 def new_in():
-    return NEW_094 + chr(10) + NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
+    return NEW_095 + chr(10) + NEW_094 + chr(10) + NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
 
 
 def known_issues(system):

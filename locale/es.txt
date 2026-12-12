@@ -10588,8 +10588,8 @@
 = Your game has mods that this room does not use: %s. A restart keeps your mods: switch them off on the MODS page (EXTRAS), then come back.
 > Tu juego tiene mods que esta sala no usa: %s. Reiniciar mantiene tus mods: desactívalos en la página MODS (EXTRAS) y vuelve después.
 
-= It was made by an older version of the converter. Made again, the models also keep their walking and running animations, for followers, and the eyes are sharper (Jigglypuff's eye ring was dotted). It still works as it is; press Make to make it again.
-> Se crearon con una versión anterior del conversor. Si se vuelven a crear, los modelos también conservan sus animaciones de caminar y correr, para los acompañantes, y los ojos son más nítidos (el aro del ojo de Jigglypuff salía punteado). Siguen funcionando tal como están; pulsa Crear para volver a crearlos.
+= It was made by an older version of the converter. Made again, the models' attacks and faints play smoothly (they held a pose and then jumped: a fainted Pokemon got up again), they keep their walking and running animations for followers, and the eyes are sharper. It still works as it is; press Make to make it again.
+> Se crearon con una versión anterior del conversor. Si se vuelven a crear, los ataques y las derrotas de los modelos se animan con fluidez (mantenían una pose y luego saltaban: un Pokémon debilitado se volvía a levantar), conservan sus animaciones de caminar y correr para los acompañantes, y los ojos son más nítidos. Siguen funcionando tal como están; pulsa Crear para volver a crearlos.
 
 = It was made by an older version of the converter. Made again, the Gen 4 rule set also takes its level-up moves from your Battle Revolution disc. It still works as it is; press Make to make it again.
 > Se creó con una versión anterior del conversor. Si se vuelve a crear, el conjunto de reglas de la 4.ª generación también toma los movimientos por nivel de tu disco de Battle Revolution. Funciona tal como está; pulsa Crear para volver a crearlo.
@@ -10619,8 +10619,8 @@
 = Recommended on Pokemon XG. A boss battle with only one Pokemon sets the cap while it is ahead of you, but once it is beaten it no longer holds the cap up. Without this, Chobin's Robo Groudon (one level 50 Pokemon on XG) keeps the cap at 50 until the Cipher Key Lair, although the bosses in between are at most level 45; with it the cap falls back to 45. With the randomizer's higher trainer levels (+30%) the same happens with Eagun's lone Pikachu (33, while the Cipher Lab's admin is 31) and Robo Groudon (65, the bosses after it 47 to 55). Kept with this playthrough.
 > Recomendado en Pokémon XG. Un combate de jefe con un solo Pokémon fija el límite mientras está por delante, pero una vez vencido ya no mantiene alto el límite. Sin esto, el Robo Groudon de Chobin (un solo Pokémon de nivel 50 en XG) mantiene el límite en 50 hasta la Guarida Cipher, aunque los jefes de en medio son como mucho de nivel 45; con esto el límite vuelve a 45. Con los niveles de entrenador más altos del aleatorizador (+30%) pasa lo mismo con el Pikachu solitario de Eagun (33, mientras el admin del Laboratorio Cipher es 31) y con Robo Groudon (65, los jefes siguientes de 47 a 55). Se guarda con esta partida.
 
-= It was made by an older version of the converter. It still works as it is (the game puts the move tutor's lists right by itself; a very old copy lacks the Gen 4 rule set's level-up moves from your Battle Revolution disc). Press Make to make it again.
-> Se crearon con una versión anterior del convertidor. Siguen funcionando tal como están (el juego corrige por sí mismo las listas del tutor de movimientos; a una copia muy antigua le faltan los movimientos por nivel de las reglas de la 4.ª generación sacados de tu disco de Battle Revolution). Pulsa Crear para volver a crearlos.
+= It was made by an older version of the converter. Made again, the Gen 4 Pokemon's attacks and faints play smoothly (they held a pose and then jumped). It still works as it is; press Make to make it again.
+> Se crearon con una versión anterior del conversor. Si se vuelven a crear, los ataques y las derrotas de los Pokémon de la 4.ª generación se animan con fluidez (mantenían una pose y luego saltaban). Siguen funcionando tal como están; pulsa Crear para volver a crearlos.
 
 = It was made by an older version of the converter. It still works as it is (the game puts the move tutor's lists right by itself; a copy from before 0.8.6 has noise on the cries from the 3DS games). Press Make to make it again.
 > Se crearon con una versión anterior del convertidor. Siguen funcionando tal como están (el juego corrige por sí mismo las listas del tutor de movimientos; una copia de antes de la 0.8.6 tiene ruido en los gritos sacados de los juegos de 3DS). Pulsa Crear para volver a crearlos.
@@ -12754,8 +12754,8 @@
 = What the site sees: an ordinary request for its public mod list, with the launcher's name and version. Nothing about you or your mods is sent. You can change this any time on the Mods page.
 > Lo que ve el sitio: una petición normal de su lista pública de mods, con el nombre y la versión del lanzador. No se envía nada sobre ti ni sobre tus mods. Puedes cambiarlo cuando quieras en la página Mods.
 
-= Update on %s: version %s (you have %s). "Update" on the Browse tab installs it.
-> Actualización en %s: versión %s (tienes la %s). "Actualizar" en la pestaña Explorar la instala.
+= Update on %s: version %s (you have %s).
+> Actualización en %s: versión %s (tienes la %s).
 
 = Version %s on %s needs Pokemon XD PC %s or newer.
 > La versión %s de %s necesita Pokemon XD PC %s o más reciente.

@@ -735,6 +735,8 @@ class App {
   modtools::Tools modTools_;
   browse::Browser browser_;
   int modsTab_ = 0;
+  std::string scriptInstalledUpdate_;
+  int scriptInstalledUpdateFrames_ = 0;
   int wantModsTab_ = -1;
   void InitModBrowser();
   browse::Ui BrowseUi();
@@ -2170,6 +2172,14 @@ void App::InitModBrowser() {
   };
   host.showInstalled = [this] { wantModsTab_ = 0; };
   host.quietMoment = [this] { return !askUpdates_ && !askPreset_ && !askData_ && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId); };
+#if defined(__ANDROID__)
+  host.installedMakes = [this](const std::string& id) {
+    installing_.insert(Lower(id));
+    autoMadeTried_.erase("mod_" + id + ":new");
+    autoMadeTried_.erase("mod_" + id + ":old");
+    Log("mod install (browse): " + id + " has a make step: making it as part of the install");
+  };
+#endif
   browser_.Init(host);
 }
 
@@ -2199,6 +2209,12 @@ browse::Ui App::BrowseUi() {
   ui.endCard = [this] { EndCard(); };
   ui.inputText = [](const char* id, std::string* text) { return pad::InputText(id, text); };
   ui.hot = [] { return Hot(); };
+#if defined(__ANDROID__)
+  if (touch_) {
+    ui.narrow = portrait_;
+    ui.maxWidth = ImGui::GetMainViewport()->WorkSize.x - 64 * scale_;
+  }
+#endif
   return ui;
 }
 
@@ -4469,6 +4485,11 @@ bool App::DoStep(const std::string& step) {
 #endif
     if (!ok) Log("expected browse:open|yes|always|no|refresh|search=<words>|kind=<k>|sort=<s>|mod=<n>|back|show|hide|install=<file>|cancel|replace|keep|done|picture=<n>");
     return ok;
+  } else if (verb == "installedupdate") {
+    page_ = Page::Mods;
+    wantModsTab_ = 0;
+    scriptInstalledUpdate_ = arg;
+    scriptInstalledUpdateFrames_ = 0;
   } else if (verb == "modstab") {
     page_ = Page::Mods;
     wantModsTab_ = Lower(arg) == "browse" ? 1 : 0;
@@ -4656,7 +4677,11 @@ void App::RunScript() {
     if (waitFor_ == "modtools" && modTools_.WaitPending()) {
       return;
     }
-    if (waitFor_ == "browse" && browser_.Busy()) {
+    if (waitFor_ == "browse" && (browser_.Busy() || !scriptInstalledUpdate_.empty())) {
+      if (!scriptInstalledUpdate_.empty() && ++scriptInstalledUpdateFrames_ > 300) {
+        Log("installed tab: no Update button for " + scriptInstalledUpdate_);
+        scriptInstalledUpdate_.clear();
+      }
       return;
     }
     if (waitFor_ == "icon" && (bg_.busy || iconShown_ != bg_.iconVersion || registry_.Text(kIconSetting) != iconApplied_)) {
@@ -8318,11 +8343,7 @@ void App::PickModZip() {
 }
 
 #ifndef XD_LAUNCHER_BROWSE_SOURCE
-#if defined(__ANDROID__)
-#define XD_LAUNCHER_BROWSE_SOURCE 0
-#else
 #define XD_LAUNCHER_BROWSE_SOURCE 1
-#endif
 #endif
 void App::DrawModsPage() {
   CheckAssetStamp();
@@ -8533,13 +8554,15 @@ void App::DrawModsInstalled() {
   if (list.empty()) {
     ImGui::BeginChild("##none", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_NavFlattened);
     ImGui::TextUnformatted(Tr("No mods yet."));
-#if defined(__ANDROID__) || !XD_LAUNCHER_BROWSE_SOURCE
+#if !XD_LAUNCHER_BROWSE_SOURCE
     Dim(Tr("To add a mod, press \"Add a mod (.zip)...\" and choose the mod's zip file."));
 #else
     Dim(Tr("Find mods on the Browse tab, or press \"Add a mod (.zip)...\" and choose a mod's zip file."));
+#if !defined(__ANDROID__)
     Dim(Fmt(Tr("To add a mod, unpack it into its own folder inside the mods folder (\"Open the mods folder\"), then "
                "click \"Look again\". Mods: %s"),
             Utf8(game_.modsFolder).c_str()));
+#endif
 #endif
     ImGui::EndChild();
   } else if (ImGui::BeginTable("##mods", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH |
@@ -8634,6 +8657,17 @@ void App::DrawModsInstalled() {
           ImGui::PushStyleColor(ImGuiCol_Text, n.level == 2 ? kBad : n.level == 1 ? kAccentHover : kDim);
           ImGui::TextWrapped("%s", n.text.c_str());
           ImGui::PopStyleColor();
+          if (n.updateFile != 0) {
+            const bool busy = browser_.InstallRunning();
+            if (busy) ImGui::BeginDisabled();
+            const bool scripted = !busy && !scriptInstalledUpdate_.empty() && Lower(scriptInstalledUpdate_) == Lower(id);
+            if (ImGui::Button(Lbl(Tr("Update"), ("installedupdate_" + id).c_str()).c_str()) || scripted) {
+              Log("installed tab: Update pressed for " + id + (scripted ? " (script)" : ""));
+              if (scripted) scriptInstalledUpdate_.clear();
+              browser_.UpdateFromInstalled(n.updateMod, n.updateFile);
+            }
+            if (busy) ImGui::EndDisabled();
+          }
         }
         for (const em::ReviewRow& row : review_.rows) {
           if (Lower(row.id) != Lower(id)) continue;
