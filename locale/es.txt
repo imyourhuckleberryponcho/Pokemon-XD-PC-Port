@@ -12777,3 +12777,42 @@
 
 = You have version %s, installed another way (folder "%s"). "Update" replaces it in that folder; the old version is kept for "Roll back", and what your PC made for it stays.
 > Tienes la versión %s, instalada de otra forma (carpeta "%s"). "Actualizar" la reemplaza en esa carpeta; la versión antigua se guarda para "Volver a", y lo que tu PC creó para ella se queda.
+
+= "%s" is picked on the New Game setup screen (EXTRAS, Mods). Once that game is saved, its row shows here to change it.
+> "%s" se elige en la pantalla de preparación de Nueva Partida (EXTRAS, Mods). Una vez guardada la partida, su fila aparece aquí para cambiarlo.
+
+= The sunlight turned extremely harsh!
+> ¡El sol se ha vuelto abrasador!
+
+= The extremely harsh sunlight faded.
+> El sol abrasador se ha desvanecido.
+
+= The extremely harsh sunlight was not lessened at all!
+> ¡El sol abrasador no ha perdido nada de fuerza!
+
+= The Water-type attack evaporated in the harsh sunlight!
+> ¡El ataque de tipo Agua se ha evaporado por el sol abrasador!
+
+= A heavy rain began to fall!
+> ¡Ha empezado a diluviar!
+
+= The heavy rain has lifted!
+> ¡El diluvio ha cesado!
+
+= There is no relief from this heavy rain!
+> ¡El diluvio no amaina!
+
+= The Fire-type attack fizzled out in the heavy rain!
+> ¡El ataque de tipo Fuego se ha apagado por el diluvio!
+
+= Mysterious strong winds are protecting Flying-type Pokémon!
+> ¡Unas misteriosas corrientes de aire protegen a los Pokémon de tipo Volador!
+
+= The mysterious strong winds have dissipated!
+> ¡Las misteriosas corrientes de aire se han disipado!
+
+= The mysterious strong winds blow on regardless!
+> ¡Las misteriosas corrientes de aire siguen soplando!
+
+= The mysterious strong winds weakened the attack!
+> ¡Las misteriosas corrientes de aire han debilitado el ataque!

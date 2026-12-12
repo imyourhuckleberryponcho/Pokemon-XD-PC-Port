@@ -12800,3 +12800,6 @@
 
 = You have version %s, installed another way (folder "%s"). "Update" replaces it in that folder; the old version is kept for "Roll back", and what your PC made for it stays.
 > バージョン %s が別の方法でインストールされています (フォルダー「%s」)。「アップデート」でそのフォルダーの中身を置き換えます。古いバージョンは「戻す」用に残り、あなたの PC が作ったものもそのままです。
+
+= "%s" is picked on the New Game setup screen (EXTRAS, Mods). Once that game is saved, its row shows here to change it.
+> 「%s」はニューゲームの準備画面（EXTRAS、Mods）で選びます。セーブすると、ここに変更用の行が表示されます。

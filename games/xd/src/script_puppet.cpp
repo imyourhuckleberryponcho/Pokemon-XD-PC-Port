@@ -19,6 +19,7 @@ struct GSthread;
 struct GSbound;
 
 extern "C" {
+uint32_t PortVI_GetFlipCount(void);
 void* Sequence_LoadPokemon(uint16_t id, uint32_t variant, bool rare);
 _GSmodel* Sequence_GetGSmodel(void* seq);
 void Sequence_SetVisibility(void* seq, bool visible);
@@ -106,6 +107,9 @@ GSvec sLast{0, 0, 0};
 bool sHaveLast = false;
 float sHero = 17.0f, sLong = 6.0f;
 int sFitHold = 0;
+float sWantHist[30];
+int sWantAt = -1;
+float sRoomV = 0.0f;
 float sHeight = 6.0f;
 int sBall = 0;
 int sBallT = 0;
@@ -385,14 +389,14 @@ void Stop() {
     Sequence_Free(sSeq);
     if (sFileGroup != 0) GSfsysFreeCache(static_cast<int32_t>(sFileGroup));
   }
-  sRoomK = 1.0f, sFitHold = 0, sSeq = nullptr, sModel = nullptr, sSpecies = 0, sFileGroup = 0, sHaveLast = false;
+  sRoomK = 1.0f, sRoomV = 0.0f, sWantAt = -1, sFitHold = 0, sSeq = nullptr, sModel = nullptr, sSpecies = 0, sFileGroup = 0, sHaveLast = false;
   if (sBall != 3) sBall = 0;
 }
 
 void RoomChanged() {
   const int s = sSpecies;
   sWalker.Detach();
-  sRoomK = 1.0f, sFitHold = 0, sSeq = nullptr, sModel = nullptr, sSpecies = 0, sFileGroup = 0, sHaveLast = false, sHaveYaw = false;
+  sRoomK = 1.0f, sRoomV = 0.0f, sWantAt = -1, sFitHold = 0, sSeq = nullptr, sModel = nullptr, sSpecies = 0, sFileGroup = 0, sHaveLast = false, sHaveYaw = false;
   sBall = 0, sAppearOnLoad = false;
   FxReset();
   if (s > 0) Start(s);
@@ -621,13 +625,50 @@ void Frame(const GSvec& pos, const GSvec& rot, bool shown) {
       }
       const float avail = dist + free - 0.35f * sHero;
       const float kWant = wall ? std::fmax(0.45f, std::fmin(1.0f, avail / std::fmax(sLong + extra, 0.001f))) : 1.0f;
-      static const bool fitR10 = [] { const char* e = std::getenv("XD_FOLLOWER_FIT"); return e != nullptr && std::strcmp(e, "r10") == 0; }();
-      if (fitR10) sRoomK += (kWant - sRoomK) * (kWant < sRoomK ? 0.15f : 0.05f);
-      else if (kWant < sRoomK - 0.001f) sRoomK += (kWant - sRoomK) * 0.15f, sFitHold = 90;
-      else if (kWant > sRoomK + 0.001f) {
-        if (sFitHold > 0) sFitHold--;
-        else if (moving) sRoomK = std::fmin(kWant, sRoomK + 0.01f);
+      const float kFit = wall ? std::fmax(0.45f, std::fmin(1.0f, avail / std::fmax(sLong, 0.001f))) : 1.0f;
+      static const char* fitEnv = std::getenv("XD_FOLLOWER_FIT");
+      static const bool fitR10 = fitEnv != nullptr && std::strcmp(fitEnv, "r10") == 0;
+      static const bool fitR11 = fitEnv != nullptr && std::strcmp(fitEnv, "r11") == 0;
+      constexpr int kPersist = 30;
+      static_assert(sizeof(sWantHist) / sizeof(sWantHist[0]) == kPersist, "sWantHist");
+      if (sWantAt < 0) {
+        for (float& w : sWantHist) w = 1.0f;
+        sWantAt = 0;
       }
+      sWantHist[sWantAt] = kFit, sWantAt = (sWantAt + 1) % kPersist;
+      float kStay = kFit;
+      for (const float w : sWantHist) kStay = std::fmax(kStay, w);
+      if (kStay > (moving ? 0.95f : 0.85f)) kStay = 1.0f;
+      auto ease = [](float cur, float target, float* vel, float smoothSecs) {
+        constexpr float dt = 1.0f / 30.0f;
+        const float omega = 2.0f / smoothSecs, x = omega * dt;
+        const float k = 1.0f / (1.0f + x + 0.48f * x * x + 0.235f * x * x * x);
+        const float change = cur - target, temp = (*vel + omega * change) * dt;
+        *vel = (*vel - omega * temp) * k;
+        const float out = target + (change + temp) * k;
+        if ((target > cur) == (out > target) || std::fabs(out - target) < 0.002f) return *vel = 0.0f, target;
+        return out;
+      };
+      if (fitR10) sRoomK += (kWant - sRoomK) * (kWant < sRoomK ? 0.15f : 0.05f);
+      else if (fitR11) {
+        if (kWant < sRoomK - 0.001f) sRoomK += (kWant - sRoomK) * 0.15f, sFitHold = 90;
+        else if (kWant > sRoomK + 0.001f) {
+          if (sFitHold > 0) sFitHold--;
+          else if (moving) sRoomK = std::fmin(kWant, sRoomK + 0.01f);
+        }
+      } else if (kStay < sRoomK - 0.001f) {
+        if (sRoomV > 0.0f) sRoomV = 0.0f;
+        sRoomK = ease(sRoomK, kStay, &sRoomV, 0.12f), sFitHold = 45;
+      } else if (kFit > sRoomK + 0.001f) {
+        if (sRoomV < 0.0f) sRoomV = 0.0f;
+        if (sFitHold > 0) sFitHold--, sRoomV = 0.0f;
+        else if (moving) sRoomK = ease(sRoomK, kFit, &sRoomV, 0.3f);
+        else sRoomV *= 0.7f, sRoomK = std::fmin(kFit, sRoomK + sRoomV / 30.0f);
+      } else if (kStay >= sRoomK - 0.001f && sRoomV < 0.0f) sRoomV = 0.0f;
+      static const bool wantLog = std::getenv("XD_FOLLOWER_ROOM_PROBE") != nullptr;
+      if (wantLog)
+        std::fprintf(stderr, "[puppet] fit frame %u fit-want %.2f stay %.2f fit %.3f moving %d free %.1f%s\n", static_cast<unsigned>(PortVI_GetFlipCount()), kFit,
+                     kStay, sRoomK, moving ? 1 : 0, free, wall ? " wall" : "");
       const float need = 0.5f * sLong * sRoomK + 0.35f * sHero + extra * sRoomK;
       const float pushMax = wall ? std::fmax(0.0f, free - 0.5f * sLong * sRoomK) : 1e9f;
       sPush += (std::fmin(std::fmax(0.0f, need - dist), pushMax) - sPush) * 0.2f;

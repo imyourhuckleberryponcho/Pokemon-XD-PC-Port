@@ -86,7 +86,7 @@ const std::vector<launcher::GameInfo::ExtraSource>& ExtraSources() {
     pbr.secondManifestId = "battle-revolution-gen4";
     pbr.secondProvides = Tr("Gen 4 Pokemon");
     pbr.secondVersion = 2;
-    pbr.secondRecipe = 6;
+    pbr.secondRecipe = 7;
     pbr.secondRecipeReason = Tr("It was made by an older version of the converter. Made again, the Gen 4 Pokemon's attacks and faints play smoothly (they held a pose and then jumped). It still works as it is; press Make to make it again.");
     pbr.tab = "models";
     pbr.tabOrder = 1;

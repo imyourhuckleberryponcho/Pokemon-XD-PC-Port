@@ -204,6 +204,55 @@ Saves, settings, mods, logs and bug reports live in one data folder: ~/Library/A
   copies everything, checks the copy, switches, and puts the old folder in the Trash so nothing is lost; the launcher then
   starts again); "Remove all game data..." (asks first, names the folder, offers to export your saves first).
 
+New in 0.9.6
+------------
+- Fix: crash right after Jovi joins with Pokemon Follow (a tester, Kaminko's house: "the game locked up and closed" as
+  you start walking with her): your walking Pokemon borrowed Jovi's figure for its hidden place, and when Jovi joined,
+  giving that place its own figure back also threw away the file Jovi herself was drawn and animated from. The game
+  could then close at once or a little later. The file is now kept while anyone in the room still uses it. No mod
+  update needed.
+- Fix: the flames of Chimchar, Monferno and Infernape were missing (Battle Revolution models): in a Gen 4 pack made
+  from Battle Revolution, Chimchar and Monferno had no flame at all and Infernape's head flame was a black spike. They
+  now burn with XD's own flame, the one Charmander, Charmeleon and Charizard carry on their tails, and Infernape's
+  head flame has its red and yellow colours. The same fault took the flames and clouds off some of XD's own Pokemon
+  when they use the Battle Revolution looks (Charmander, Charmeleon, Charizard, Magmar, Moltres, Articuno's sparkles,
+  Koffing's and Weezing's gas, Gastly's haze, Vaporeon, Magcargo, Torkoal's smoke): they are back. Make the models
+  once more on the launcher's Extra assets page (the Battle Revolution models and a Gen 4 pack made from Battle
+  Revolution both say "out of date"; one Make fixes both). A Gen 4 pack made from Ultra Sun / Ultra Moon already had
+  the flames.
+- Pokemon Follow: the walking Pokemon no longer suddenly shrinks: a big follower (Arcanine in Phenac City's plaza,
+  after going through a door) dropped to about half its size next to a low edge and took seconds to grow back. It now
+  only gets smaller for a wall that stays behind it for a second, only as much as it needs to fit, and smoothly; in
+  really tight passages it still fits itself in.
+- Fix: assigning a controller button in the launcher also pressed it (a tester, wireless GameCube controller): on the
+  launcher's Controls page, after "Change", the button you pressed to assign was also taken as a launcher button (Z
+  jumped to the next page, the triggers changed tabs, the launcher switched to its bigger controller layout). While
+  "Change" waits, the controller and the keyboard now only assign; nothing else happens until you let go.
+- Co-op: who chooses in a battle: with Player 2 on, controller 1 always chooses for the first (left) Pokemon and
+  controller 2 for the second (right) one in a double battle, whoever started the battle; a single battle is chosen
+  with controller 1. Until now a battle Player 2 started by talking to a trainer was chosen with controller 2 (in a
+  double battle for both Pokemon), and a double battle needed a separate battle script to give controller 2 a Pokemon.
+  The talk's text windows outside the battle still answer the controller of whoever started the talk. Needs this
+  version of the game; Co-op: Player 2 1.2.2's Read me explains it.
+- Fix: Co-op: the camera jumped back and forth when a door opened (a tester): a sliding door stops the walk for a
+  moment while it opens, and the camera jumped from its co-op aim to Player 1 and back. It now stays put while the
+  door opens and always moves smoothly.
+- Fix: Co-op: Player 2 showed another girl for a moment in every new room (a tester): each new room faded in with the
+  room's own figure for Player 2's place and only then turned into the look you chose. The chosen look is now there
+  before the room is shown.
+- Co-op: Player 2's look "Lab assistant" is now called "Jovi", and the MODS page says where to pick it: it is Jovi's
+  figure; saved games keep the look. Player 2's look is picked on the New Game setup screen (EXTRAS, then Mods); the
+  title screen's MODS page can change it once the game has been saved, and before that it now says where it is picked.
+  Co-op: Player 2 1.2.2 (texts only).
+- Primordial Sea, Desolate Land and Delta Stream work as in the later games (a tester asked; Gen 5-7 Pokemon: Primal
+  Kyogre, Primal Groudon, Mega Rayquaza). Primal Kyogre's heavy rain makes damaging Fire moves fizzle out, Primal
+  Groudon's extremely harsh sunlight makes damaging Water moves evaporate, and both keep every rain / sun effect.
+  Until now they were ordinary rain / sun that stopped after five turns and that any weather move or ability could
+  replace. Now no other weather can start while one of them is on; only the other two replace it, and it ends as soon
+  as no Pokemon with that ability is left on the field. Mega Rayquaza's strong winds take away the Flying type's
+  weaknesses the way the later games do. Their messages are in every language the game has. Your existing Gen 5-7 pack
+  is read the new way when the game starts: nothing to make again. XD's own Pokemon and the plain game are unchanged.
+
 New in 0.9.5
 ------------
 - Fix: Battle Revolution models skipped parts of their attacks and faints (a tester: Arcanine, Vaporeon, Armaldo): the

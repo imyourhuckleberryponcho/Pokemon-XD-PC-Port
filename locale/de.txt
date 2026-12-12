@@ -12777,3 +12777,42 @@
 
 = You have version %s, installed another way (folder "%s"). "Update" replaces it in that folder; the old version is kept for "Roll back", and what your PC made for it stays.
 > Du hast Version %s, anders installiert (Ordner „%s“). „Update“ ersetzt sie in diesem Ordner; die alte Version wird für „Zurück zu“ behalten, und was dein PC dafür erstellt hat, bleibt.
+
+= "%s" is picked on the New Game setup screen (EXTRAS, Mods). Once that game is saved, its row shows here to change it.
+> "%s" wird auf dem Einrichtungsbildschirm für ein neues Spiel gewählt (EXTRAS, Mods). Sobald das Spiel gespeichert ist, erscheint hier seine Zeile zum Ändern.
+
+= The sunlight turned extremely harsh!
+> Das Sonnenlicht wurde extrem grell!
+
+= The extremely harsh sunlight faded.
+> Das extrem grelle Sonnenlicht ist verschwunden.
+
+= The extremely harsh sunlight was not lessened at all!
+> Das extrem grelle Sonnenlicht lässt kein bisschen nach!
+
+= The Water-type attack evaporated in the harsh sunlight!
+> Die Wasser-Attacke ist im grellen Sonnenlicht verdampft!
+
+= A heavy rain began to fall!
+> Es hat begonnen, sintflutartig zu regnen!
+
+= The heavy rain has lifted!
+> Der sintflutartige Regen hat aufgehört!
+
+= There is no relief from this heavy rain!
+> Der sintflutartige Regen lässt nicht nach!
+
+= The Fire-type attack fizzled out in the heavy rain!
+> Die Feuer-Attacke ist im sintflutartigen Regen erloschen!
+
+= Mysterious strong winds are protecting Flying-type Pokémon!
+> Mysteriöse starke Winde schützen Flug-Pokémon!
+
+= The mysterious strong winds have dissipated!
+> Die mysteriösen starken Winde haben sich gelegt!
+
+= The mysterious strong winds blow on regardless!
+> Die mysteriösen starken Winde wehen unvermindert weiter!
+
+= The mysterious strong winds weakened the attack!
+> Die mysteriösen starken Winde haben die Attacke abgeschwächt!

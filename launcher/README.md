@@ -890,6 +890,14 @@ window is open the browser is drawn inside it (a window opened from outside woul
 
 **Controls page**: "Change" waits for a controller button as before and gives up after 8 seconds in controller mode (a
 pad has no Esc). Keyboard keys can't be set with a pad; that needs a keyboard.
+While it waits, the controllers are the capture's only (0.9.6, tester Syan: Z being assigned also turned the page, the first press
+zoomed into controller mode): `pad::Input::Mute()` (asked at the top of every pass while it waits) makes every controller count
+for nothing - no press, no Activity (controller mode does not switch on), no page / tab / menu, no ImGui navigation - until a pass
+where nothing at all is held, so the taken button does not act on the pass the wait ends either. A taken KEY is kept from Dear
+ImGui until it is let go (`swallowKeys_`: its repeats are no Enter / Tab / Esc press after the wait ended).
+Script steps for it: `change:[key:]<id>` (as "Change", only waiting), `padcap:<control>` (a press as a real controller's arrives:
+"Change" gets it first, then the navigation sees it held; no controller mode forced), `keyevent:<scancode>:down|repeat|up` (a real
+key event into the queue), `listening`, `mark:<text>`. Proof: `tools/test_launcher_pad.py --only padassign` (fails without the fix).
 
 **Script steps** (launcher.h): `padmode:on|off`, `pad:<button>[+<button>][:<times>]`, `padtype:xbox|ps|switch`,
 `type:<text>`, `padwhere`. A pad step also turns controller mode on, as a real press does. `tools/test_launcher_pad.py`

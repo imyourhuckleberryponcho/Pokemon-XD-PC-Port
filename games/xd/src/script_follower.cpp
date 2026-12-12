@@ -84,6 +84,14 @@ void* GSthreadCreate(uint8_t affinity, uint32_t group, uint32_t stackSize, uint8
 void GSthreadSetName(void* thread, const char* name);
 int32_t GSfloorGetCurrentFloorGroupID(void);
 int32_t fightIsFight(void);
+int32_t peopleBiosGetUseObjIDSize(uint32_t objectID);
+void* GSresGetResource(uint32_t group, uint32_t id);
+}
+namespace xd::people {
+uint32_t ObjectOf(const void* work);
+bool InUse(const void* work);
+bool OwnsFile(const void* work);
+void DontOwnFile(void* work);
 }
 
 namespace {
@@ -157,6 +165,29 @@ void Dump(const char* where) {
   }
 }
 
+bool SharedGuardOn() {
+  static const bool on = [] { const char* e = std::getenv("XD_FOLLOWER_SHARED_MODEL_GUARD"); return e == nullptr || e[0] != '0'; }();
+  return on;
+}
+uint32_t KeepSharedModel(int m, uint32_t next) {
+  if (m < 1 || m > 3) return 0;
+  void* w = peopleGet(0, kRes[m]);
+  const uint32_t obj = xd::people::ObjectOf(w);
+  if (w == nullptr || obj == 0 || obj == next) return 0;
+  if (!xd::people::OwnsFile(w) || peopleBiosGetUseObjIDSize(obj) < 2) return obj;
+  if (!SharedGuardOn()) {
+    std::fprintf(stderr, "[follower] place %d's model file 0x%08X is shown by another person too: given back anyway (XD_FOLLOWER_SHARED_MODEL_GUARD=0)\n", m, obj);
+    return obj;
+  }
+  xd::people::DontOwnFile(w);
+  std::fprintf(stderr, "[follower] place %d's model file 0x%08X is shown by another person too: kept for the room (not given back)\n", m, obj);
+  return obj;
+}
+void CheckModelHeld(uint32_t old, const char* where) {
+  if (old == 0 || peopleBiosGetUseObjIDSize(old) == 0 || GSresGetResource(0x9A, old) != nullptr) return;
+  std::fprintf(stderr, "[follower] MODEL FILE GONE: a person still shows model 0x%08X but its file was given back (%s)\n", old, where);
+}
+
 bool MineShown() {
   if (sSlot == 0) return false;
   if (heroGetFollower() == sSlot) return true;
@@ -227,7 +258,9 @@ void Join(int slot, uint32_t obj, bool pokemon) {
     sOwnModel[slot] = own->objID != obj || obj == kRetailModel[slot] ? own->objID : (sOwnModel[slot] != 0 ? sOwnModel[slot] : kRetailModel[slot]);
   if (sP2Slot != 0 && sP2Slot != slot) {
     if (heroMoveIsMember(slot)) heroMoveDismissMember(slot);
+    const uint32_t old = KeepSharedModel(slot, obj);
     peopleReadObject(0, kRes[slot], obj);
+    CheckModelHeld(old, "a place joins beside Player 2");
     peopleSetDisp(0, kRes[slot], 1);
     if (pokemon) {
       auto* p = static_cast<PeopleView*>(peopleGet(0, kRes[slot]));
@@ -238,15 +271,18 @@ void Join(int slot, uint32_t obj, bool pokemon) {
     Dump("after join beside Player 2");
     return;
   }
+  KeepSharedModel(slot, kRetailModel[slot]);
   heroSetFollowerWithID(static_cast<uint8_t>(slot), 0);
   Dump("after setWithID");
-  if (obj != kRetailModel[slot]) heroSetFollower(0, kRes[slot], obj);
+  if (obj != kRetailModel[slot]) KeepSharedModel(slot, obj), heroSetFollower(0, kRes[slot], obj);
   for (int m = 1; m <= 3; m++) {
     if (m != slot) heroMoveDismissMember(m);
   }
   heroMoveJoinMember(static_cast<int32_t>(slot));
   Dump("after join");
+  const uint32_t old = KeepSharedModel(slot, obj);
   peopleReadObject(0, kRes[slot], obj);
+  CheckModelHeld(old, "a place joins");
   peopleSetDisp(0, kRes[slot], 1);
   if (pokemon) {
     auto* p = static_cast<PeopleView*>(peopleGet(0, kRes[slot]));
@@ -324,13 +360,16 @@ void JoinP2() {
   if (slot < 1 || slot > 3) return;
   if (auto* own = static_cast<PeopleView*>(peopleGet(0, kRes[slot])); own != nullptr && own->objID != 0)
     sOwnModel[slot] = own->objID != obj || obj == kRetailModel[slot] ? own->objID : (sOwnModel[slot] != 0 ? sOwnModel[slot] : kRetailModel[slot]);
+  KeepSharedModel(slot, kRetailModel[slot]);
   heroSetFollowerWithID(static_cast<uint8_t>(slot), 0);
-  if (obj != kRetailModel[slot]) heroSetFollower(0, kRes[slot], obj);
+  if (obj != kRetailModel[slot]) KeepSharedModel(slot, obj), heroSetFollower(0, kRes[slot], obj);
   for (int m = 1; m <= 3; m++) {
     if (m != slot) heroMoveDismissMember(m);
   }
   heroMoveJoinMember(static_cast<int32_t>(slot));
+  const uint32_t old = KeepSharedModel(slot, obj);
   peopleReadObject(0, kRes[slot], obj);
+  CheckModelHeld(old, "Player 2 joins");
   peopleSetDisp(0, kRes[slot], 1);
   Dump("after Player 2 join");
 }
@@ -851,7 +890,11 @@ void Release(int m, bool byRoom) {
   const uint32_t own = sOwnModel[m] != 0 ? sOwnModel[m] : kRetailModel[m];
   auto* p = static_cast<PeopleView*>(peopleGet(0, kRes[m]));
   if (p == nullptr) return;
-  if (p->objID != own) peopleReadObject(0, kRes[m], own);
+  if (p->objID != own) {
+    const uint32_t old = KeepSharedModel(m, own);
+    peopleReadObject(0, kRes[m], own);
+    CheckModelHeld(old, "a place given back");
+  }
   p = static_cast<PeopleView*>(peopleGet(0, kRes[m]));
   if (p != nullptr && p->model != nullptr) GSmodelSetVisibility(p->model, 1);
   peopleSetCollision(0, kRes[m], 1);
@@ -1083,17 +1126,27 @@ void ApplyPending() {
 
 void KeepBeside();
 void ClearSlot(const std::string&);
+bool PutLookBack(const char* when) {
+  if (sP2Slot == 0 || sP2Defer || StoryFollower() != 0 || heroGetFollower() != sP2Slot) return false;
+  auto* p = static_cast<PeopleView*>(peopleGet(0, kRes[sP2Slot]));
+  if (p == nullptr || p->objID == sP2Obj) return false;
+  const uint32_t had = p->objID;
+  const uint32_t old = KeepSharedModel(sP2Slot, sP2Obj);
+  peopleReadObject(0, kRes[sP2Slot], sP2Obj);
+  CheckModelHeld(old, "Player 2's look again");
+  Hero* hero = Hero::getHeroPtr();
+  if (hero != nullptr) hero->setFollowerObjID(sP2Obj);
+  std::fprintf(stderr, "[player2] look kept%s: place %d has the model of people row %d again (the room had put 0x%08X in)\n", when, sP2Slot, sP2Row, had);
+  return true;
+}
+void PutLookBackAtRoomReady() { PutLookBack(" at once (the room was just made)"); }
 void Reapply() {
   if (sP2Slot != 0) {
     if (sP2Defer || StoryFollower() != 0) return;
     if (heroGetFollower() != sP2Slot) {
       JoinP2();
-    } else if (auto* p = static_cast<PeopleView*>(peopleGet(0, kRes[sP2Slot])); p != nullptr && p->objID != sP2Obj) {
-      const uint32_t had = p->objID;
-      peopleReadObject(0, kRes[sP2Slot], sP2Obj);
-      Hero* hero = Hero::getHeroPtr();
-      if (hero != nullptr) hero->setFollowerObjID(sP2Obj);
-      std::fprintf(stderr, "[player2] look kept: place %d has the model of people row %d again (the room had put 0x%08X in)\n", sP2Slot, sP2Row, had);
+    } else {
+      PutLookBack("");
     }
     KeepBeside();
     return;

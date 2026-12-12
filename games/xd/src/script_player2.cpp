@@ -73,6 +73,7 @@ void DescribeSlot(int slot, char* out, size_t size);
 void ClearSlot(const std::string& mod);
 void ApplyPending();
 void Reapply();
+void PutLookBackAtRoomReady();
 void RoomReady();
 }
 namespace xd::puppet {
@@ -164,6 +165,8 @@ bool OnScreen(_GScamera* cam, const GSvec& p, float& sx, float& sy) {
 }
 
 GSvec sFramed{0, 0, 0};
+GSvec sAimOff{0, 0, 0};
+float sExtra = 0.0f;
 
 float Overflow(const GSvec& a, const GSvec& b) {
   float over = std::max(0.0f, DistXZ(a, b) - sTether);
@@ -352,7 +355,7 @@ void Tick() {
   sInTick = true;
   GSvec a, b;
   const bool both = Pos(0, &a) && Pos(sMember, &b);
-  if (both) sFramed = Aim(a, b, sCamFollows);
+  if (both) sFramed = GSvec{a.x + sAimOff.x, a.y + sAimOff.y, a.z + sAimOff.z};
   const bool pad2 = Pad2Here();
   if (!pad2) {
     if (both) sA = a, sB = b, sHaveAB = true, sABFrame = pokecoloFrameCounter, sP1From = a;
@@ -421,22 +424,73 @@ int32_t HeroMemberPad(int32_t member) {
   return member == sMember && member != 0 ? 2 : 1;
 }
 
+constexpr int kHoldPasses = 45;
+constexpr float kCamEase = 0.2f;
+int32_t sEasePass = -1;
+bool CameraOurs() {
+  if (fightIsFight() != 0 || cameraGetType() != 0) return false;
+  return floorFieldCameraDataExist() != 0 && floorFieldCameraGetEnabled() != 0;
+}
+float WantExtra(const GSvec& a, const GSvec& b) {
+  const float sep = std::sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+  return std::min(sPullBackMax, std::max(0.0f, sep - sPullBackFrom) * 0.005f);
+}
+bool EaseCamera(GSvec* p1) {
+  GSvec a, b;
+  if (!Shown() || !CameraOurs() || !Pos(0, &a) || !Pos(sMember, &b)) {
+    sAimOff = GSvec{0, 0, 0}, sExtra = 0.0f, sEasePass = pokecoloFrameCounter;
+    return false;
+  }
+  if (p1 != nullptr) *p1 = a;
+  if (sEasePass != pokecoloFrameCounter) {
+    sEasePass = pokecoloFrameCounter;
+    const int since = pokecoloFrameCounter - sTickPass;
+    static int32_t lastTick = -1;
+    static const bool log = std::getenv("XD_PLAYER2_LOG") != nullptr;
+    if (log && since <= 2 && lastTick >= 0 && sTickPass - lastTick > 3 && sTickPass - lastTick <= kHoldPasses) {
+      std::fprintf(stderr, "[player2] camera: the walk paused %d field frames (a door opening, a wait): the co-op aim was held, no jump\n",
+                   static_cast<int>(sTickPass - lastTick));
+    }
+    lastTick = sTickPass;
+    if (since <= kHoldPasses) {
+      if (since <= 2) {
+        const GSvec aim = Aim(a, b, true);
+        sAimOff.x += kCamEase * (aim.x - a.x - sAimOff.x), sAimOff.y += kCamEase * (aim.y - a.y - sAimOff.y), sAimOff.z += kCamEase * (aim.z - a.z - sAimOff.z);
+        sExtra += kCamEase * (WantExtra(a, b) - sExtra);
+      }
+    } else {
+      sAimOff.x -= kCamEase * sAimOff.x, sAimOff.y -= kCamEase * sAimOff.y, sAimOff.z -= kCamEase * sAimOff.z;
+      sExtra -= kCamEase * sExtra;
+    }
+  }
+  return sExtra > 1e-5f || std::fabs(sAimOff.x) + std::fabs(sAimOff.y) + std::fabs(sAimOff.z) > 1e-3f || pokecoloFrameCounter - sTickPass <= kHoldPasses;
+}
+
 int32_t CameraTarget(GSvec* out) {
   Trace("cam", 0);
-  GSvec a, b;
-  if (!Shown() || !CameraFollows() || !Pos(0, &a) || !Pos(sMember, &b)) return 0;
-  *out = Aim(a, b, true);
+  GSvec a;
+  if (!EaseCamera(&a)) return 0;
+  *out = GSvec{a.x + sAimOff.x, a.y + sAimOff.y, a.z + sAimOff.z};
+  if (FILE* f = TraceFile()) std::fprintf(f, "%d aim 0 %.3f %.3f %.3f %.4f\n", pokecoloFrameCounter, out->x, out->y, out->z, sExtra), std::fflush(f);
   return 1;
 }
 
-int TalkSwap() { return sMember != 0 && PortXD_TriggeredBy == sMember ? 1 : 0; }
+int TalkSwap() {
+  if (sMember == 0 || PortXD_TriggeredBy != sMember) return 0;
+  if (fightIsFight() != 0) {
+    static bool said = false;
+    if (!said) {
+      said = true;
+      std::fprintf(stderr, "[player2] a battle Player 2 started: controller 1 chooses for the first Pokemon, controller 2 for the second (not who started it)\n");
+    }
+    return 0;
+  }
+  return 1;
+}
 
 float PullBack(float distance) {
-  GSvec a, b;
-  if (!Shown() || !CameraFollows() || !Pos(0, &a) || !Pos(sMember, &b)) return 0.0f;
-  const float sep = std::sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
-  const float extra = std::min(sPullBackMax, std::max(0.0f, sep - sPullBackFrom) * 0.005f);
-  return distance * (1.0f + extra);
+  if (!EaseCamera(nullptr) || sExtra <= 1e-5f) return 0.0f;
+  return distance * (1.0f + sExtra);
 }
 
 int32_t sPartnerPkx = 0;
@@ -503,7 +557,9 @@ void OnRoomReady(int32_t mode) {
   if (mode != 2) EndStaleTrigger("room change");
   xd::puppet::RoomChanged();
   xd::follower::RoomReady();
+  if (sMember != 0) xd::follower::PutLookBackAtRoomReady();
   sSettle = kSettleFrames;
+  if (mode != 2) sAimOff = GSvec{0, 0, 0}, sExtra = 0.0f;
   sHaveAB = false;
   sHeldRun = 0;
   sP1Trail.clear();
