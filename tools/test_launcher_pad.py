@@ -437,7 +437,7 @@ def ini_value(r, section, key):
 
 
 def scenario_padassign(r):
-    """padassign (tester Syan, 0.9.5, wireless GameCube controller): on the Controls page, pressing the button being ASSIGNED
+    """padassign (a tester, 0.9.5, wireless GameCube controller): on the Controls page, pressing the button being ASSIGNED
     also acted as the launcher's controller navigation: Z (a right shoulder) turned to the next page, the first press switched
     controller mode on (the layout "zoomed in"), triggers moved tabs. padcap: presses arrive as a real controller's do ("Change"
     gets the SDL event first, the navigation then sees the button held; controller mode NOT forced), keyevent: puts real key

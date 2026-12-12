@@ -890,7 +890,7 @@ window is open the browser is drawn inside it (a window opened from outside woul
 
 **Controls page**: "Change" waits for a controller button as before and gives up after 8 seconds in controller mode (a
 pad has no Esc). Keyboard keys can't be set with a pad; that needs a keyboard.
-While it waits, the controllers are the capture's only (0.9.6, tester Syan: Z being assigned also turned the page, the first press
+While it waits, the controllers are the capture's only (0.9.6, a tester: Z being assigned also turned the page, the first press
 zoomed into controller mode): `pad::Input::Mute()` (asked at the top of every pass while it waits) makes every controller count
 for nothing - no press, no Activity (controller mode does not switch on), no page / tab / menu, no ImGui navigation - until a pass
 where nothing at all is held, so the taken button does not act on the pass the wait ends either. A taken KEY is kept from Dear
