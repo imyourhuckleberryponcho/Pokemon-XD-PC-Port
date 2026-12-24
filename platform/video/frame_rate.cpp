@@ -44,6 +44,7 @@ bool sHavePicture = false;
 bool sBetween = false;
 bool sBetweenShown = false;
 bool sLastHadBetween = false;
+double sHookPreMs = 0.0;
 double sHookStartMs = 0.0;
 double sHookMs[3] = {0.0, 0.0, 0.0};
 uint32_t sBetweenTotal = 0;
@@ -64,6 +65,8 @@ constexpr uint32_t kHoldFirst = 15;
 constexpr uint32_t kHoldMax = 30;
 constexpr uint32_t kHoldAgain = 300;
 constexpr double kBlameMs = 10.0;
+double kHeavyMs = 0.0;
+double sLastWorkMs = 0.0;
 uint32_t sPause = 0;
 bool sPauseSoft = false;
 uint32_t sHoldLen = kHoldFirst;
@@ -207,6 +210,7 @@ void SoundCheck(uint32_t fresh) {
 struct Counts {
   uint32_t fields = 0, pictures = 0, between = 0;
   uint32_t rhythm = 0, partial = 0, unmatched = 0, fast = 0, busy = 0, full = 0, slow = 0, held = 0;
+  uint32_t heavy = 0;
   uint32_t lateOther = 0;
   double hookSumMs = 0.0, hookMaxMs = 0.0;
   double lateHookMs = 0.0;
@@ -242,17 +246,17 @@ void Log(uint32_t field) {
   }
   if (field - sLogField < sLogFields) return;
   const Counts& c = sCounts;
-  if (sQuietLog && c.slow + c.held + c.lateOther + c.budgetHooks + c.full + c.busy == 0) {
+  if (sQuietLog && c.slow + c.held + c.heavy + c.lateOther + c.budgetHooks + c.full + c.busy == 0) {
     sCounts = Counts{};
     sLogField = field;
     return;
   }
   std::fprintf(stderr,
                "[frame rate] %u fields: %u game pictures, %u in-between pictures (%.0f%%); none because: rhythm %u, "
-               "next picture begun %u, no match %u, fast-forward %u, frozen %u, no room %u, PC too slow %u, short hold after late pictures %u; late pictures not blamed on the in-between pictures %u (slowest hook up to %.1f ms); whole in-between hooks %.1f ms typical, %.1f ms longest; left out for the sound budget: %u pictures in %u hooks (%u hooks cut short while drawing); per in-between picture %.0f draws "
+               "next picture begun %u, no match %u, fast-forward %u, frozen %u, no room %u, PC too slow %u, short hold after late pictures %u, after a dear picture %u; late pictures not blamed on the in-between pictures %u (slowest hook up to %.1f ms); whole in-between hooks %.1f ms typical, %.1f ms longest; left out for the sound budget: %u pictures in %u hooks (%u hooks cut short while drawing); per in-between picture %.0f draws "
                "blended, %.0f as they are, %.2f ms of extra work; fullest frame buffer %.0f%%; last comparison: %u transform sets, %u 3D, %u found, %u moved, %u jumped, %u new, %u unknown, %u unsteady; slipped %u\n",
                c.fields, c.pictures, c.between, c.pictures ? 100.0 * c.between / c.pictures : 0.0, c.rhythm, c.partial,
-               c.unmatched, c.fast, c.busy, c.full, c.slow, c.held, c.lateOther, c.lateHookMs, c.between ? c.hookSumMs / c.between : 0.0, c.hookMaxMs, c.budgetDropped, c.budgetHooks, c.cutShort, c.between ? static_cast<double>(c.blended) / c.between : 0.0,
+               c.unmatched, c.fast, c.busy, c.full, c.slow, c.held, c.heavy, c.lateOther, c.lateHookMs, c.between ? c.hookSumMs / c.between : 0.0, c.hookMaxMs, c.budgetDropped, c.budgetHooks, c.cutShort, c.between ? static_cast<double>(c.blended) / c.between : 0.0,
                c.between ? static_cast<double>(c.plain) / c.between : 0.0, c.between ? c.ms / c.between : 0.0, c.use * 100.0, c.last.draws, c.last.perspective,
                c.last.matched, c.last.moved, c.last.jumped, c.last.fresh, c.last.unknown, c.last.unsteady, c.last.slipped);
   std::fflush(stderr);
@@ -407,6 +411,7 @@ bool PortFrameRate_Init(uint32_t (*field)(void)) {
     sStrikeAge = kStrikePictures; sPause = 0; sPauseSoft = false; sHoldLen = kHoldFirst; sSinceHold = 1u << 30; sPauseWhy = nullptr;
   }
   if (const char* pics = std::getenv("XD_FRAME_RATE_LOG_PICTURES"); pics != nullptr) sLogPictures = std::atoi(pics);
+  if (const char* heavy = std::getenv("XD_FRAME_RATE_HEAVY_MS"); heavy != nullptr) kHeavyMs = std::atof(heavy);
   if (const char* fast = std::getenv("XD_FRAME_RATE_FAST"); fast != nullptr && (fast[0] == '1' || fast[0] == '2')) {
     sFastToo = true;
     sFastSound = fast[0] == '2';
@@ -527,6 +532,12 @@ void PortFrameRate_BeforePresent(void) {
     return;
   }
   const bool high = sPerField > 1.0 && sPresentAndBegin != nullptr;
+  if (kHeavyMs > 0.0 && sLastWorkMs >= kHeavyMs && !sFastToo) {
+    sLastWorkMs = 0.0;
+    sCounts.heavy++;
+    Why("the last in-between picture was dear to draw", field, fresh, gap, info);
+    return;
+  }
   uint32_t total = high ? TakeSlots() + TakeSlots() : 2;
   if (!sBudgetRead) {
     sBudgetRead = true;
@@ -564,6 +575,7 @@ void PortFrameRate_BeforePresent(void) {
   float lastAfter = 0.f;
   uint32_t drawn = 0;
   const double hookStart = NowMs();
+  sHookPreMs = hookStart - sHookStartMs;
   const bool testSlow = sTestCostMs > 0.0 && (++sTestCostHook % sTestCostEvery) == 0;
   for (uint32_t j = 1; j <= count; j++) {
     if (j > 1) {
@@ -628,6 +640,7 @@ void PortFrameRate_AfterBegin(void) {
   sBetween = false;
   const double start = NowMs();
   AuroraInterpSetMode(AURORA_INTERP_REPLAY, 1.f);
+  const double waited = NowMs() - start;
   u32 blended = 0, plain = 0;
   AuroraInterpGetReplayCounts(&blended, &plain);
   PortFreeze_DrawPicture();
@@ -638,7 +651,8 @@ void PortFrameRate_AfterBegin(void) {
   sCounts.hookSumMs += sHookMs[0];
   sCounts.hookMaxMs = std::max(sCounts.hookMaxMs, sHookMs[0]);
   sCounts.ms += took;
-  if (sLogPictures >= 1) std::fprintf(stderr, "[frame rate] cost: %.2f ms for %u in-between drawings (of it handing over %.2f), %.2f ms for the exact one\n", sBetweenStart, sBetweenDraws, sHandoverMs, took);
+  sLastWorkMs = sBetweenStart + took;
+  if (sLogPictures >= 1) std::fprintf(stderr, "[frame rate] cost: %.2f ms for %u in-between drawings (of it handing over %.2f), %.2f ms for the exact one (of it waiting for the in-between picture's commands %.2f); before the first drawing %.2f; whole hook %.2f\n", sBetweenStart, sBetweenDraws, sHandoverMs, took, waited, sHookPreMs, sHookMs[0]);
   const double extraMs = (sFieldDuration - 1.0) * 2000.0 / kGameHz;
   const double slowLimit = kSlowMs * 0.5 * static_cast<double>(sBetweenWanted + 1) + std::min(sHandoverMs, extraMs);
   if (sBetweenStart + took > slowLimit && !sFastToo) {

@@ -89,6 +89,9 @@ uint16_t pokemon_GetSpeAtk(void* pokemon);
 uint16_t pokemon_GetSpeDef(void* pokemon);
 uint16_t pokemon_GetNimbleness(void* pokemon);
 uint16_t pokemon_GetPokemonWazaDataId(void* pokemon, uint32_t slot);
+uint8_t pokemon_GetPokemonWazaPp(void* pokemon, uint32_t slot);
+void pokemon_SetPokemonWazaPp(void* pokemon, uint32_t slot, uint8_t pp);
+void* fightPokemonGetPokemonPtr(void* fp);
 void* wazaDataBiosGetPtr(uint16_t index);
 uint32_t wazaDataBiosGetName(void* waza);
 }
@@ -384,6 +387,27 @@ extern "C" void* fightOutPokemonCreateFightActionAttackWaza(void* fop, int32_t a
 }
 
 namespace xd::forms {
+void SyncPp() {
+  for (int i = 0; i < sFormedCount; i++) {
+    void* fop = sFormed[i];
+    if (fop == nullptr || !fightOutPokemonIsUseHensinBuff(fop)) continue;
+    void* fp = fightOutPokemon_GetMotoFightPokemonPtr(fop);
+    void* dst = fp != nullptr ? fightPokemonGetPokemonPtr(fp) : nullptr;
+    void* src = fightOutPokemonGetPokemonPtr(fop);
+    if (dst == nullptr || src == nullptr || dst == src) continue;
+    for (uint32_t m = 0; m < 4; m++) {
+      if (pokemon_GetPokemonWazaDataId(src, m) == 0 || pokemon_GetPokemonWazaDataId(src, m) != pokemon_GetPokemonWazaDataId(dst, m)) continue;
+      const uint8_t pp = pokemon_GetPokemonWazaPp(src, m);
+      if (pokemon_GetPokemonWazaPp(dst, m) != pp) {
+        std::fprintf(stderr, "[forms] PP of move slot %u kept for the party: %u -> %u\n", m, static_cast<unsigned>(pokemon_GetPokemonWazaPp(dst, m)), static_cast<unsigned>(pp));
+        pokemon_SetPokemonWazaPp(dst, m, pp);
+      }
+    }
+  }
+}
+}
+
+namespace xd::forms {
 
 bool MegaRule() { return Loaded() && xd::challenges::Active("mega_evolution"); }
 
@@ -397,6 +421,11 @@ void BattleEnded() {
   sSeenCount = 0;
   sGivenCount = 0;
   sLastTurn = -1;
+  sFormedCount = 0;
+  sKeptCount = 0;
+}
+
+void BattleBegins() {
   sFormedCount = 0;
   sKeptCount = 0;
 }
@@ -756,8 +785,8 @@ int RowState() {
 }
 }
 
-extern "C" int32_t PortXD_RealMenuFightOpenWaza(void* trainer, void* status, uint32_t b, int32_t c);
-extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uint32_t b, int32_t c) {
+extern "C" int32_t PortXD_RealMenuFightOpenWaza(void* trainer, void* status, uintptr_t cursorAddress, int32_t c);
+extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uintptr_t cursorAddress, int32_t c) {
   if ((xd::forms::MegaRule() || xd::z::Enabled()) && status != nullptr && !sShifted) {
     void* fop = static_cast<MenuWazaStatus*>(status)->fightOutPokemon;
     const bool hero = fop && fightOutPokemonIsGcHeroFightOutPokemon(fop);
@@ -792,7 +821,7 @@ extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uint32_t b, in
       sSpriteTick = sTick.load();
     }
   }
-  return PortXD_RealMenuFightOpenWaza(trainer, status, b, c);
+  return PortXD_RealMenuFightOpenWaza(trainer, status, cursorAddress, c);
 }
 
 extern "C" bool PortXD_MegaRowSprite(void* window, void* sprite, void (*draw)(void*, void*)) {

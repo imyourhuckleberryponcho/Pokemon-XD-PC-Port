@@ -660,6 +660,10 @@ Plan make_plan(const RomFs& rom, const Detected& det, const Garc& models, const 
       if (xd.species.count(sh)) it.standin_nat = sh;
       else if (xd.species.count(nat)) it.standin_nat = nat;
       else if (it.skip.empty()) it.skip = "noshell";
+      if (kind == "mega" || kind == "primal") {
+        if (it.standin_nat == nat) it.min_box_standin = true;
+        else it.min_box_height_cm = base.height_cm;
+      }
       plan.items.push_back(std::move(it));
     }
   }

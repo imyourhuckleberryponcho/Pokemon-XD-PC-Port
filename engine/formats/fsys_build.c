@@ -202,7 +202,7 @@ uint8_t* Fsys_RebuildAdded(const uint8_t* data, size_t size, const FsysAddition*
     }
   }
   const bool footer = size >= kFooterSize && memcmp(data + size - 4, "FSYS", 4) == 0 && be32(data + kSizeField) == size;
-  size_t dataEnd = dataStart;
+  size_t dataEnd = dataStart, dataBegin = dataStart;
   for (size_t i = 0; i < n; i++) {
     FsysEntry e;
     if (!Fsys_Entry(&fsys, (uint32_t)i, &e)) {
@@ -212,6 +212,12 @@ uint8_t* Fsys_RebuildAdded(const uint8_t* data, size_t size, const FsysAddition*
     if (end > dataEnd) {
       dataEnd = end;
     }
+    if (e.offset < dataBegin) {
+      dataBegin = e.offset;
+    }
+  }
+  if (dataBegin < hdrStart + n * kEntryHeader) {
+    return NULL;
   }
   if (dataEnd > size - (footer ? kFooterSize : 0)) {
     return NULL;
@@ -240,10 +246,14 @@ uint8_t* Fsys_RebuildAdded(const uint8_t* data, size_t size, const FsysAddition*
   const size_t tableSize = align_to(4 * total, kHeaderAlign);
   const size_t poolSize = align_to(poolOld + newNames, kHeaderAlign);
   const size_t namesNew = tableOff + tableSize, hdrNew = namesNew + poolSize;
-  const size_t dataStartNew = align_to(hdrNew + total * kEntryHeader, kAlign);
+  const size_t lead = dataStart - dataBegin;
+  size_t dataStartNew = align_to(hdrNew + total * kEntryHeader, kAlign);
+  while (dataStartNew - lead < hdrNew + total * kEntryHeader) {
+    dataStartNew += kAlign;
+  }
   const size_t shiftName = namesNew - namesOff, shiftData = dataStartNew - dataStart;
-  const size_t keep = dataEnd - dataStart;
-  size_t pos = dataStartNew + keep;
+  const size_t keep = dataEnd - dataBegin;
+  size_t pos = dataStartNew - lead + keep;
   size_t* at = (size_t*)calloc(addCount, sizeof(size_t));
   ok = ok && at != NULL;
   for (size_t k = 0; ok && k < addCount; k++) {
@@ -271,7 +281,7 @@ uint8_t* Fsys_RebuildAdded(const uint8_t* data, size_t size, const FsysAddition*
     for (size_t i = 0; i < n; i++) {
       uint8_t* h = out + hdrNew + i * kEntryHeader;
       memcpy(h, data + hdrStart + i * kEntryHeader, kEntryHeader);
-      if (be32(h + 0x04) >= dataStart) {
+      if (be32(h + 0x04) >= dataBegin) {
         put_be32(h + 0x04, be32(h + 0x04) + (uint32_t)shiftData);
       }
       if (be32(h + 0x1C) != 0) {
@@ -293,7 +303,7 @@ uint8_t* Fsys_RebuildAdded(const uint8_t* data, size_t size, const FsysAddition*
       namePos += strlen(add[k].name) + 1;
       memcpy(out + at[k], packed[k], packedSize[k]);
     }
-    memcpy(out + dataStartNew, data + dataStart, keep);
+    memcpy(out + dataStartNew - lead, data + dataBegin, keep);
     if (footer) {
       memcpy(out + totalSize - kFooterSize, data + size - kFooterSize, kFooterSize);
     }

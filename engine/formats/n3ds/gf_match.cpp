@@ -493,7 +493,7 @@ std::unique_ptr<MatchPlan> colour_match_plan(const GfModel& gm, const std::map<s
 }
 
 bool is_fire_material(const GfMaterial& mt) { return contains(mt.shader, "Fire") || contains(mt.name, "Fire"); }
-bool is_flame_mesh(const GfMaterial& mt) { return mt.shader.compare(0, 8, "FireCore") == 0 || mt.shader.compare(0, 8, "FireSten") == 0 || mt.shader.compare(0, 8, "FireGeom") == 0; }
+bool is_flame_mesh(const GfMaterial& mt) { return mt.shader.compare(0, 8, "FireCore") == 0 || mt.shader.compare(0, 8, "FireSten") == 0 || mt.shader.compare(0, 8, "FireGeom") == 0 || contains(mt.shader, "tora3_FireBelt"); }
 bool is_lure_glow(const GfMaterial& mt) { return contains(mt.shader, "chonchie_Glow"); }
 int species_of(const GfModel& gm) {
   if (gm.bones.empty()) return 0;

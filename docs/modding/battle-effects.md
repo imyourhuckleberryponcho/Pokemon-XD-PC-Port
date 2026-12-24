@@ -218,7 +218,7 @@ In online battles nothing extra is needed: both players have the same mod, and t
 move happens. `"donor"` is one of the game's own two-turn moves (Razor Wind, Skull Bash, Sky Attack, SolarBeam): the game's own script of that move is used (the lock, the PP, the
 messages of the hit), only the words of the first turn are yours. The move's `effects` run after its hit (a move with no damage, such as Geomancy: with the second turn). Moves that
 vanish for the first turn: use `"donor": "Fly"` (or Dig, Dive, Bounce: one script for all four). The script is copied, its "which move is this" tests and its two state commands answer for your move,
-so the user is out of reach exactly as the donor is (the game's own in-the-air / underground / underwater state; the few moves that hit a Fly user also hit yours). The words of the vanish turn are the donor's ("flew up high"), `message` is not used for them. Up to eight such moves in all the loaded mods.
+so the user is out of reach exactly as the donor is (the game's own in-the-air / underground / underwater state; the few moves that hit a Fly user also hit yours). The words of the vanish turn are the donor's ("flew up high") unless you give a `message`; since 0.9.20 a vanish move with a `message` says that instead (Phantom Force: "{name} vanished instantly!"), with `{name}` the user. Up to eight such moves in all the loaded mods.
 
 ## Trapping moves
 

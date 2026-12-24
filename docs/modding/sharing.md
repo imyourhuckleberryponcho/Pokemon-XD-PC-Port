@@ -310,7 +310,7 @@ Fingerprints are the first 16 hex digits of the SHA-256 of the public key, in fo
   signed block, so changing even one letter of the file makes the signature wrong.
 - `notes` come from `--notes "..."`, or else from a `CHANGES.md` / `CHANGES.txt` / `CHANGELOG.md` in your mod folder.
 - `permissions` are the codes the checker found (`scripts`, `replaces-files`, `changes-tables`, `text-changes`,
-  `adds-rows`, `adds-story`, `textures`, `update-link`). The launcher shows them in plain words. When a new version **adds**
+  `adds-rows`, `adds-story`, `battle-rules`, `textures`, `update-link`). The launcher shows them in plain words. When a new version **adds**
   one the old one did not have, the launcher asks again and names it. If the mod really needs more than the file says,
   the launcher refuses the update.
 

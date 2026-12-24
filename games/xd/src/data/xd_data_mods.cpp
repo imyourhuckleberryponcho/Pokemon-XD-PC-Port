@@ -1294,7 +1294,7 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
       }
     } else if (t.name == "fight_encount_data") {
       t.addable = true;
-      t.addMax = 256;
+      t.addMax = 4096;
       t.entryNames = "battle";
       for (em::DataField& f : t.fields) {
         if (f.name == "fightFloorDataId") {

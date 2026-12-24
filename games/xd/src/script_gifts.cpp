@@ -180,6 +180,7 @@ u32 PortXD_WildEsabaRnd(s32 index) {
     return esabaGetPokemonRnd(index);
 }
 u16 fightFloor_GetFightFloorDataId(void* side);
+bool esabaGetPokemonIsRare(s32 place);
 void PortXD_WildPokemonCreate(void* pokemon, u16 id, u8 level, u32 trainer) {
     s8 shiny = -1;
     if (sWild.armed && id == sWild.species) {
@@ -194,6 +195,10 @@ void PortXD_WildPokemonCreate(void* pokemon, u16 id, u8 level, u32 trainer) {
             std::fprintf(stderr, "[challenge] level_cap_spots: Poke Spot Pokemon %u (floor 0x%X) level %u -> %d (the level cap)\n",
                          static_cast<unsigned>(id), static_cast<unsigned>(floor), static_cast<unsigned>(level), cap);
             level = static_cast<u8>(cap);
+        }
+        if (PortXD_IsXG()) {
+            const u16 spotFloor = fightFloor_GetFightFloorDataId(nullptr);
+            if (spotFloor >= 0x39 && spotFloor <= 0x3B && esabaGetPokemonIsRare(static_cast<s32>(spotFloor - 0x39))) shiny = 1;
         }
     }
     pokemonCreate(pokemon, id, level, trainer);

@@ -152,6 +152,7 @@ uint16_t pokemon_GetSpeDef(void* pokemon);
 void WS_BADGECHECK(void);
 void WS_GUARDCHECK(void);
 void WS_CONDCHG(void);
+void WS_FIGHT_EFFECT(void);
 void WS_CONDITION_CHECK(void);
 void WS_KIZETSU(void);
 void WS_CONDITION2_CHECK(void);
@@ -214,6 +215,8 @@ constexpr int kMaxScripts = (kBlockSize - kOffScripts) / 0x40;
 constexpr uint32_t kScriptBase2 = 0x8F004000u;
 constexpr size_t kBlock2Size = 0x2000;
 constexpr uint32_t kOff2Switch = 0x000, kOff2Dance = 0x0C0, kOff2Skip = 0x0F0, kOff2Fail = 0x0E0, kOff2Picture = 0x0D0, kOff2Charge = 0x100;
+constexpr uint32_t kOff2Huki = 0x1900;
+constexpr uint32_t kHukitobashiScene = 0x80416F45u;
 constexpr uint32_t kSkipScript = kScriptBase2 + kOff2Skip;
 constexpr size_t kChargeStride = 0x300, kChargeCopy = 0x240;
 constexpr size_t kVanishCopy = 0x13A;
@@ -230,6 +233,7 @@ xb::Defs sDefs;
 bool sLoaded = false;
 uint64_t sDigest = 0;
 std::map<int64_t, const xb::MoveDef*> sMoves;
+std::set<int64_t> sHitsFlying;
 const xb::AbilityDef* sAbility[256];
 std::vector<std::string> sMessages;
 std::map<const xb::Block*, int> sBlockScript;
@@ -237,6 +241,7 @@ int sFreeScript = 0;
 uint8_t sScripts[kBlockSize];
 uint8_t sScripts2[kBlock2Size];
 bool sInstalled = false;
+bool sForceFromMove = false;
 std::map<int64_t, int> sChargeIndex;
 int sMsgDisabled = -1, sMsgTransformed = -1, sMsgIllusion = -1;
 int sMsgTurboblaze = -1, sMsgTeravolt = -1;
@@ -1022,6 +1027,7 @@ void PrepareBlocks(std::vector<xb::Block>& blocks) {
 void Load(const em::LoadResult& result, const std::vector<em::ModFolder>& found, const std::string& gameId, std::vector<std::string>& problems) {
   sAnyUnnerve = sAnyWind = sAnyStrong = sAnyInfiltrator = sAnyAlly = false; sChargeIndex.clear(); std::memset(sScripts2, 0, sizeof sScripts2); sPortScriptsReady = false; sCorrode = nullptr;
   sOrbUser = nullptr;
+  sHitsFlying.clear();
   sLoaded = false; sDigest = 0; sDefs = xb::Defs(); sMoves.clear(); sMessages.clear(); sBlockScript.clear(); sFreeScript = 0; sInstalled = false; sRules = nullptr;
   std::memset(sAbility, 0, sizeof sAbility);
   std::memset(sScripts, 0, sizeof sScripts);
@@ -1063,6 +1069,10 @@ void Load(const em::LoadResult& result, const std::vector<em::ModFolder>& found,
         any = true;
       }
     }
+  }
+  for (const char* name : {"Hurricane", "Sky Uppercut", "Smack Down", "Thousand Arrows"}) {
+    int64_t id = 0;
+    if (names.Find("move", name, id)) sHitsFlying.insert(id);
   }
   if (!any && !xd::helditems::Loaded()) return;
   xb::Finish(sDefs);
@@ -1187,7 +1197,7 @@ void Load(const em::LoadResult& result, const std::vector<em::ModFolder>& found,
   MvLoadMessages();
   for (xb::MoveDef& m : sDefs.moves) {
     PrepareBlocks(m.effects);
-    if (m.chargeDonor != 0 && !m.chargeMessage.empty()) m.chargeMessageId = AddMessage(m.chargeMessage, false);
+    if (m.chargeDonor != 0 && !m.chargeMessage.empty()) { m.chargeMessageId = AddMessage(m.chargeMessage, false); m.chargeMessageScriptId = AddMessage(m.chargeMessage, true); }
   }
   for (xb::AbilityDef& a : sDefs.abilities) {
     for (auto* v : {&a.switchIn, &a.endOfTurn, &a.ko, &a.contact, &a.switchOut, &a.beforeMove, &a.hit, &a.hitDealt, &a.fainted, &a.statDropped, &a.anyFaint, &a.berryEaten, &a.halfHp}) PrepareBlocks(*v);
@@ -1330,6 +1340,13 @@ void EnsureInstalled() {
       *t++ = 0x3D;
     }
     {
+      const auto* scene = static_cast<const uint8_t*>(PortXD_GameAddress(kHukitobashiScene));
+      if (scene != nullptr && scene[0] == 0x0A && scene[1] == 0x0B && scene[2] == 0x04 && scene[3] == 0xE1 && scene[0x18] == 0x29 && scene[0x1C] == 0x0F)
+        std::memcpy(sScripts2 + kOff2Huki, scene + 3, 0x1D - 3);
+      else
+        Log("the forced-switch scene is not as read: Dragon Tail's animation plays twice", "");
+    }
+    {
       uint8_t* k = sScripts2 + kOff2Skip;
       *k++ = 0x29; PutBe32(k, kWazaEnd);
     }
@@ -1359,6 +1376,23 @@ void EnsureInstalled() {
           }
         }
         tables = vanishes;
+        if (m.chargeMessageScriptId >= 0 && !m.chargeCarry) {
+          const auto* sub = static_cast<const uint8_t*>(PortXD_GameAddress(0x80414930u));
+          constexpr size_t kSubLen = 0x29, kSubMsg = 30;
+          if (sub != nullptr && sub[kSubMsg] == 0x14 && sub[kSubMsg + 1] == 0x80 && sub[kSubMsg + 2] == 0x2F && sub[kSubMsg + 3] == 0x8F && sub[kSubMsg + 4] == 0xF0 && sub[kSubLen - 1] == 0x3D) {
+            constexpr size_t kSubAt = kVanishCopy + 6;
+            std::memcpy(dst + kSubAt, sub, kSubLen);
+            dst[kSubAt + kSubMsg] = 0x11;
+            PutBe32(dst + kSubAt + kSubMsg + 1, kBank | (kMessageText + static_cast<uint32_t>(m.chargeMessageScriptId)));
+            int swapped = 0;
+            for (size_t i = 0; i + 5 <= copyLen; i++) {
+              if (dst[i] == 0x42 && GetBe32(dst + i + 1) == 0x80414930u) { PutBe32(dst + i + 1, base + static_cast<uint32_t>(kSubAt)); swapped++; i += 4; }
+            }
+            Log(("two-turn move " + m.name + ": ").c_str(), "its vanish turn says its own message (" + std::to_string(swapped) + " place(s))");
+          } else {
+            Log(("two-turn move " + m.name + ": ").c_str(), "the game's vanish message subroutine was not as expected: the donor's words stay");
+          }
+        }
       }
       if (m.chargeMessageId >= 0 && !vanish) {
         for (size_t i = 0; i + 5 <= copyLen; i++) {
@@ -1474,6 +1508,7 @@ bool PortCommand(uint8_t id) {
     const uint32_t roar = GetBe32(table);
     const auto* bytes = static_cast<const uint8_t*>(PortXD_GameAddress(roar + 35));
     if (bytes == nullptr || bytes[0] != 0x90) { Log("Roar's script is not as read: forced switch left out", ""); return false; }
+    sForceFromMove = true;
     fightSeq_JumpWazaSeq(PortXD_GameAddress(roar + 35));
     return true;
   }
@@ -2822,6 +2857,26 @@ uint16_t AiTypeAnswer(uint16_t wazaType, uint16_t defenderType, uint16_t r) {
 
 bool FairyLocked() { return Active() && MvFairyLocked(); }
 bool PartnerRange(uint16_t move) { return sLoaded && MvPartnerRange(move); }
+static const void* sStatCmd = nullptr;
+static uint8_t sStatPacked = 0;
+void NoteStatPicture(const void* cmd, uint8_t packed) { sStatCmd = cmd; sStatPacked = packed; }
+void FightEffectPicture(const void* effectCmd) {
+  if (sStatCmd == nullptr || UserWork == nullptr) return;
+  const auto* a = static_cast<const uint8_t*>(sStatCmd);
+  const auto* b = static_cast<const uint8_t*>(effectCmd);
+  if (b <= a || b > a + 0x60) return;
+  sStatCmd = nullptr;
+  if (UserWork[0x1601E] != sStatPacked) {
+    Log("stat picture: a reply changed the packed stat kind to 0x", std::to_string(UserWork[0x1601E]) + ", put back to " + std::to_string(sStatPacked) + " for the script's own picture");
+    UserWork[0x1601E] = sStatPacked;
+  }
+}
+void* ForceSceneNow(const void* next) {
+  const bool ours = sForceFromMove;
+  sForceFromMove = false;
+  if (ours) Log("forced switch of a move of ours: the game's command went on to ", std::to_string(reinterpret_cast<uintptr_t>(next) == reinterpret_cast<uintptr_t>(PortXD_GameAddress(kHukitobashiScene))) + " (1 = the switch scene)");
+  return ours && sPortScriptsReady && next == PortXD_GameAddress(kHukitobashiScene) ? PortXD_GameAddress(kScriptBase2 + kOff2Huki) : nullptr;
+}
 bool SharedGuard(uint16_t move) { return sLoaded && MvSharedGuard(move); }
 uint8_t RainbowChance(uint8_t chance) { return Active() && sLoaded ? MvRainbowChance(chance) : chance; }
 void ChosenMove(void* fop, uint16_t move) {
@@ -3054,6 +3109,14 @@ void EndOfTurn() {
 void BadgeCheck() {
   if (!sLoaded) return;
   void* atk = Target(0x11);
+  static bool flagIsOurs = false;
+  if (flagIsOurs) { ServerStatusFlag &= ~0x10000u; flagIsOurs = false; }
+  if (atk != nullptr && !sHitsFlying.empty() && sHitsFlying.count(fightOutPokemon_GetUseWazaDataId(atk)) != 0) {
+    ServerStatusFlag |= 0x10000u;
+    flagIsOurs = true;
+    static int told = 0;
+    if (told++ < 6) std::fprintf(stderr, "[mod battle] move %u reaches a Pokemon that is up in the air\n", static_cast<unsigned>(fightOutPokemon_GetUseWazaDataId(atk)));
+  }
   void* def = Target(0x12);
   if (atk == nullptr || def == nullptr || atk == def || !Alive(def) || (ServerStatusFlag & 0x02000000u) != 0) return;
   const xb::AbilityDef* d = AbilityOf(def);
@@ -3121,8 +3184,18 @@ void SnapshotStages(void* def, uint8_t before[7]) {
   before[6] = fightOutPokemonBiosGetAbicntAvoid(p);
 }
 
-void StatsMayHaveFallen(void* def, const uint8_t before[7], void* cause) {
+static bool sDropDeferred = false;
+static unsigned sGameLines = 0, sGameLinesAtDrop = 0;
+void NoteGameLine() { sGameLines++; }
+void FlushDeferredDrop() {
+  if (!sDropDeferred) return;
+  sDropDeferred = false;
+  Log("the Defiant / Competitive reply runs after the drop's words: game lines since the drop ", std::to_string(sGameLines - sGameLinesAtDrop));
+  FlushDrops();
+}
+void StatsMayHaveFallen(void* def, const uint8_t before[7], void* cause, bool defer) {
   if (!sLoaded || def == nullptr) return;
+  FlushDeferredDrop();
   if (cause != nullptr && (cause == def || OnPlayersSide(cause) == OnPlayersSide(def))) return;
   const xb::AbilityDef* a = AbilityOf(def);
   if (a == nullptr || a->statDropped.empty()) return;
@@ -3131,7 +3204,12 @@ void StatsMayHaveFallen(void* def, const uint8_t before[7], void* cause) {
                           fightOutPokemonBiosGetAbicntSpeAtk(p), fightOutPokemonBiosGetAbicntSpeDef(p), fightOutPokemonBiosGetAbicntAverage(p),
                           fightOutPokemonBiosGetAbicntAvoid(p)};
   for (int i = 0; i < 7; i++) {
-    if (now[i] < before[i]) { sDropReact = def; sDropCheck = false; FlushDrops(); return; }
+    if (now[i] < before[i]) {
+      sDropReact = def; sDropCheck = false;
+      if (defer && xd::rulegen::AtLeast(4)) { sDropDeferred = true; sGameLinesAtDrop = sGameLines; Log("a Defiant / Competitive reply waits for the drop's words", ""); return; }
+      FlushDrops();
+      return;
+    }
   }
 }
 
@@ -3304,6 +3382,7 @@ uint8_t fightSideIsJoutaiDataId(void* side, uint16_t id) {
 }
 
 void PortXD_ModBackFightPokemon(void* trainer, uint8_t restoreItem) {
+  xd::forms::SyncPp();
   const bool touched = xd::modbattle::RestoreRealLevels(trainer);
   fightTrainerBackFightPokemonToTemotiPokemon(trainer, restoreItem);
   xd::modbattle::GiveBackUsedItems(trainer);
@@ -3317,7 +3396,9 @@ void PortXD_ModBackFightPokemon(void* trainer, uint8_t restoreItem) {
   }
 }
 
+static unsigned sAnimsThisMove;
 void PortXD_ModBadgeCheck(void) {
+  sAnimsThisMove = 0;
   if (xd::modbattle::PriorityBlocked() || xd::modbattle::AromaBlocked()) return;
   xd::modbattle::BadgeCheck();
   WS_BADGECHECK();
@@ -3392,6 +3473,7 @@ void PortXD_ModCondition2Check(void) {
 extern "C" void PortXD_ModOpenMsg(uint32_t msg) {
   static const bool logAll = std::getenv("XD_MOD_MSG_LOG") != nullptr;
   if (xd::modbattle::Active() && xd::modbattle::GameStatLineSkipped()) { std::fprintf(stderr, "[mod battle] game line skipped (message_replaces)\n"); return; }
+  if (xd::modbattle::Active()) xd::modbattle::NoteGameLine();
   if (logAll && xd::modbattle::Active()) std::fprintf(stderr, "[mod battle] game line shown 0x%08X\n", msg);
   fightSeqOpenMsg(msg);
 }
@@ -3413,8 +3495,14 @@ void PortXD_ModCondChg(void) {
   const bool track = xd::modbattle::Active() && atk != nullptr && def != nullptr && atk != def;
   uint8_t before[7] = {};
   if (track) xd::modbattle::SnapshotStages(def, before);
+  const void* const here = fightSeq_GetWazaSeq();
   WS_CONDCHG();
-  if (track) xd::modbattle::StatsMayHaveFallen(def, before, atk);
+  if (xd::modbattle::Active() && UserWork != nullptr) xd::modbattle::NoteStatPicture(here, UserWork[0x1601E]);
+  if (track) xd::modbattle::StatsMayHaveFallen(def, before, atk, true);
+}
+void PortXD_ModFightEffect(void) {
+  xd::modbattle::FightEffectPicture(fightSeq_GetWazaSeq());
+  WS_FIGHT_EFFECT();
 }
 extern "C" uint8_t PortXD_GuardJoutai(void* fop, uint16_t id) {
   const uint8_t r = fightOutPokemonIsJoutaiDataId(fop, id);
@@ -3458,10 +3546,34 @@ uint8_t PortXD_ModIsType(void* fop, uint32_t type) {
 }
 void PortXD_XgFixWazaEnd(void);
 void PortXD_ModWazaEnd(void) {
+  xd::modbattle::FlushDeferredDrop();
+  xd::forms::SyncPp();
   PortXD_XgFixWazaEnd();
   if (xd::modbattle::WazaEndHook()) return;
   xd::modbattle::RulesMoveEnd();
   WS_WAZAEND();
+}
+void WS_WAZA_EFFECT(void);
+void PortXD_ModWazaEffect(void) {
+  static const bool log = std::getenv("XD_MOVE_ANIM_LOG") != nullptr;
+  if (log && xd::modbattle::Active()) {
+    void* atk = fightTargetGetPtrAsNowFightType(0x11, 0);
+    if (atk != nullptr) std::fprintf(stderr, "[mod battle] move animation starts: move %u, number %u of this move\n", static_cast<unsigned>(fightOutPokemon_GetUseWazaDataId(atk)), ++sAnimsThisMove);
+  }
+  WS_WAZA_EFFECT();
+}
+void WS_SEQRET(void);
+void PortXD_ModSeqRet(void) {
+  if (xd::modbattle::Active() && fightSeq_GetWazaSeq() == PortXD_GameAddress(0x804178EBu)) xd::modbattle::FlushDeferredDrop();
+  WS_SEQRET();
+}
+void WS_HUKITOBASHI(void);
+void PortXD_ModHukitobashi(void) {
+  WS_HUKITOBASHI();
+  if (void* scene = xd::modbattle::ForceSceneNow(fightSeq_GetWazaSeq())) {
+    fightSeq_JumpWazaSeq(scene);
+    std::fprintf(stderr, "[mod battle] forced switch of a move of ours: the scene without a second animation\n");
+  }
 }
 void PortXD_ModTsuikaCheck(void) {
   xd::modbattle::TsuikaCheck();

@@ -317,6 +317,7 @@ void Prepare(bool wanted, bool spots, engine::mods::LoadOptions& options, std::v
     if (f.filename() == "01_moves.json") {
       const int n = xd::movetargets::PatchPackMoves(d.text, false);
       if (n > 0) std::fprintf(stderr, "[gen4] move targets: %d field(s) of the pack's moves put right (a pack made before 0.7.5; Make it again to have them in the file)\n", n);
+      if (const int a = xd::movetargets::PatchGen4Animations(d.text); a > 0) std::fprintf(stderr, "[gen4] Drain Punch: Brick Break's attack with Giga Drain's drain picture\n");
     }
     if (!tutorByMark) tutorTurned += xd::pack::TutorRowsToMarks(d.text, &tutorSkipped);
     GuardMunchlaxFace(d.text);

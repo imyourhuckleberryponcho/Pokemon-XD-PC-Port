@@ -2122,6 +2122,8 @@ uint16_t PortXD_Gen4PhyDef(void* pokemon) {
 int32_t fightWaza_GetDamage(void* waza);
 void fightWaza_SetDamage(void* waza, int32_t value);
 uint16_t pokemon_GetHp(void* pokemon);
+uint8_t fightWazaCheckWriteJoutaiDataId(void* waza, uint32_t id);
+void fightWazaWriteJoutaiDataId(void* waza, uint32_t id, uint32_t value);
 void PortXD_SturdyAfterLoss(void) {
   if (!Gen4On() || !xd::rulegen::AtLeast(5)) return;
   void* attacker = fightTargetGetPtrAsNowFightType(0x11, 0);
@@ -2135,6 +2137,7 @@ void PortXD_SturdyAfterLoss(void) {
   const int32_t hp = pokemon_GetHp(fightOutPokemonGetPokemonPtr(defender));
   if (hp > 1 && damage >= hp) {
     fightWaza_SetDamage(waza, hp - 1);
+    if (fightWazaCheckWriteJoutaiDataId(waza, 0x46) == 2) fightWazaWriteJoutaiDataId(waza, 0x46, 0);
     std::fprintf(stderr, "[rules] gen %d: Sturdy keeps 1 HP from full HP (damage %d -> %d)\n", xd::rulegen::Gen(), damage, hp - 1);
   }
 }

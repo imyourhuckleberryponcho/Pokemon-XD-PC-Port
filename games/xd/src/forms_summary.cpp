@@ -69,3 +69,11 @@ extern "C" void PortXD_SummaryModelTerm(void* model) {
   sAlolan = false;
   menuModelTerm(model);
 }
+
+extern "C" intptr_t pokemonGetStatus(void* pokemon, uint32_t, uint16_t, uint32_t);
+extern "C" unsigned short PortXD_SummaryGiftSpecies(void* pokemon, unsigned short species) {
+  const bool eeveeLine = (species >= 0x85 && species <= 0x88) || species == 0xC4 || species == 0xC5;
+  if (!eeveeLine || pokemon == nullptr) return species;
+  const unsigned place = static_cast<unsigned>(pokemonGetStatus(pokemon, 0, 0x71, 0)) & 0xFFFFu;
+  return place == 0 || place == 0x259 ? species : 0;
+}

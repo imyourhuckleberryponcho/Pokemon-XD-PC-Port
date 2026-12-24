@@ -674,6 +674,66 @@ void BuildBoxIcons(em::RowsJob& job) {
   job.outFiles.push_back(std::move(out));
 }
 
+void KeepXgPictures(em::RowsJob& job) {
+  if (job.gameId.find("#xg") == std::string::npos || !job.readDisc) return;
+  for (const char* wanted : {"poke_face.fsys", "poke_dance.fsys"}) {
+    std::string name = wanted;
+    for (const std::string& f : job.discFiles) {
+      if (LowerText(f) == wanted) name = f;
+    }
+    std::vector<uint8_t> xg, now;
+    if (!job.readDisc(name, xg)) continue;
+    em::RowsJob::OutFile* out = nullptr;
+    for (em::RowsJob::OutFile& o : job.outFiles) {
+      if (LowerText(o.discPath) == wanted) out = &o;
+    }
+    if (out != nullptr) now = out->data;
+    else if (!job.readFile || !job.readFile(name, now)) continue;
+    if (now == xg) continue;
+    FsysArchive a{}, b{};
+    if (!Fsys_Open(xg.data(), xg.size(), &a) || !Fsys_Open(now.data(), now.size(), &b)) continue;
+    std::map<uint32_t, uint32_t> indexOfId;
+    for (uint32_t i = 0; i < b.count; i++) {
+      FsysEntry e;
+      if (Fsys_Entry(&b, i, &e)) indexOfId.emplace(e.id, i);
+    }
+    std::vector<FsysReplacement> reps;
+    std::vector<std::vector<uint8_t>> keep;
+    for (uint32_t i = 0; i < a.count; i++) {
+      FsysEntry e;
+      if (!Fsys_Entry(&a, i, &e)) continue;
+      const auto at = indexOfId.find(e.id);
+      if (at == indexOfId.end()) continue;
+      uint32_t sizeA = 0, sizeB = 0;
+      uint8_t* da = Fsys_Extract(&a, i, &sizeA);
+      uint8_t* db = Fsys_Extract(&b, at->second, &sizeB);
+      const bool same = da != nullptr && db != nullptr && sizeA == sizeB && std::memcmp(da, db, sizeA) == 0;
+      if (da != nullptr && !same) {
+        std::fprintf(stderr, "[mods] XG: %s entry id %u (%s) is not XG's: sizes %u / %u\n", name.c_str(), static_cast<unsigned>(e.id), e.name != nullptr ? e.name : "", sizeA, sizeB);
+        keep.emplace_back(da, da + sizeA), reps.push_back({at->second, nullptr, sizeA});
+      }
+      std::free(da);
+      std::free(db);
+    }
+    std::fprintf(stderr, "[mods] XG: %s: XG's archive has %u entries, the one the mods leave %u; %zu of XG's differ\n", name.c_str(), a.count, b.count, reps.size());
+    if (reps.empty()) continue;
+    for (size_t k = 0; k < reps.size(); k++) reps[k].data = keep[k].data();
+    size_t size = 0;
+    uint8_t* built = Fsys_Rebuild(now.data(), now.size(), reps.data(), reps.size(), &size);
+    if (built == nullptr) {
+      std::fprintf(stderr, "[mods] XG: %s could not be given XG's own pictures back (%zu entries differ)\n", name.c_str(), reps.size());
+      continue;
+    }
+    std::fprintf(stderr, "[mods] XG: %s keeps XG's own pictures: %zu entries of a mod's or pack's archive are XG's again\n", name.c_str(), reps.size());
+    if (out == nullptr) {
+      job.outFiles.push_back({name, {}, "XG"});
+      out = &job.outFiles.back();
+    }
+    out->data.assign(built, built + size);
+    std::free(built);
+  }
+}
+
 void BuildPictures(em::RowsJob& job) {
   if (job.rows == nullptr) return;
   std::vector<em::AddedRow>& rows = *job.rows;

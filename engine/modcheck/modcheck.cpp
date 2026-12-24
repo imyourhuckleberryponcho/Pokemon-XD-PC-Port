@@ -816,7 +816,9 @@ std::string Closest(const std::string& word, const std::vector<std::string>& cho
   return best;
 }
 
-Report CheckMod(const Options& o) {
+Report CheckMod(const Options& given) {
+  Options o = given;
+  while (!o.folder.empty() && !o.folder.has_filename() && o.folder.has_relative_path()) o.folder = o.folder.parent_path();
   Report report;
   report.folder = o.folder;
   const SafetyLimits limits;
@@ -855,7 +857,7 @@ Report CheckMod(const Options& o) {
   std::vector<GameRules::ExtraFolder> extras;
   if (o.rules != nullptr) extras = o.rules->extraFolders;
   uint64_t totalBytes = 0;
-  size_t fileCount = 0, replaced = 0, entries = 0, textures = 0, storyFiles = 0, dataFiles = 0, soundFiles = 0;
+  size_t fileCount = 0, replaced = 0, entries = 0, textures = 0, storyFiles = 0, dataFiles = 0, soundFiles = 0, battleFiles = 0;
   std::map<std::string, std::string> lowerSeen;
   std::map<std::string, std::set<std::string>> scopes;
   const bool otherGames = report.manifestOk && o.rules != nullptr && !o.rules->gameIds.empty() &&
@@ -953,6 +955,7 @@ Report CheckMod(const Options& o) {
           collect("zones", "run_lua");
         }
         if (LowerAscii(top) == "sounds") { soundFiles++; used("sounds"); }
+        else if (LowerAscii(top) == "battle") { battleFiles++; used("battle"); }
         else if (LowerAscii(top) != "mod.json" && f.rel.find('/') != std::string::npos) { storyFiles++; used("story"); }
       }
       break;
@@ -1042,7 +1045,7 @@ Report CheckMod(const Options& o) {
     const em::Manifest& m = report.manifest;
     if (hasScriptsFolder && !m.scripts) report.Warn("scripts-not-enabled", "mod.json", 0, "the mod has a \"scripts\" folder but mod.json does not say \"scripts\": true; the scripts are not used");
     if (m.scripts && luaCount == 0) report.Warn("scripts-none", "mod.json", 0, "mod.json says \"scripts\": true but there are no scripts/*.luau");
-    if (!m.make.Present() && (fileCount == 0 || (replaced + entries + dataFiles + luaCount + textures + storyFiles + soundFiles == 0))) {
+    if (!m.make.Present() && (fileCount == 0 || (replaced + entries + dataFiles + luaCount + textures + storyFiles + soundFiles + battleFiles == 0))) {
       report.Warn("empty-mod", "", 0, "the mod has no files in \"files\", \"fsys\", \"data\", \"scripts\", \"sounds\" or \"textures\": it changes nothing");
     }
     report.support = em::SupportOf(o.folder, m);
@@ -1150,6 +1153,7 @@ Report CheckMod(const Options& o) {
       report.permissions.push_back({"adds-rows", "Adds new entries to the game's tables (" + tables + ")" + only({"data"})});
     }
     if (data.addsStory || storyFiles > 0) report.permissions.push_back({"adds-story", "Adds or changes story rooms, scripts or objects (" + std::to_string(storyFiles) + " file(s))" + only({"story", "data"})});
+    if (battleFiles > 0) report.permissions.push_back({"battle-rules", "Changes battle rules: abilities, moves, items or their effects (" + std::to_string(battleFiles) + " file(s))" + only({"battle"})});
     if (textures > 0) report.permissions.push_back({"textures", "Replaces pictures (" + std::to_string(textures) + " texture file(s))" + only({"textures"})});
     std::string updates;
     {

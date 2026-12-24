@@ -1,4 +1,6 @@
 #include "xd_hidden_ability.h"
+#include "xd_pc_trade.h"
+#include "xd_xg.h"
 #include "xd_gen4_machines.h"
 #include "xd_forms.h"
 #include "xd_challenges.h"
@@ -16,6 +18,9 @@
 #include <map>
 #include <string>
 #include <vector>
+
+extern "C" uint8_t pokemon_tokusei_data[];
+extern "C" uint32_t pokemon_tokusei_data_number;
 
 #include <imgui.h>
 #include <settings.h>
@@ -456,8 +461,14 @@ void Perform(const std::string& action) {
     }
     if (which == 2) {
       const bool ok = xd::hidden::Give(p, true);
-      std::fprintf(stderr, "[hidden] devmenu: party slot %ld hidden ability %s; its ability is now %u\n", slot, ok ? "set" : "NOT set (the species has none)",
-                   static_cast<unsigned>(pokemonGetTokuseiDataId(p)));
+      const unsigned nowId = static_cast<unsigned>(pokemonGetTokuseiDataId(p));
+      std::fprintf(stderr, "[hidden] devmenu: party slot %ld hidden ability %s; its ability is now %u\n", slot, ok ? "set" : "NOT set (the species has none)", nowId);
+      {
+        const auto* rows = reinterpret_cast<const uint32_t*>(pokemon_tokusei_data);
+        const bool inTable = nowId < pokemon_tokusei_data_number;
+        const uint32_t key = inTable ? (xd::xg::On() ? rows[2 * nowId] : rows[3 * nowId + 1]) : 0;
+        std::fprintf(stderr, "[hidden] devmenu: party slot %ld ability %u is shown as \"%s\"\n", slot, nowId, inTable ? PortXD_LiveMessage(key).c_str() : "(no row)");
+      }
       sStatus = std::string("ability: party slot ") + std::to_string(slot) + (ok ? " hidden ability" : " has no hidden ability");
       return;
     }

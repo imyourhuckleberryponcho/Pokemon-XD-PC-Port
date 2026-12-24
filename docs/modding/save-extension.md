@@ -100,6 +100,20 @@ more bag slots and more TMs than the pocket holds need small changes in the game
 only a place to keep the data. (Shadow Pokémon past row 127 are built since 0.7.6: the required **`shadow`** section holds the records of rows 128-383, written
 with every save; u32 count, then 0x48-byte records in the card's byte order. The port's More Shadow Pokémon "All" and (since 0.8.0) the save editor use it; data mods cannot set those rows yet.)
 
+## Limits of the lists a mod can add to
+
+All mods together. These are the numbers the game checks when it loads the mods; a row past the limit is left out and the game says so.
+
+| What | Most new rows |
+|---|---|
+| Battles (`battles`) | 4096 (it was 256 before 0.9.20: the game keeps a battle's number in 16 bits) |
+| Trainers and their Pokémon, per deck | 256 |
+| People rows | 256 |
+| Story flags | 256 |
+| Rooms | 32 |
+| Battle floors | 32 |
+| Pokémon, moves, items | as many as the game has spare rows (up to 4096 each) |
+
 ## See also
 
 - [add-pokemon-moves-items.md](add-pokemon-moves-items.md): how far each list can go

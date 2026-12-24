@@ -11,6 +11,8 @@ int SetField(std::string& text, const std::string& move, const std::string& fiel
 
 int PatchPackAnimations(std::string& text);
 
+int PatchGen4Animations(std::string& text);
+
 }
 
 #endif

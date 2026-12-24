@@ -168,8 +168,26 @@ bool Skeleton::needs_ssc(const std::vector<V3>& s) const {
   return false;
 }
 
-void Skeleton::ssc_to_plain(std::vector<V3>& s, std::vector<V3>& r, std::vector<V3>& t) const {
-  if (!needs_ssc(s)) return;
+void Skeleton::ssc_to_plain(std::vector<V3>& s_in, std::vector<V3>& r, std::vector<V3>& t) const {
+  if (!needs_ssc(s_in)) return;
+  std::vector<V3> s = s_in;
+  for (int i = 0; i < nb; i++) {
+    if (!ssc[i]) continue;
+    int first = -1;
+    bool kids_ssc = true;
+    for (int c = 0; c < nb; c++)
+      if (parent[c] == i) {
+        if (first < 0) first = c;
+        if (!ssc[c]) { kids_ssc = false; break; }
+      }
+    if (first < 0 || !kids_ssc) continue;
+    double mx = std::max({std::fabs(s[i][0]), std::fabs(s[i][1]), std::fabs(s[i][2])});
+    double mn = std::min({std::fabs(s[i][0]), std::fabs(s[i][1]), std::fabs(s[i][2])});
+    if (mx / std::max(mn, 1e-9) < 1.02) continue;
+    int ax = 0;
+    for (int k = 1; k < 3; k++) if (std::fabs(t[first][k]) > std::fabs(t[first][ax])) ax = k;
+    s[i] = V3{s[i][ax], s[i][ax], s[i][ax]};
+  }
   std::vector<V3> s2 = s, r2 = r, t2 = t;
   std::vector<M4> Wt(nb), Wa(nb);
   for (int i = 0; i < nb; i++) {
@@ -227,7 +245,7 @@ void Skeleton::ssc_to_plain(std::vector<V3>& s, std::vector<V3>& r, std::vector<
     }
     Wa[i] = m4_mul(Wa[p], local4(s2[i], r2[i], t2[i]));
   }
-  s = s2;
+  s_in = s2;
   r = r2;
   t = t2;
 }

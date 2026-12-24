@@ -205,6 +205,35 @@ int main() {
     CHECK(r5.fields.at("Gear Grind").fields.at("copy").number == 14);
     CHECK(r5.fields.at("Infestation").fields.at("copy").number == 2);
   }
+
+  {
+    Tables fx = FakeXg();
+    fx.packAbilities.resize(256);
+    fx.packAbilities[130] = "Cursed Body";
+    fx.packAbilities[133] = "Weak Armor";
+    fx.packAbilities[124] = "Pickpocket";
+    for (uint32_t id = 134; id < 233; id++) fx.packAbilities[id] = "Ability " + std::to_string(id);
+    fx.packAbilities[150] = "Drizzle";
+    Translator t(fx);
+    std::vector<engine::mods::DataModFile> g5(2);
+    g5[0].label = "gen57/01_moves.json";
+    g5[0].text = R"({"add":{"moves":{}}})";
+    g5[1].label = "gen57/02_species.json";
+    g5[1].text = R"({"add":{"pokemon":{}}})";
+    std::string err;
+    Gen57Info info;
+    for (uint32_t id = 124; id < 233; id++) info.abilityIds.insert(id);
+    CHECK(t.RunGen57(g5, info, err));
+    CHECK(t.MapAbility(130) == 130);
+    CHECK(t.MapAbility(133) == 133);
+    CHECK(t.MapAbility(150) == 1);
+    bool same = true;
+    for (uint32_t id = 124; id < 233; id++) {
+      const uint32_t to = t.MapAbility(id);
+      if (id != 150 && to != id) same = false;
+    }
+    CHECK(same);
+  }
   std::printf("gen4_xg_test: %d checks, %d failed\n", sChecks, sFailed);
   return sFailed == 0 ? 0 : 1;
 }

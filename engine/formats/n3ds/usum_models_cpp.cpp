@@ -210,12 +210,13 @@ Made make_one(const Ctx& c, const PlanItem& it) {
       xd = *c.xd->pkx_of(it.standin_nat);
     }
     ConvertInfo info;
+    const bool no_min = std::getenv("N3DS_NO_MEGA_MIN") != nullptr;
     std::vector<uint8_t> pkx;
     std::string kind = it.pack == "usum" ? "xd" : it.pack == "gen4" ? "g4" : it.pack == "plan" ? it.model : "g57";
     std::vector<std::string> logv;
     if (kind == "xd") pkx = convert_one(sp, xd, opts_xd_species(), &info, &logv);
     else if (kind == "g4") pkx = convert_one(sp, xd, opts_gen4(it.height), &info, &logv);
-    else pkx = convert_ladder(sp, xd, it.height, it.ladder, &info);
+    else pkx = convert_ladder(sp, xd, it.height, it.ladder, &info, it.min_box_standin && !no_min, no_min ? 0.0 : it.min_box_height_cm);
     const std::vector<uint8_t>* out = &pkx;
     std::vector<uint8_t> fsys;
     if (it.pack == "g57" || it.pack == "form" || it.pack == "plan") {
@@ -230,7 +231,7 @@ Made make_one(const Ctx& c, const PlanItem& it) {
       for (auto& kv : ss.shiny_texs) ss.texs[kv.first] = kv.second;
       ss.shiny_texs.clear();
       ConvertInfo sinfo;
-      std::vector<uint8_t> spkx = it.pack == "gen4" ? convert_one(ss, xd, opts_gen4(it.height), &sinfo, nullptr) : convert_ladder(ss, xd, it.height, info.step, &sinfo);
+      std::vector<uint8_t> spkx = it.pack == "gen4" ? convert_one(ss, xd, opts_gen4(it.height), &sinfo, nullptr) : convert_ladder(ss, xd, it.height, info.step, &sinfo, it.min_box_standin && !no_min, no_min ? 0.0 : it.min_box_height_cm);
       if (spkx.size() <= FILE_CAP_BYTES || (it.pack == "gen4" && spkx.size() <= pkx.size() + 4096)) {
         const bool g4 = it.pack == "gen4";
         const std::string sname = g4 ? "g4_" + it.model + "_s" : it.name + "_s";

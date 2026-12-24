@@ -75,6 +75,21 @@ class Skeleton:
 
 
 
+        s = s.copy()
+        n_ = len(self.bones)
+        for i in range(n_):
+            if not self.ssc[i]:
+                continue
+            kids = [c for c in range(n_) if self.parent[c] == i]
+            if not kids or not all(self.ssc[c] for c in kids):
+                continue
+            a_ = np.abs(s[i])
+            if a_.max() / max(a_.min(), 1e-9) < 1.02:
+                continue
+            s[i] = np.full(3, s[i][int(np.abs(t[kids[0]]).argmax())])
+
+
+
 
 
         n = len(self.bones)

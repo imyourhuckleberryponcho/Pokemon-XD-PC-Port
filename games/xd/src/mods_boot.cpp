@@ -435,6 +435,35 @@ void RepairDuplicateTocIds(engine::mods::LoadResult& result) {
     return;
   }
 }
+std::string Gen4ModelArchiveOf(int national) {
+  const std::filesystem::path pack = xd::gen4::PackFolder();
+  std::string species, tables;
+  if (!xd::pack::ReadText(pack / "data" / "02_species.json", species) || !xd::pack::ReadText(pack / "tables.txt", tables)) return {};
+  const std::string key = "\"numPokemon\": " + std::to_string(national) + ",";
+  size_t at = species.find(key);
+  if (at == std::string::npos) return {};
+  const size_t next = species.find("\"numPokemon\"", at + key.size());
+  const size_t pk = species.find("\"pkxDataId\":", at);
+  if (pk == std::string::npos || (next != std::string::npos && pk > next)) return {};
+  const unsigned row = static_cast<unsigned>(std::strtoul(species.c_str() + pk + 13, nullptr, 10));
+  xd::pack::PackTables t;
+  std::string err;
+  if (!xd::pack::ParseTables(tables, t, err)) return {};
+  uint32_t group = 0;
+  for (const xd::pack::PkxRow& r : t.pkx) if (r.row == row) group = r.group;
+  if (group == 0) return {};
+  std::ifstream in(pack / "files" / "GSfsys.toc", std::ios::binary);
+  const std::vector<uint8_t> d((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  uint32_t count = 0, groups = 0;
+  if (!TocValid(d, count, groups)) return {};
+  for (uint32_t i = 0; i < count; i++) {
+    if (TocBe32(d.data() + groups + 16 * i) != group) continue;
+    std::string n;
+    for (size_t k = TocBe32(d.data() + groups + 16 * i + 4); k < d.size() && d[k] != 0; k++) n.push_back(static_cast<char>(std::tolower(d[k])));
+    return n.empty() ? n : n + ".fsys";
+  }
+  return {};
+}
 void AddLooksShinyArchives(engine::mods::LoadResult& result) {
   auto& noted = xd::pack::LooksShinyModels();
   noted.clear();
@@ -726,6 +755,7 @@ extern "C" bool PortXD_LoadMods(void) {
           const auto it = toc.find(group);
           if (it != toc.end()) { archive = it->second; for (char& c : archive) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); if (archive.size() < 5 || archive.compare(archive.size() - 5, 5, ".fsys") != 0) archive += ".fsys"; }
         }
+        if (archive.empty() && nat >= 387 && nat <= 493) archive = Gen4ModelArchiveOf(nat);
         if (archive.empty()) { std::fprintf(stderr, "[looks] pin for species %d: no model archive known (group %u, toc entries %zu); not applied\n", nat, group, toc.size()); continue; }
         if (xgOwn.count(archive) != 0) { std::fprintf(stderr, "[looks] pin for species %d: %s holds an XG Pokemon's own model; not applied\n", nat, archive.c_str()); continue; }
         pinned.insert(archive);

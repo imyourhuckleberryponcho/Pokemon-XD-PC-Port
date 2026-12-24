@@ -141,7 +141,7 @@ new Pokémon, moves and items: [add-pokemon-moves-items.md](add-pokemon-moves-it
   (a single trainer against you: `#222`; `xd_data_mods <disc> --show battles <n>` shows a row). `trainerId[1]` is the trainer on the other
   side, `deckGroup[1]` which deck it is in (1 = the story deck: leave it when you copy a story battle). `zenmetuFlag` 1 = "lose and the game
   sends you back to the last Pokémon Center"; 0 = losing is allowed. The battle floor (`fightFloorDataId`), the music (`bgmSndId`) and
-  the screen wipe (`wipeId`) stay the copy's. At most 256 new battles.
+  the screen wipe (`wipeId`) stay the copy's. At most 4096 new battles (all mods together; it was 256 before 0.9.20. The game keeps a battle's number in 16 bits, so the limit is far below what the game could take).
 - All three go into the game's data files for you; the mod holds only these few lines. The game's own rows are unchanged.
 
 ### Make a single battle a double battle

@@ -116,10 +116,41 @@ int SetField(std::string& text, const std::string& move, const std::string& fiel
   return SetFieldText(text, move, field, std::to_string(value), "");
 }
 
+namespace {
+bool EntryHas(const std::string& text, const std::string& move, const std::string& part) {
+  const std::string quoted = "\"" + move + "\"";
+  for (size_t at = text.find(quoted); at != std::string::npos; at = text.find(quoted, at + 1)) {
+    size_t p = at + quoted.size();
+    while (p < text.size() && IsSpace(text[p])) p++;
+    if (p >= text.size() || text[p] != ':') continue;
+    p++;
+    while (p < text.size() && IsSpace(text[p])) p++;
+    if (p >= text.size() || text[p] != '{') continue;
+    int depth = 0;
+    for (size_t i = p; i < text.size(); i++) {
+      if (text[i] == '"') { const size_t e = StringEnd(text, i); if (e == std::string::npos) return false; i = e; }
+      else if (text[i] == '{' || text[i] == '[') depth++;
+      else if (text[i] == '}' || text[i] == ']') { if (--depth == 0) return text.substr(p, i - p).find(part) != std::string::npos; }
+    }
+    return false;
+  }
+  return false;
+}
+}
+
+int PatchGen4Animations(std::string& text) {
+  int changed = 0;
+  if (!EntryHas(text, "Drain Punch", "\"animation")) {
+    changed += SetFieldText(text, "Drain Punch", "animation_attack", "\"Brick Break\"", "");
+    changed += SetFieldText(text, "Drain Punch", "animation_damage", "\"Giga Drain\"", "");
+  }
+  return changed;
+}
+
 int PatchPackAnimations(std::string& text) {
   static const char* const kCharm[] = {"Play Nice", "Baby-Doll Eyes", "Tearful Look", "Confide"};
   int changed = 0;
-  for (const char* old : {"\"Magical Leaf\"", "\"Razor Leaf\""})
+  for (const char* old : {"\"Magical Leaf\"", "\"Razor Leaf\"", "\"Mist Ball\""})
     changed += SetFieldText(text, "Fairy Wind", "animation", "\"Silver Wind\"", old);
   changed += SetFieldText(text, "Moonblast", "animation", "\"Mist Ball\"", "\"Magical Leaf\"");
   for (const char* m : kCharm) changed += SetFieldText(text, m, "animation", "\"Charm\"", "\"Screech\"");

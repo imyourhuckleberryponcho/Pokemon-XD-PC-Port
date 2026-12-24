@@ -204,6 +204,7 @@ struct RowsJob {
   std::set<std::string> builtInMods;
   std::string gameId;
   std::function<bool(const std::string& path, std::vector<uint8_t>& out)> readFile;
+  std::function<bool(const std::string& path, std::vector<uint8_t>& out)> readDisc;
   EntryReader readEntry;
   const DataCatalog* catalog = nullptr;
   std::vector<std::string> discFiles;

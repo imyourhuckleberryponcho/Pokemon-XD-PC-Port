@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include "savestate_features.h"
 
@@ -115,11 +116,11 @@ constexpr uint32_t kBlock = 0x8F001000u;
 constexpr uint32_t kWazaEnd = 0x8041410Fu, kKasoku = 0x80417957u, kAmeukezara = 0x8041791Cu, kDokudoku = 0x804174FDu;
 constexpr uint32_t kBank = 0x7D0u << 20;
 enum Msg : uint32_t { kMsgSolarHurt = 0x9000, kMsgDryHurt, kMsgBadDreams, kMsgAftermath, kMsgDryHeal, kMsgIceHeal, kMsgPoisonHeal,
-                      kMsgHydration, kMsgAnticipation, kMsgFrisk, kMsgForewarn, kMsgCount = 11 };
+                      kMsgHydration, kMsgAnticipation, kMsgFrisk, kMsgForewarn, kMsgRaiseAtk, kMsgRaiseSpa, kMsgCount = 13 };
 constexpr uint32_t kMotorOff = 0, kAtkOff = 0x40, kSpaOff = 0x80, kHurtOff = 0x100, kHealOff = 0x200,
-                   kMsgOff = 0x2C0, kHailOff = 0x3C0, kSpaTakeOff = 0x3D0;
+                   kMsgOff = 0x2C0, kHailOff = 0x400, kSpaTakeOff = 0x3D0;
 constexpr uint16_t kLightningRod = 31;
-uint8_t sScripts[0x400];
+uint8_t sScripts[0x440];
 bool sInstalled = false;
 
 bool On() { return xd::challenges::Active("gen4_rules"); }
@@ -162,9 +163,14 @@ size_t RaiseScript(uint8_t* out, uint8_t code, bool jump) {
   if (jump) {
     out[n++] = 0x04;
     out[n++] = 0x02;
+    const uint8_t setWords[] = {0x2F, 0xFF, 0x01, 0x60, 0xA4, code};
+    std::memcpy(out + n, setWords, sizeof setWords);
+    n += sizeof setWords;
   }
   std::memcpy(out + n, src, 33);
   out[n + 11] = code;
+  if (code == 0x0F || code == 0x12) PutBe32(out + n + 22, kBank | (code == 0x0F ? kMsgRaiseAtk : kMsgRaiseSpa));
+  out[n + 5] = static_cast<uint8_t>(0x10 + (code - 0x0E));
   n += 33;
   if (jump) {
     out[n++] = 0x29;
@@ -199,7 +205,7 @@ size_t MessageScript(uint8_t* out, uint32_t msg) {
 }
 
 size_t HailScript(uint8_t* out) {
-  const uint8_t s[] = {0x14, 0x80, 0x2F, 0x8F, 0x38, 0x13, 0x00, 0x60, 0x0B, 0x04, 0x40};
+  const uint8_t s[] = {0x46, 0x19, 0x1E, 0x00, 0x00, 0x00, 0x00, 0x0B, 0xFF, 0x14, 0x80, 0x2F, 0x8F, 0x38, 0x13, 0x00, 0x60, 0x0B, 0x04, 0x40};
   std::memcpy(out, s, sizeof s);
   return sizeof s;
 }
@@ -223,6 +229,11 @@ void Install() {
   const size_t e = RaiseScript(sScripts + kSpaTakeOff, 0x12, true);
   if (e == 0) std::fprintf(stderr, "[gen4] ability scripts: Lightning Rod / Storm Drain's Sp. Atk raise NOT built\n");
   PortXD_AddScriptBlock(kBlock, sScripts, sizeof sScripts);
+  if (std::getenv("XD_GEN4_SCRIPT_LOG") != nullptr) {
+    std::fprintf(stderr, "[gen4] Sp. Atk raise script:");
+    for (int i = 0; i < 46; i++) std::fprintf(stderr, " %02x", sScripts[kSpaTakeOff + i]);
+    std::fprintf(stderr, "\n");
+  }
   std::fprintf(stderr, "[gen4] ability scripts: Motor Drive %s, Attack raise %s, Sp. Atk raise %s, hurt %s\n", a ? "built" : "NOT built",
                b ? "built" : "NOT built", c ? "built" : "NOT built", d ? "built" : "NOT built");
 }

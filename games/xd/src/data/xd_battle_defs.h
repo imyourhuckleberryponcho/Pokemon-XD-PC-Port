@@ -122,6 +122,7 @@ struct MoveDef {
   int64_t chargeDonor = 0;
   std::string chargeMessage;
   int chargeMessageId = -1;
+  int chargeMessageScriptId = -1;
   int protectKind = 0;
   std::string mod;
   int line = 0;

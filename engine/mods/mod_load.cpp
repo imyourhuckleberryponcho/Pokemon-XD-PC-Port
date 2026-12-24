@@ -935,6 +935,7 @@ private:
       }
       return mOpt.disc.read && mOpt.disc.read(path, out);
     };
+    job.readDisc = [this](const std::string& path, std::vector<uint8_t>& out) { return mOpt.disc.read && mOpt.disc.read(path, out); };
     mOpt.finishRows(job);
     PutEditedRows(job.editedRows);
     for (RowsJob::OutFile& f : job.outFiles) {

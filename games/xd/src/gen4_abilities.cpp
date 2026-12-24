@@ -143,6 +143,8 @@ constexpr const char* kMessages[] = {
     "{0F} shuddered with Anticipation!",
     "{0F} frisked the foe and found a held item!",
     "{0F} was warned by Forewarn!",
+    "{1E}'s {1C}{00}raised its ATTACK!",
+    "{1E}'s {1C}{00}raised its SP. ATK!",
 };
 
 void AppendAbilityTexts(std::vector<std::pair<uint32_t, std::string>>& texts) {

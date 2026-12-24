@@ -265,6 +265,7 @@ std::string PermissionText(const std::string& code) {
   if (code == "changes-tables") return "Changes numbers in the game's tables (stats, moves, trainers, shops...)";
   if (code == "adds-rows") return "Adds new entries to the game's tables (new Pokemon, moves, items)";
   if (code == "adds-story") return "Adds or changes story rooms, scripts or objects";
+  if (code == "battle-rules") return "Changes battle rules: abilities, moves, items or their effects";
   if (code == "update-link") return "Has an update link: the launcher may ask that address for newer versions";
   if (code == "textures") return "Replaces pictures (textures)";
   if (code == "text-changes") return "Rewrites game message text";

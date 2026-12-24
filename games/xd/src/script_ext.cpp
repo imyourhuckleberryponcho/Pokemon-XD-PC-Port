@@ -359,8 +359,7 @@ void Step(Runner& r, uint16_t pressed, uint16_t repeat) {
   const int visible = r.page.side ? (list ? 9 : 5) : list ? xd::ui::ChoiceRowsFit() : (r.page.kind == Page::Kind::Shop || r.page.bag) ? xd::baglook::ShopRowsShown() : 7;
   if (list) {
     if (r.msgPage + 1 < (TalkStrip() ? StripPages(r.page) : xd::ui::NpcPages(r.page.title, r.page.text))) {
-      if (pressed & kA) r.msgPage++;
-      else if ((pressed & kB) && r.page.cancel) r.done = r.cancelled = true;
+      if (pressed & (kA | kB)) r.msgPage++;
       return;
     }
   }

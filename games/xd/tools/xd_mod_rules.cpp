@@ -107,9 +107,45 @@ mc::GameRules Rules() {
       std::ifstream in(f.path, std::ios::binary);
       std::stringstream text;
       text << in.rdbuf();
+      if (std::filesystem::path(f.rel).filename() == "special_actions.json") {
+        namespace js = engine::mods::json;
+        js::Value root;
+        js::Reader reader(text.str());
+        if (!reader.Document(root)) { report.Problem("battle-effects", "battle/" + f.rel, 0, reader.Error()); continue; }
+        if (root.kind != js::Value::Kind::Array || root.items.empty()) { report.Problem("battle-effects", "battle/" + f.rel, root.line, "expected a [ ] list of actions"); continue; }
+        std::map<std::string, std::string> seen;
+        std::set<std::string> groups;
+        for (const js::Value& entry : root.items) {
+          auto text_of = [&](const char* key) {
+            const auto i = entry.fields.find(key);
+            return i != entry.fields.end() && i->second.kind == js::Value::Kind::String ? i->second.text : std::string();
+          };
+          const char* why = nullptr;
+          if (entry.kind != js::Value::Kind::Object) why = "each action is a { } object";
+          else if (text_of("species").empty() || text_of("item").empty()) why = "unknown species or held item";
+          else if (text_of("kind") != "form") why = "kind must be form";
+          else if (text_of("result").empty() || text_of("limit").empty() || entry.fields.size() != 5) why = "expected a result species and a named limit";
+          else if (!seen.emplace(text_of("species") + "\n" + text_of("item"), "").second) why = "conflicting battle choices";
+          else { groups.insert(text_of("limit")); if (groups.size() > 31) why = "too many separate form limits"; }
+          if (why) report.Problem("battle-effects", "battle/" + f.rel, entry.line, why);
+        }
+        continue;
+      }
       xd::battle::Defs defs;
+      std::map<std::string, int64_t> numbers;
+      std::map<std::string, int> counts;
       xd::battle::ParseFile(context.manifest.id, "battle/" + f.rel, text.str(),
-                            [](const std::string&, const std::string&, int64_t& v) { v = 1; return true; }, defs);
+                            [&](const std::string& category, const std::string& name, int64_t& v) {
+                              std::string key = category + ":";
+                              for (char ch : name) key += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                              const auto have = numbers.find(key);
+                              if (have == numbers.end()) {
+                                const int n = counts[category]++;
+                                numbers[key] = category == "move" ? 1000 + n : category == "ability" ? 1 + n % 75 : 1;
+                              }
+                              v = numbers[key];
+                              return true;
+                            }, defs);
       xd::battle::Finish(defs);
       for (const std::string& problem : defs.problems) report.Problem("battle-effects", "battle/" + f.rel, 0, problem);
     }

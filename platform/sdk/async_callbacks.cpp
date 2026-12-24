@@ -477,26 +477,22 @@ uint64_t card_read_cycles(s32 length) {
   return (static_cast<uint64_t>(length > 0 ? length : 0) + 511u) / 512u * kCardSegment;
 }
 
-std::unordered_map<ARQRequest*, void (*)(u32)> sArqPending;
+std::unordered_map<ARQRequest*, ARQCallback> sArqPending;
 
 struct ArqDone {
-  void (*callback)(u32);
+  ARQCallback callback;
   ARQRequest* request;
 };
 
 void arq_deliver(void* arg) {
   auto* d = static_cast<ArqDone*>(arg);
-#ifdef XD_ADDR_WINDOW
-  reinterpret_cast<void (*)(uintptr_t)>(d->callback)(reinterpret_cast<uintptr_t>(d->request));
-#else
-  d->callback(static_cast<u32>(reinterpret_cast<uintptr_t>(d->request)));
-#endif
+  d->callback(reinterpret_cast<uintptr_t>(d->request));
   delete d;
 }
 
 void arq_done(uintptr_t requestAddress) {
   auto* request = reinterpret_cast<ARQRequest*>(requestAddress);
-  void (*callback)(u32) = nullptr;
+  ARQCallback callback = nullptr;
   {
     std::lock_guard<std::mutex> guard(sLock);
     auto it = sArqPending.find(request);
@@ -509,7 +505,7 @@ void arq_done(uintptr_t requestAddress) {
 
 struct ArqTimed {
   ARQRequest* request;
-  void (*callback)(u32);
+  ARQCallback callback;
   uint32_t remaining;
 };
 std::deque<ArqTimed> sArqHi, sArqLo;
@@ -574,11 +570,7 @@ void arq_interrupt(void*, void*) {
     const int64_t wasTb = tArqInterruptTb;
     tInArqInterrupt = true;
     tArqInterruptTb = tb;
-#ifdef XD_ADDR_WINDOW
-    reinterpret_cast<void (*)(uintptr_t)>(done.callback)(reinterpret_cast<uintptr_t>(done.request));
-#else
-    done.callback(static_cast<u32>(reinterpret_cast<uintptr_t>(done.request)));
-#endif
+    done.callback(reinterpret_cast<uintptr_t>(done.request));
     tInArqInterrupt = wasIn;
     tArqInterruptTb = wasTb;
   }
@@ -794,16 +786,9 @@ void PortDVD_OnFlip(uint32_t frame) {
   }
 }
 
-void PortARQ_PostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, u32 source, u32 dest, u32 length,
-                         void (*callback)(u32)) {
+void PortARQ_PostRequest(ARQRequest* request, u32 owner, u32 type, u32 priority, uintptr_t srcAddr, uintptr_t dstAddr, u32 length,
+                         ARQCallback callback) {
   PortCpuCost_Count(6u, length);
-#ifdef XD_ADDR_WINDOW
-  const uintptr_t srcAddr = reinterpret_cast<uintptr_t>(PortWin_Ptr(source));
-  const uintptr_t dstAddr = reinterpret_cast<uintptr_t>(PortWin_Ptr(dest));
-#else
-  const uintptr_t srcAddr = source;
-  const uintptr_t dstAddr = dest;
-#endif
   if (drive_model()) {
     ARQPostRequest(request, owner, type, priority, srcAddr, dstAddr, length, nullptr);
     std::lock_guard<std::mutex> guard(sLock);

@@ -1253,6 +1253,7 @@ void BuildRooms(em::RowsJob& job) {
   BuildNewRooms(job);
   BuildDiscRooms(job);
   xd::faces::BuildPictures(job);
+  xd::faces::KeepXgPictures(job);
   xd::species::BuildSpecies(job);
   xd::sound::BuildSounds(job);
   BuildPeopleModels(job);

@@ -91,6 +91,16 @@ int main(int argc, char** argv) {
     std::string custom = R"({"Moonblast":{"animation":"Ice Beam"}})";
     Check(PatchPackAnimations(moon) == 0 && PatchPackAnimations(custom) == 0, "preserve current and custom animations");
   }
+  {
+    std::string t = R"({"Drain Punch":{"copy":"LEECH LIFE","wazawzxdataId":280},"Bullet Punch":{"copy":"X"}})";
+    Check(PatchGen4Animations(t) == 2 && t.find("\"animation_attack\": \"Brick Break\"") != std::string::npos && t.find("\"animation_damage\": \"Giga Drain\"") != std::string::npos, "Drain Punch composed animation");
+    Check(PatchGen4Animations(t) == 0, "Drain Punch animation idempotent");
+    std::string own = R"({"Drain Punch":{"copy":"LEECH LIFE","animation":"Mach Punch"}})";
+    const std::string before = own;
+    Check(PatchGen4Animations(own) == 0 && own == before, "Drain Punch with its own animation is left alone");
+    std::string wind = R"({"Fairy Wind":{"animation":"Mist Ball","power":40}})";
+    Check(PatchPackAnimations(wind) == 1 && wind == R"({"Fairy Wind":{"animation":"Silver Wind","power":40}})", "Fairy Wind with Mist Ball");
+  }
   std::printf(sFailed == 0 ? "move_targets_test: all passed\n" : "move_targets_test: %d failed\n", sFailed);
   return sFailed == 0 ? 0 : 1;
 }

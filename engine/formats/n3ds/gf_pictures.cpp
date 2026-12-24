@@ -633,7 +633,8 @@ MadeImages make_images(const GfModel& gm, const std::map<std::string, pbr::Rgba>
       bool is_fire = contains(mt.shader, "Fire") || contains(mt.name, "Fire");
       bool grey = true;
       if (opts.fire && is_fire) {
-        for (size_t i = 0; i < rgba.px.size(); i += 4) if (rgba.px[i] != rgba.px[i + 1]) { grey = false; break; }
+        for (size_t i = 0; i < rgba.px.size(); i += 4)
+          if (std::abs((int)rgba.px[i] - (int)rgba.px[i + 1]) > 8 || std::abs((int)rgba.px[i] - (int)rgba.px[i + 2]) > 8) { grey = false; break; }
       }
       if (opts.lure && is_lure_glow(mt)) {
         rgba = lure_fill(rgba);

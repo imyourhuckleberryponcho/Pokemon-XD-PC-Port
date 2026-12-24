@@ -468,7 +468,13 @@ foreach (_orig IN LISTS XD_GAME_SOURCES)
     endforeach ()
     string(REPLACE "work->count = count;" "if (work->grid[8][3] < 0 && PortXD_PcWins() > 0) { work->grid[8][3] = 32; ++count; }\n    work->count = count;" _wrapper "${_wrapper}")
     string(REPLACE "s32 id = ribbon_id_tbl[n];" "if (n == 32) break;\n            s32 id = ribbon_id_tbl[n];" _wrapper "${_wrapper}")
-    file(GENERATE OUTPUT "${_new}" CONTENT "extern \"C\" int PortXD_PcWins();\n${_wrapper}\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/src/pc_ribbon.inc\"\n")
+    set(_dad_sw "switch ((u16)pokemonGetStatus(pk, 0, 0x6E, 0)) {")
+    string(FIND "${_wrapper}" "${_dad_sw}" _pos)
+    if (_pos LESS 0)
+      message(FATAL_ERROR "Check the summary's 'obtained from dad' hook against the new snapshot (menuPokemonStatus.cpp, the two species switches in case 0x25C)")
+    endif ()
+    string(REPLACE "${_dad_sw}" "switch (PortXD_SummaryGiftSpecies(pk, (u16)pokemonGetStatus(pk, 0, 0x6E, 0))) {" _wrapper "${_wrapper}")
+    file(GENERATE OUTPUT "${_new}" CONTENT "extern \"C\" int PortXD_PcWins();\nextern \"C\" unsigned short PortXD_SummaryGiftSpecies(void*, unsigned short);\n${_wrapper}\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/src/pc_ribbon.inc\"\n")
   endif ()
   list(FIND XD_GAME_SOURCES "${_orig}" _idx)
   list(REMOVE_AT XD_GAME_SOURCES ${_idx})
@@ -1027,7 +1033,7 @@ foreach (_src ${XD_GAME_SOURCES})
       "fightSeqSideJoutaiCheck=PortXD_Gen4SideCheck" "WS_CRITICAL_CHECK=PortXD_Gen4CriticalCheck"
       "WS_TSUIKA_INDIRECT_ACT=PortXD_Gen4TsuikaIndirect" "WS_TSUIKA_DIRECT_ACT=PortXD_Gen4TsuikaDirect"
       "fightOutPokemonGetSoubiItemSoubiDataId=PortXD_Gen4GetSoubi" "fightWaza_GetZokusei=PortXD_Gen4WazaZokusei"
-      "WS_BADGECHECK=PortXD_ModBadgeCheck" "WS_TSUIKA_CHECK=PortXD_ModTsuikaCheck" "WS_SIZENKAIHUKU=PortXD_ModSizenkaifuku" "WS_GUARDCHECK=PortXD_ModGuardCheck" "WS_CONDCHG=PortXD_ModCondChg" "WS_CONDITION_CHECK=PortXD_ModConditionCheck" "WS_CONDITION2_CHECK=PortXD_ModCondition2Check" "WS_KIZETSU=PortXD_ModKizetsu"
+      "WS_BADGECHECK=PortXD_ModBadgeCheck" "WS_TSUIKA_CHECK=PortXD_ModTsuikaCheck" "WS_SIZENKAIHUKU=PortXD_ModSizenkaifuku" "WS_GUARDCHECK=PortXD_ModGuardCheck" "WS_CONDCHG=PortXD_ModCondChg" "WS_HUKITOBASHI=PortXD_ModHukitobashi" "WS_FIGHT_EFFECT=PortXD_ModFightEffect" "WS_SEQRET=PortXD_ModSeqRet" "WS_WAZA_EFFECT=PortXD_ModWazaEffect" "WS_CONDITION_CHECK=PortXD_ModConditionCheck" "WS_CONDITION2_CHECK=PortXD_ModCondition2Check" "WS_KIZETSU=PortXD_ModKizetsu"
       "WS_CHECK_TYPE=PortXD_ModCheckType"
       "WS_WAZAEND=PortXD_ModWazaEnd"
       "WS_JISIN=PortXD_Gen4Jisin" "WS_JIBAKU_LOOP=PortXD_Gen4JibakuLoop"
@@ -1221,6 +1227,9 @@ foreach (_src ${XD_GAME_SOURCES})
   endif ()
   if (_src MATCHES "/people/peopleSave\\.cpp$")
     list(APPEND _defs "peopleClose=PortXD_RestoreClose")
+  endif ()
+  if (_src MATCHES "/people/people\\.cpp$")
+    list(APPEND _defs "floorFreeResource=PortXD_PeopleFreeResource")
   endif ()
   if (_src MATCHES "/script/objMenu\\.cpp$")
     list(APPEND _defs "msgctrlSetValue=PortXD_EeveeMsgValue")

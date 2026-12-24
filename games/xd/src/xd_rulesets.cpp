@@ -337,7 +337,7 @@ bool ChangeLooks(engine::playthrough::Setup& setup, const std::vector<std::strin
     if (std::find(list.begin(), list.end(), id) == list.end()) list.push_back(id);
   }
   for (const auto& p : pins) {
-    if (p.first < 1 || p.first > 386) {
+    if (p.first < 1 || p.first > 493) {
       error = "no pin for Pokemon number " + std::to_string(p.first);
       return false;
     }

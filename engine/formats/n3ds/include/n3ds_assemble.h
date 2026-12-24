@@ -37,12 +37,15 @@ struct Opts {
   double light = 1.0;
   int size_rule = 2;
   double height_cm = 0;
+  bool size_min_standin = false;
+  double size_min_height_cm = 0;
   bool size_flat = false;
   bool hover_model = true;
   bool hover_idle = true;
   bool fx_skip_fire = false;
   double anim_tol = 1.0, chan_tol = 1.0;
   int quant = 0, max_side = 256;
+  bool eye_boxes_each = false;
   bool iris_bake = true, eye_rgb5 = true;
   bool fire_fx = false;
   bool fx = false, bake_scale = false, match = false, eye_blend = false, lure = false;
@@ -75,10 +78,12 @@ struct LadderStep {
   int side, dec;
   double atol, ctol;
   int quant;
+  bool eye_boxes_each = false;
 };
 const std::vector<LadderStep>& ladder();
 constexpr size_t FILE_CAP_BYTES = 614400;
-std::vector<uint8_t> convert_ladder(const Species& sp, const std::vector<uint8_t>& xd_bytes, double height_cm, int start, ConvertInfo* info);
+std::vector<uint8_t> convert_ladder(const Species& sp, const std::vector<uint8_t>& xd_bytes, double height_cm, int start, ConvertInfo* info,
+                                     bool min_standin = false, double min_height_cm = 0);
 
 Opts opts_xd_species();
 Opts opts_gen4(double height_cm);

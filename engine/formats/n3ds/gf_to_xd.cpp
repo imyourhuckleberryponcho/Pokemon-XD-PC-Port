@@ -472,7 +472,7 @@ void add_particle_tracks(pbr::Model& m, const pbr::Model& xd_model, const std::v
   if (n) log(sf("INFO: fx: %d particle-spawn tracks copied from XD (flame / spark generators)", n));
 }
 
-void add_fire_scroll(pbr::Model& m, const GfModel& gm, const GfMotion* fxmo, const Logger& log, bool flame_only = false, double sign = -1.0) {
+void add_fire_scroll(pbr::Model& m, const GfModel& gm, const GfMotion* fxmo, const Logger& log, bool flame_only = false, double sign = -1.0, const GfMotion* idle = nullptr) {
   std::set<int> fire;
   for (size_t i = 0; i < gm.materials.size(); i++) if (flame_only ? gfi::is_flame_mesh(gm.materials[i]) : gfi::is_fire_material(gm.materials[i])) fire.insert((int)i);
   if (fire.empty()) return;
@@ -485,6 +485,15 @@ void add_fire_scroll(pbr::Model& m, const GfModel& gm, const GfMotion* fxmo, con
     if (me.material && fire.count(*me.material)) place.push_back({me.joint, k, *me.material});
   }
   if (place.empty()) return;
+  auto slides_second_only = [&](const GfMaterial& mt) {
+    if (fxmo || !idle) return false;
+    bool second = false, first = false;
+    for (auto& c : idle->mats) {
+      if (c.name != mt.name || (c.tx.empty() && c.ty.empty())) continue;
+      (c.unit == 0 ? first : second) = true;
+    }
+    return second && !first;
+  };
   int period = fxmo ? std::max(fxmo->frames, 1) : 40;
   auto channel = [&](const std::string& name, bool tx) -> const GfChannel* {
     if (!fxmo) return nullptr;
@@ -502,6 +511,7 @@ void add_fire_scroll(pbr::Model& m, const GfModel& gm, const GfMotion* fxmo, con
     int frames = std::max((int)std::nearbyint(e), 1);
     for (auto& pl : place) {
       const GfMaterial& mt = gm.materials[pl.mat];
+      if (slides_second_only(mt)) continue;
       const GfCoord* co = nullptr;
       for (auto& c : mt.coords) if (c.unit == 0) { co = &c; break; }
       double sx = co ? co->scale[0] : 1.0, sy = co ? co->scale[1] : 1.0;
@@ -703,6 +713,13 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
       log(sf("INFO: size rule (flat): the Pokedex height %d cm is the length: %.1f, not the height %.1f -> scale %.4f", (int)opts.height_cm, len, my_h, size_factor));
     }
   }
+  if (opts.size_rule == 2 && (opts.size_min_standin || opts.size_min_height_cm > 0) && my_h > 0) {
+    const double least = opts.size_min_standin ? xd_h : mainline_box_height(opts.size_min_height_cm);
+    if (least > 0 && least / my_h > size_factor) {
+      log(sf("INFO: size rule (Mega / Primal): scale %.4f -> %.4f (not smaller than the base Pokemon's idle box %.1f)", size_factor, least / my_h, least));
+      size_factor = least / my_h;
+    }
+  }
   log(sf("INFO: height %.1f (3DS units), XD idle box height %.1f -> scale %.4f", my_h, xd_h, size_factor));
   if (opts.size_rule) log(sf("INFO: size rule: frame-0 height %.1f, idle mean %.1f, scale before the rule %.4f", my_h0, my_h, xd_h > 0 ? xd_h / my_h0 : size_factor));
   double xd_ymin = 0.0;
@@ -824,6 +841,7 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
   }
   bool have_eye_box = false;
   double eye_lo[3] = {0, 0, 0}, eye_hi[3] = {0, 0, 0};
+  std::vector<std::array<double, 6>> eye_boxes;
   if (ratio < 1.0) {
     for (auto& me_ : gm.meshes) {
       if (hidden_mesh(me_)) continue;
@@ -835,18 +853,25 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
             (mn.find("Inc") != std::string::npos && !gfi::is_constant_glow(gm.materials[mit->second])))
           continue;
         const Arr& P = sm.verts.get("pos");
-        for (auto& t : triangles(sm))
+        for (auto& t : triangles(sm)) {
+          std::array<double, 6> one = {0, 0, 0, 0, 0, 0};
           for (int k = 0; k < 3; k++)
             for (int c = 0; c < 3; c++) {
               double x = P.at((int)t[k], c);
               if (!have_eye_box) { eye_lo[c] = eye_hi[c] = x; }
               else { eye_lo[c] = std::min(eye_lo[c], x); eye_hi[c] = std::max(eye_hi[c], x); }
+              if (k == 0) { one[c] = one[3 + c] = x; }
+              else { one[c] = std::min(one[c], x); one[3 + c] = std::max(one[3 + c], x); }
               if (c == 2) have_eye_box = true;
             }
+          eye_boxes.push_back(one);
+        }
       }
     }
     if (have_eye_box)
       for (int c = 0; c < 3; c++) { eye_lo[c] = eye_lo[c] - 0.05 * my_h; eye_hi[c] = eye_hi[c] + 0.05 * my_h; }
+    for (auto& b : eye_boxes)
+      for (int c = 0; c < 3; c++) { b[c] -= 0.006 * my_h; b[3 + c] += 0.006 * my_h; }
   }
   std::vector<std::string> hidden;
   for (const GfMesh* mp_ : mesh_order) {
@@ -984,13 +1009,28 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
         if (have_eye_box)
           for (size_t k = 0; k < used.size(); k++) {
             bool in = true;
-            for (int c = 0; c < 3; c++) {
-              double x = pos.at((int)used[k], c);
-              if (!(x >= eye_lo[c] && x <= eye_hi[c])) in = false;
+            if (opts.eye_boxes_each) {
+              in = false;
+              for (auto& b : eye_boxes) {
+                bool inb = true;
+                for (int c = 0; c < 3; c++) {
+                  double x = pos.at((int)used[k], c);
+                  if (!(x >= b[c] && x <= b[3 + c])) inb = false;
+                }
+                if (inb) { in = true; break; }
+              }
+            } else {
+              for (int c = 0; c < 3; c++) {
+                double x = pos.at((int)used[k], c);
+                if (!(x >= eye_lo[c] && x <= eye_hi[c])) in = false;
+              }
             }
             if (in) still.push_back((int)k);
           }
-        DecimateResult dr = decimate(dp, du, dw, keep, tgt, 4.0, 2.0, still);
+        std::vector<std::array<double, 3>> dn;
+        if (opts.eye_boxes_each)
+          for (auto& v : me.verts) dn.push_back(v.nrm ? *v.nrm : std::array<double, 3>{0, 1, 0});
+        DecimateResult dr = opts.eye_boxes_each ? decimate_seams(dp, du, dn, dw, keep, tgt, 4.0, 2.0, still) : decimate(dp, du, dw, keep, tgt, 4.0, 2.0, still);
         std::vector<pbr::Vertex> nv;
         for (int i : dr.keep) nv.push_back(me.verts[i]);
         me.verts = std::move(nv);
@@ -1373,7 +1413,7 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
     return cand[best].first;
   };
   if (opts.fx) add_particle_tracks(m, xd_model, xwm, jn, sk, gm, nb, log);
-  if (opts.fx || opts.fire_fx) add_fire_scroll(m, gm, sp.mot("_fx"), log, !opts.fx);
+  if (opts.fx || opts.fire_fx) add_fire_scroll(m, gm, sp.mot("_fx"), log, !opts.fx, -1.0, sp.mot("idle"));
   pbr::Pkx pkx;
   pkx.header = xd_pkx.header;
   pkx.sections = xd_pkx.sections;
@@ -1555,11 +1595,13 @@ const std::vector<LadderStep>& ladder() {
                                             {128, 2600, 16, 4, 16}, {128, 2000, 24, 4, 16}, {64, 1600, 24, 5, 12}, {64, 1200, 32, 6, 8}, {64, 900, 32, 6, 8},
                                             {64, 600, 32, 6, 8},
                                             {64, 450, 48, 8, 8}, {64, 350, 64, 10, 8},
-                                            {64, 350, 64, 16, 8}};
+                                            {64, 350, 64, 16, 8},
+                                            {128, 8000, 8, 3, 0, true}, {128, 6000, 16, 4, 16, true}, {64, 4500, 24, 5, 12, true}, {64, 3500, 32, 6, 8, true}, {64, 2600, 48, 8, 8, true}};
   return L;
 }
 
-std::vector<uint8_t> convert_ladder(const Species& sp, const std::vector<uint8_t>& xd_bytes, double height_cm, int start, ConvertInfo* info) {
+std::vector<uint8_t> convert_ladder(const Species& sp, const std::vector<uint8_t>& xd_bytes, double height_cm, int start, ConvertInfo* info,
+                                    bool min_standin, double min_height_cm) {
   const auto& L = ladder();
   start = std::max(0, std::min(start, (int)L.size() - 1));
   std::vector<uint8_t> pkx;
@@ -1567,13 +1609,23 @@ std::vector<uint8_t> convert_ladder(const Species& sp, const std::vector<uint8_t
   std::vector<uint8_t> fallback;
   int fallback_step = -1;
   ConvertInfo fallback_info;
+  std::vector<uint8_t> plain;
+  ConvertInfo plain_info;
+  int plain_step = -1;
   for (step = start; step < (int)L.size(); step++) {
+    if (L[step].eye_boxes_each && fallback_step >= 0) {
+      pkx = fallback, step = fallback_step;
+      if (info) *info = fallback_info;
+      break;
+    }
     Opts o;
     o.ground = true; o.fire = true; o.fire_fx = true; o.light = 1.0; o.eyes = true; o.size_rule = 2; o.size_flat = true; o.max_side = L[step].side; o.height_cm = height_cm;
-    o.shiny = true; o.hover_model = true; o.anim_tol = L[step].atol; o.chan_tol = L[step].ctol; o.quant = L[step].quant; o.decimate = L[step].dec;
+    o.size_min_standin = min_standin; o.size_min_height_cm = min_height_cm;
+    o.shiny = true; o.hover_model = true; o.anim_tol = L[step].atol; o.chan_tol = L[step].ctol; o.quant = L[step].quant; o.decimate = L[step].dec; o.eye_boxes_each = L[step].eye_boxes_each;
     ConvertInfo li;
     pkx = convert(sp, xd_bytes, o, [](const std::string&) {}, &li);
     if (info) *info = li;
+    if (!L[step].eye_boxes_each) { plain = pkx; plain_info = li; plain_step = step; }
     if (pkx.size() <= FILE_CAP_BYTES) {
       if (!li.kept_left_out) break;
       if (fallback_step < 0) fallback = pkx, fallback_step = step, fallback_info = li;
@@ -1585,6 +1637,10 @@ std::vector<uint8_t> convert_ladder(const Species& sp, const std::vector<uint8_t
     }
   }
   if (step >= (int)L.size()) step = (int)L.size() - 1;
+  if (pkx.size() > FILE_CAP_BYTES && plain_step >= 0 && L[step].eye_boxes_each) {
+    pkx = plain, step = plain_step;
+    if (info) *info = plain_info;
+  }
   if (info) info->step = step;
   return pkx;
 }

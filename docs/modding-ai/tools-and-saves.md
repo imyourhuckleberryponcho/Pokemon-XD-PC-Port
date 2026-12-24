@@ -50,7 +50,7 @@ kinds are a warning. Known folders: `data/*.json`, `scripts/*.luau`, `textures/*
 `objects/*.json`, `*.xds`, readmes.
 
 **Permissions** it reports (codes): `scripts`, `replaces-files`, `changes-tables`, `text-changes`, `adds-rows`,
-`adds-story`, `textures`, `update-link`. The launcher will show them before install and ask again when an update adds one.
+`adds-story`, `battle-rules` (battle/ files: abilities, moves, items, effects), `textures`, `update-link`. The launcher will show them before install and ask again when an update adds one.
 
 **Game data the packer refuses**: disc images and disc-format files (also by header, whatever the name); with `--disc`, any
 `files/` or `fsys/` file byte-equal to the disc's; files whose SHA-256 is in `--refuse-hashes`; dumped textures

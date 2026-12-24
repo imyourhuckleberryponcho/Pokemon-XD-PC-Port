@@ -91,6 +91,7 @@ int32_t peopleBiosGetUseObjIDSize(uint32_t objectID);
 void* GSresGetResource(uint32_t group, uint32_t id);
 }
 namespace xd::people {
+void LogAll(const char* where);
 uint32_t ObjectOf(const void* work);
 bool InUse(const void* work);
 bool OwnsFile(const void* work);
@@ -1235,7 +1236,11 @@ bool PutLookBack(const char* when) {
   std::fprintf(stderr, "[player2] look kept%s: place %d has the model of people row %d again (the room had put 0x%08X in)\n", when, sP2Slot, sP2Row, had);
   return true;
 }
-void PutLookBackAtRoomReady() { PutLookBack(" at once (the room was just made)"); }
+void PutLookBackAtRoomReady() {
+  xd::people::LogAll("room made, before the look goes back");
+  PutLookBack(" at once (the room was just made)");
+  xd::people::LogAll("room made, after");
+}
 bool StoryOwnsPlace(int slot) {
   return slot && ((sStoryPlace == slot && slot != sP2Slot && slot != sSlot) ||
                   (slot == sP2Slot && (RoomMask() & (1u << slot)) && sStoryPlace));

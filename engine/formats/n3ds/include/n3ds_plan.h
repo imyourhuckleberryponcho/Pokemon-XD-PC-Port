@@ -73,6 +73,8 @@ struct PlanItem {
   std::string arch;
   int idx = 0, nat = 0, group = -1, motion_group = -1;
   double height = 0;
+  bool min_box_standin = false;
+  double min_box_height_cm = 0;
   int ladder = 0;
   uint32_t gid = 0, res = 0;
   std::string standin_path;

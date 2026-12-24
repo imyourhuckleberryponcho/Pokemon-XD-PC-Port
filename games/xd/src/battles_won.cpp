@@ -1,5 +1,6 @@
 #include "xd_battles_won.h"
 #include "xd_speedrun.h"
+#include "xd_forms.h"
 #include "xd_auto_save.h"
 
 #include <algorithm>
@@ -90,6 +91,7 @@ void Frame() {
   if (fightIsFight() != 0) {
     if (!sInFight) {
       sInFight = true;
+      xd::forms::BattleBegins();
       sBattle = 0;
       sSawNoResult = sDecided = sHeroWon = false;
       sResult = 0;

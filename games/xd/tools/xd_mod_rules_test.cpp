@@ -117,6 +117,25 @@ int main() {
   }
 
   {
+    const fs::path d = fs::temp_directory_path() / "xd_mod_rules_two_moves";
+    fs::remove_all(d);
+    fs::create_directories(d / "battle");
+    std::ofstream(d / "mod.json") << "{ \"id\": \"mv\", \"name\": \"M\", \"version\": \"1.0\", \"author\": \"x\", \"description\": \"x\", \"game\": \"GXXE01\", \"applies\": \"new_playthrough\" }";
+    std::ofstream(d / "battle" / "moves.json") << "{ \"moves\": { \"Move One\": { \"effects\": [ { \"stat\": \"atk\", \"stages\": 1 } ] }, \"Move Two\": { \"type_chart\": { \"Fairy\": \"super\" } } } }";
+    check(!run(d).Has("battle-effects"), "two different moves in one battle/moves.json: no 'defined twice' problem");
+    std::ofstream(d / "battle" / "moves.json") << "{ \"moves\": { \"Move One\": { \"effects\": [ { \"stat\": \"atk\", \"stages\": 1 } ] }, \"move one\": { \"type_chart\": { \"Fairy\": \"super\" } } } }";
+    check(run(d).Has("battle-effects"), "...but one move named twice still is");
+    fs::remove(d / "battle" / "moves.json");
+    std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"form\", \"result\": \"Rayquaza (Form)\", \"limit\": \"form\" } ]";
+    check(!run(d).Has("battle-effects"), "battle/special_actions.json as a list: no problem");
+    std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"mega\", \"result\": \"Rayquaza (Form)\", \"limit\": \"form\" } ]";
+    check(run(d).Has("battle-effects"), "...but a kind other than form is told");
+    std::ofstream(d / "battle" / "special_actions.json") << "{ \"species\": \"Rayquaza\" }";
+    check(run(d).Has("battle-effects"), "...and a { } object instead of a list is told");
+    fs::remove_all(d);
+  }
+
+  {
     const fs::path d = fs::temp_directory_path() / "xd_mod_rules_sounds";
     fs::remove_all(d);
     fs::create_directories(d / "sounds");

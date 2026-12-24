@@ -41,6 +41,7 @@ DecimateResult decimate(const std::vector<V3>& pos, const std::vector<std::array
   if ((int)tris.size() <= target || tris.size() < 8) {
     for (int i = 0; i < n; i++) res.keep.push_back(i);
     res.tris = tris;
+    for (size_t f = 0; f < tris.size(); f++) res.face_ids.push_back((int)f);
     return res;
   }
   V3 mn = pos[0], mx = pos[0];
@@ -195,7 +196,87 @@ DecimateResult decimate(const std::vector<V3>& pos, const std::vector<std::array
   std::map<int, int> idx;
   for (size_t k = 0; k < res.keep.size(); k++) idx[res.keep[k]] = (int)k;
   for (size_t f = 0; f < faces.size(); f++)
-    if (face_alive[f]) res.tris.push_back({idx[faces[f][0]], idx[faces[f][1]], idx[faces[f][2]]});
+    if (face_alive[f]) {
+      res.tris.push_back({idx[faces[f][0]], idx[faces[f][1]], idx[faces[f][2]]});
+      res.face_ids.push_back((int)f);
+    }
+  return res;
+}
+
+DecimateResult decimate_seams(const std::vector<V3>& pos, const std::vector<std::array<double, 2>>& uv, const std::vector<V3>& nrm,
+                              const std::vector<Weights>& wts, const std::vector<std::array<int, 3>>& tris, int target, double uv_weight,
+                              double skin_weight, const std::vector<int>& keep_still) {
+  const int n = (int)pos.size();
+  std::vector<int> canon(n);
+  std::vector<std::vector<int>> copies;
+  {
+    std::map<std::vector<double>, int> ids;
+    for (int i = 0; i < n; i++) {
+      std::vector<double> key = {pos[i][0], pos[i][1], pos[i][2]};
+      if (i < (int)wts.size())
+        for (auto& kv : wts[i]) { key.push_back(kv.first); key.push_back(kv.second); }
+      auto it = ids.find(key);
+      if (it == ids.end()) {
+        it = ids.emplace(key, (int)copies.size()).first;
+        copies.emplace_back();
+      }
+      canon[i] = it->second;
+      copies[it->second].push_back(i);
+    }
+  }
+  const int cn = (int)copies.size();
+  std::vector<V3> cpos(cn);
+  std::vector<std::array<double, 2>> cuv;
+  std::vector<Weights> cwts;
+  const bool has_uv = !uv.empty();
+  for (int c = 0; c < cn; c++) {
+    int f = copies[c][0];
+    cpos[c] = pos[f];
+    if (has_uv) cuv.push_back(uv[f]);
+    if (f < (int)wts.size()) cwts.push_back(wts[f]);
+    else cwts.emplace_back();
+  }
+  std::vector<std::array<int, 3>> ctris;
+  for (auto& t : tris) ctris.push_back({canon[t[0]], canon[t[1]], canon[t[2]]});
+  std::vector<int> cstill;
+  for (int v : keep_still) cstill.push_back(canon[v]);
+  DecimateResult cr = decimate(cpos, cuv, cwts, ctris, target, uv_weight, skin_weight, cstill);
+  DecimateResult res;
+  std::vector<std::array<int, 3>> out;
+  std::set<int> used;
+  for (size_t j = 0; j < cr.tris.size(); j++) {
+    const auto& orig = tris[cr.face_ids[j]];
+    std::array<int, 3> t;
+    for (int k = 0; k < 3; k++) {
+      const int want = cr.keep[cr.tris[j][k]];
+      int o = orig[k];
+      if (canon[o] != want) {
+        double best = 1e300;
+        for (int cand : copies[want]) {
+          double d = 0;
+          if (has_uv) {
+            double d0 = uv[cand][0] - uv[o][0], d1 = uv[cand][1] - uv[o][1];
+            d += (d0 * d0 + d1 * d1) * uv_weight;
+          }
+          if (!nrm.empty()) {
+            V3 dn = sub(nrm[cand], nrm[o]);
+            d += dot3(dn, dn) * 2.0;
+          }
+          if (d < best) { best = d; o = cand; }
+        }
+      }
+      t[k] = o;
+      used.insert(o);
+    }
+    out.push_back(t);
+  }
+  res.keep.assign(used.begin(), used.end());
+  std::map<int, int> idx;
+  for (size_t k = 0; k < res.keep.size(); k++) idx[res.keep[k]] = (int)k;
+  for (size_t j = 0; j < out.size(); j++) {
+    res.tris.push_back({idx[out[j][0]], idx[out[j][1]], idx[out[j][2]]});
+    res.face_ids.push_back(cr.face_ids[j]);
+  }
   return res;
 }
 
