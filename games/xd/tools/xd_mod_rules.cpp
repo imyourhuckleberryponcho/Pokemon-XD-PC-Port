@@ -110,7 +110,8 @@ mc::GameRules Rules() {
       if (std::filesystem::path(f.rel).filename() == "special_actions.json") {
         namespace js = engine::mods::json;
         js::Value root;
-        js::Reader reader(text.str());
+        const std::string body = text.str();
+        js::Reader reader(body);
         if (!reader.Document(root)) { report.Problem("battle-effects", "battle/" + f.rel, 0, reader.Error()); continue; }
         if (root.kind != js::Value::Kind::Array || root.items.empty()) { report.Problem("battle-effects", "battle/" + f.rel, root.line, "expected a [ ] list of actions"); continue; }
         std::map<std::string, std::string> seen;
