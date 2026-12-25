@@ -1,6 +1,6 @@
 # Modding Pokémon XD (Pokemon XD PC)
 
-> For Pokemon XD PC 0.9.20. The mod format is still young: parts marked "Experimental" can change.
+> For Pokemon XD PC 0.9.21. The mod format is still young: parts marked "Experimental" can change.
 >
 > Some pages name helper scripts in `tools/story/` and `tools/examples/` (story scripts, rooms, worked examples). They are in the public
 > repository. Run the Python ones with `python -I`. Anything that reads a disc asks for your own disc on the command line.
@@ -59,7 +59,7 @@ Using an AI helper? It has its own guide: [../modding-ai/README.md](../modding-a
 |---|---|
 | [battle-scripts.md](battle-scripts.md) | Luau scripts for battles and timed statuses |
 | [battle-effects.md](battle-effects.md) | New move effects, timed statuses, abilities and battle rules |
-| [special-actions.md](special-actions.md) | A second form after Mega Evolution (battle form changes) |
+| [special-actions.md](special-actions.md) | A second form after Mega Evolution (battle form changes), a stone of your own for a Mega that exists |
 | [luau.md](luau.md) | The script language and its limits |
 | [lua-names.md](lua-names.md) | Names instead of numbers in scripts |
 

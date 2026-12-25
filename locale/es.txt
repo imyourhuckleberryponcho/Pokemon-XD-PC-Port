@@ -13140,6 +13140,12 @@
 = Boosts physical move{00}damage.
 > Potencia los movimientos{00}físicos.
 
+= Big Root
+> Raíz Grande
+
+= Draining moves heal{00}the holder more.
+> Drenar PS cura más{00}al portador.
+
 = Boosts special move{00}damage.
 > Potencia los movimientos{00}especiales.
 
@@ -13546,3 +13552,114 @@
 
 = Your save is safe and unchanged.
 > Tu partida está a salvo y sin cambios.
+
+= GRACIDEA
+> GRACÍDEA
+
+= A flower that lets{00}Shaymin change its{00}Forme.
+> Una flor que permite{00}a Shaymin cambiar{00}de Forma.
+
+= PRISON BOTTLE
+> VASIJA CASTIGO
+
+= Unbinds Hoopa's true{00}power, or seals it{00}again.
+> Libera el poder de{00}Hoopa o lo vuelve{00}a sellar.
+
+= METEORITE
+> METEORITO
+
+= Lets Deoxys take any{00}of its four Formes.
+> Deoxys adopta una{00}de sus cuatro{00}Formas.
+
+= DNA SPLICERS
+> PUNTA ADN
+
+= Fuses Kyurem with{00}Reshiram or Zekrom{00}in the party.
+> Fusiona a Kyurem con{00}Reshiram o Zekrom{00}del equipo.
+
+= N-SOLARIZER
+> NECROSOL
+
+= Fuses Necrozma with{00}Solgaleo in the{00}party.
+> Fusiona a Necrozma{00}con el Solgaleo{00}del equipo.
+
+= N-LUNARIZER
+> NECROLUNA
+
+= Fuses Necrozma with{00}Lunala in the party.
+> Fusiona a Necrozma{00}con el Lunala{00}del equipo.
+
+= ZYGARDE CUBE
+> CUBO ZYGARDE
+
+= Changes Zygarde{00}between its 50% and{00}10% Forme.
+> Cambia a Zygarde{00}entre su Forma al{00}50 % y al 10 %.
+
+= RED NECTAR
+> NÉCTAR ROJO
+
+= Oricorio drinks it{00}and takes its{00}Baile Style.
+> Oricorio lo bebe y{00}adopta el Estilo{00}Apasionado.
+
+= YELLOW NECTAR
+> NÉCTAR AMARILLO
+
+= Oricorio drinks it{00}and takes its{00}Pom-Pom Style.
+> Oricorio lo bebe y{00}adopta el Estilo{00}Animado.
+
+= PINK NECTAR
+> NÉCTAR ROSA
+
+= Oricorio drinks it{00}and takes its{00}Pa'u Style.
+> Oricorio lo bebe y{00}adopta el Estilo{00}Plácido.
+
+= PURPLE NECTAR
+> NÉCTAR VIOLETA
+
+= Oricorio drinks it{00}and takes its{00}Sensu Style.
+> Oricorio lo bebe y{00}adopta el Estilo{00}Refinado.
+
+= GRISEOUS ORB
+> GRISEOSFERA
+
+= Held by Giratina,{00}takes its Origin{00}Forme in battle.
+> Lo lleva Giratina:{00}Forma Origen en{00}combate.
+
+= SHOCK DRIVE
+> FULGOROM
+
+= Held by Genesect,{00}makes Techno Blast{00}Electric.
+> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Eléctrico.
+
+= BURN DRIVE
+> PIROROM
+
+= Held by Genesect,{00}makes Techno Blast{00}Fire.
+> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Fuego.
+
+= CHILL DRIVE
+> CRIOROM
+
+= Held by Genesect,{00}makes Techno Blast{00}Ice.
+> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Hielo.
+
+= DOUSE DRIVE
+> HIDROROM
+
+= Held by Genesect,{00}makes Techno Blast{00}Water.
+> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Agua.
+
+= There is no Reshiram or{00}Zekrom in the party.
+> No hay ni Reshiram ni{00}Zekrom en el equipo.
+
+= There is no Solgaleo in{00}the party.
+> No hay ningún Solgaleo{00}en el equipo.
+
+= There is no Lunala in{00}the party.
+> No hay ningún Lunala{00}en el equipo.
+
+= Fuse it with which Pokemon?
+> ¿Con qué Pokémon lo fusionas?
+
+= Which Forme should it take?
+> ¿Qué Forma debe adoptar?

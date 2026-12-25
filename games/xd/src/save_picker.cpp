@@ -23,12 +23,16 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <mutex>
+#include <new>
+#include <system_error>
+#include <thread>
 
 extern "C" {
 uint32_t PortVI_GetFlipCount(void);
@@ -421,6 +425,7 @@ fs::path RunPath(const std::string& digits) {
 fs::path sThumbFile;
 uint32_t sThumbWait = 0;
 bool sThumbBusy = false, sKeepBusy = false;
+bool sKeepRunning = false;
 std::vector<std::pair<uint32_t, th::Picture>> sHist;
 uint32_t sKeepStamp = 0, sChosenAt = 0;
 th::Picture sChosen;
@@ -444,6 +449,51 @@ void WriteIt(const fs::path& file, const th::Picture& small) {
   }
 }
 
+struct KeepWork {
+  std::vector<uint8_t> big;
+  uint32_t w = 0, h = 0, stamp = 0;
+};
+KeepWork sKeepWork;
+
+void KeepRun() {
+  th::Picture small;
+  try {
+    small = th::Shrink(sKeepWork.big.data(), sKeepWork.w, sKeepWork.h);
+  } catch (const std::bad_alloc&) {
+  }
+  std::lock_guard<std::mutex> lock(sThumbLock);
+  if (!small.Empty()) {
+    sHist.emplace_back(sKeepWork.stamp, std::move(small));
+    if (sHist.size() > 12) sHist.erase(sHist.begin());
+  }
+  sKeepBusy = false;
+}
+
+void KeepWait() {
+  for (int i = 0; i < 200; i++) {
+    {
+      std::lock_guard<std::mutex> lock(sThumbLock);
+      if (!sKeepRunning || !sKeepBusy) return;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+}
+
+void KeepInBackground(const uint8_t* rgba, uint32_t w, uint32_t h) {
+  sKeepWork.w = w, sKeepWork.h = h, sKeepWork.stamp = sKeepStamp;
+  if (!PortShot_TakeRgba(sKeepWork.big)) sKeepWork.big.assign(rgba, rgba + static_cast<size_t>(w) * h * 4);
+  if (!sKeepRunning) {
+    sKeepRunning = true;
+    std::atexit(KeepWait);
+  }
+  sKeepBusy = true;
+  try {
+    std::thread(KeepRun).detach();
+  } catch (const std::system_error&) {
+    sKeepBusy = false;
+  }
+}
+
 void PictureArrived(void* ctx, const uint8_t* rgba, uint32_t w, uint32_t h) {
   if (ctx == &sKeepTag) {
     std::lock_guard<std::mutex> lock(sThumbLock);
@@ -453,8 +503,7 @@ void PictureArrived(void* ctx, const uint8_t* rgba, uint32_t w, uint32_t h) {
       return;
     }
     if (rgba != nullptr && w > 0 && h > 0) {
-      sHist.emplace_back(sKeepStamp, th::Shrink(rgba, w, h));
-      if (sHist.size() > 12) sHist.erase(sHist.begin());
+      KeepInBackground(rgba, w, h);
     }
     if (EnvIs("XD_THUMBNAIL_LOG", "1")) std::fprintf(stderr, "[thumbnail] field picture kept (%u x %u)\n", w, h);
     return;

@@ -1,3 +1,4 @@
+#include "xd_shadow_moves.h"
 #include "xd_safari.h"
 #include "xd_field_pokemon.h"
 #include <controls.h>
@@ -227,6 +228,7 @@ constexpr const char* kHookFieldMenu = "field.menu_open";
 constexpr const char* kHookAbility = "battle.ability";
 constexpr const char* kHookAiSwitch = "battle.ai_switch";
 constexpr const char* kHookAiItem = "battle.ai_item";
+constexpr const char* kHookAiMove = "battle.ai_move";
 constexpr const char* kHookReplayKept = "field.replay_kept";
 constexpr const char* kHookInputDevice = "input.device_changed";
 constexpr const char* kHookFoeTeam = "field.foe_team";
@@ -259,7 +261,8 @@ struct LastBattle {
 } sLastBattle;
 struct PendingRoom { uint32_t floor = 0, entrancePlusOne = 0; } sPendingRoom;
 constexpr uint16_t kTutorialBattle = 13;
-struct PendingBattle { uint32_t id = 0; uint16_t lesson = 0; } sPendingBattle;
+extern "C" int32_t PortXD_BattleWon(void);
+struct PendingBattle { uint32_t id = 0; uint16_t lesson = 0; std::string after, noTrainer; } sPendingBattle;
 int sItemCode = 0, sItemConsume = 0;
 
 engine::script::Value Battler(void* fop) {
@@ -766,6 +769,7 @@ Value ApiMoveInfo(const std::string&, const std::vector<Value>& args, std::strin
   v.Set("accuracy", static_cast<int64_t>(wazaDB_GetAvg(n))).Set("range", static_cast<int64_t>(wazaDB_GetRangeId(n)));
   v.Set("description", Value::Text(xd::pokedex::MoveDescriptionOf(n)));
   v.Set("category", Value::Text(wazaDB_GetIryoku(n) <= 0 ? "status" : PortXD_MoveCategory(n) == 2 ? "special" : "physical"));
+  v.Set("shadow", Value::Bool(xd::shadowmoves::Is(n)));
   return v;
 }
 
@@ -1304,7 +1308,21 @@ Value ApiStartTutorial(const std::string& mod, const std::vector<Value>& args, s
 }
 
 Value ApiStartBattle(const std::string& mod, const std::vector<Value>& args, std::string& error) {
-  if (args.size() != 1) { error = "start_battle(battle): a battle number or the name of one of this mod's battles"; return Value(); }
+  if (args.empty() || args.size() > 2) { error = "start_battle(battle [, {after = \"function\", no_trainer = \"name\"}]): a battle number or the name of one of this mod's battles"; return Value(); }
+  std::string after, noTrainer;
+  if (args.size() == 2) {
+    bool ok = args[1].kind == Value::Kind::Table && !args[1].fieldNames.empty();
+    for (size_t i = 0; ok && i < args[1].fieldNames.size(); i++) {
+      const Value& f = args[1].fieldValues[i];
+      if (f.kind != Value::Kind::String || f.text.empty()) ok = false;
+      else if (args[1].fieldNames[i] == "after") after = mod + ":" + f.text;
+      else if (args[1].fieldNames[i] == "no_trainer") noTrainer = f.text;
+      else ok = false;
+    }
+    if (!ok) { error = "start_battle(battle, {after = \"function\", no_trainer = \"name\"}): after = the name of a story_function, no_trainer = the name to say instead of a trainer's"; return Value(); }
+    if (!after.empty() && !sHost->HasFunction(after)) { error = "start_battle: this mod has no story_function called \"" + after.substr(mod.size() + 1) + "\""; return Value(); }
+    if (noTrainer.size() > 10 || !std::all_of(noTrainer.begin(), noTrainer.end(), [](char c) { return c >= 0x20 && c < 0x7F; })) { error = "start_battle: no_trainer is a name of at most 10 plain letters"; return Value(); }
+  }
   uint32_t id = 0;
   if (args[0].kind == Value::Kind::Int) {
     id = static_cast<uint32_t>(args[0].integer);
@@ -1320,7 +1338,7 @@ Value ApiStartBattle(const std::string& mod, const std::vector<Value>& args, std
     std::fprintf(stderr, "[script %s] start_battle(%u): there is no such battle row\n", mod.c_str(), id);
     return Value::Bool(false);
   }
-  sPendingBattle = {id};
+  sPendingBattle = {id, 0, after, noTrainer};
   return Value::Bool(true);
 }
 
@@ -1655,7 +1673,7 @@ void Install(const engine::mods::LoadResult& result) {
   using engine::script::Value;
   sHost = std::make_unique<engine::script::Host>(
       std::vector<std::string>{kHookDamage, kHookPredict, kHookMoveUsed, kHookStart, kHookTurnStart, kHookTurnEnd, kHookBattleEnd, kHookFieldRoomReady, kHookFieldBattleStart,
-                               kHookFieldBattleEnd, kHookFieldItemUse, kHookFieldStep, kHookFieldFlag, kHookFieldMoney, kHookFieldCaught, kHookFieldMenu, kHookAbility, kHookAiSwitch, kHookAiItem, kHookReplayKept, kHookController, kHookFoeTeam, kHookInputDevice},
+                               kHookFieldBattleEnd, kHookFieldItemUse, kHookFieldStep, kHookFieldFlag, kHookFieldMoney, kHookFieldCaught, kHookFieldMenu, kHookAbility, kHookAiSwitch, kHookAiItem, kHookAiMove, kHookReplayKept, kHookController, kHookFoeTeam, kHookInputDevice},
       engine::script::Limits{},
       [](const std::string& line) { std::fprintf(stderr, "%s\n", line.c_str()); });
   sHost->SetFrameClock([] { return static_cast<uint64_t>(static_cast<uint32_t>(pokecoloFrameCounter)); });
@@ -1818,13 +1836,26 @@ int32_t PortXD_ScriptLuaCall(const char* name, int32_t a, int32_t b, int32_t c, 
   return 1;
 }
 
+void PortXD_NoTrainer(const char* name);
 void PortXD_RunPendingBattle(void) {
   const PendingBattle next = sPendingBattle;
   sPendingBattle = {};
   if (!next.id || fightIsFight()) return;
   if (!next.lesson) {
-    scriptEncount(static_cast<uint16_t>(next.id), 1, 0);
-    return;
+    PendingBattle now = next;
+    for (;;) {
+      PortXD_NoTrainer(now.noTrainer.c_str());
+      scriptEncount(static_cast<uint16_t>(now.id), 1, 0);
+      PortXD_NoTrainer("");
+      if (now.after.empty() || !sHost || !sHost->HasFunction(now.after)) return;
+      int32_t ignored = 0;
+      const uint32_t result = fightGetFightResultId();
+      PortXD_ScriptLuaCall(now.after.c_str(), PortXD_BattleWon(), static_cast<int32_t>(now.id), static_cast<int32_t>(result), &ignored);
+      PortXD_ScriptRunPending();
+      now = sPendingBattle;
+      sPendingBattle = {};
+      if (!now.id || now.lesson || fightIsFight()) return;
+    }
   }
   void* data = fightEncountDataBiosGetPtr(kTutorialBattle);
   if (!data) return;
@@ -1945,6 +1976,93 @@ int32_t fightTrainerAiSelectFightActionIrekae(void* trainer, void* pokemon, void
 uint8_t fightTrainerAiSelectFightActionItem(void* trainer, void* pokemon, void* target) {
   if (AiVeto(kHookAiItem, pokemon)) return 0;
   return PortXD_RealAiItem(trainer, pokemon, target);
+}
+
+void PortXD_RealAiSelectAction(void* trainer, void* fightType);
+void* fightOutPokemon_GetFightActionBuffPtr(void* fop);
+uint8_t fightActionCheckValid(void* action);
+uint16_t fightActionGetKindDataId(void* action);
+uint16_t fightWaza_GetTargetDataId(void* waza);
+uint8_t fightWaza_GetAutoMakeFlag(void* waza);
+int32_t fightActionBiosGetBuffDataId(void* action);
+uint16_t pokemon_GetPokemonWazaDataId(void* pokemon, uint32_t slot);
+uint8_t pokemon_GetPokemonWazaPp(void* pokemon, uint32_t slot);
+uint8_t fightOutPokemonCheckCanOutOkWazaBanme(void* fop, uint16_t place, uint8_t initKeep, uint16_t* other);
+uint8_t fightOutPokemonIsJoutaiDataId(void* fop, uint16_t id);
+uint8_t fightOutPokemonIsGcHeroFightOutPokemon(void* fop);
+void* fightSeqSelectDefensePokemonPtr(void* fop, uint16_t waza, uint32_t type, void* (*select)(void*, uint16_t, uint32_t), uint8_t random, uint8_t special, int8_t range);
+uint32_t fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void* target, uint16_t type);
+void* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(uint16_t target, uint16_t type);
+void* fightOutPokemonCreateFightActionAttackWaza(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t waza, uint16_t target, int8_t place, uint8_t autoMake);
+extern unsigned char fight_action_data_waza[];
+
+static const char* AiStatusWord(void* fop) {
+  static const std::pair<uint16_t, const char*> kWords[] = {{8, "sleep"}, {3, "poison"}, {4, "bad_poison"}, {6, "burn"}, {7, "freeze"}, {5, "paralysis"}};
+  for (const auto& w : kWords) if (fightOutPokemonIsJoutaiDataId(fop, w.first) == 1) return w.second;
+  return "";
+}
+
+static void AskAiMove(void* fop, int slot) {
+  constexpr uint16_t kUseMove = 0x13;
+  void* action = fightOutPokemon_GetFightActionBuffPtr(fop);
+  void* waza = fightOutPokemon_GetFightWazaPtr(fop);
+  void* pokemon = fightOutPokemonGetPokemonPtr(fop);
+  if (action == nullptr || waza == nullptr || pokemon == nullptr || !fightActionCheckValid(action) || fightActionGetKindDataId(action) != kUseMove || fightWaza_GetAutoMakeFlag(waza)) return;
+  const uint16_t type = fightFloor_GetFightType(nullptr);
+  const uint16_t targetId = fightWaza_GetTargetDataId(waza);
+  const int64_t game = fightActionBiosGetBuffDataId(action) & 0xFFFF;
+  Value event = Battler(fop);
+  event.Set("status", Value::Text(AiStatusWord(fop)));
+  event.Set("slot", static_cast<int64_t>(slot)).Set("side", static_cast<int64_t>(fightOutPokemonIsGcHeroFightOutPokemon(fop) ? 0 : 1));
+  event.Set("turn", static_cast<int64_t>(fightFloor_GetTurnCount(nullptr)));
+  if (void* target = fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(targetId, type); target != nullptr && fightOutPokemonGetPokemonPtr(target) != nullptr) {
+    Value t = Battler(target);
+    t.Set("status", Value::Text(AiStatusWord(target)));
+    event.Set("target", t);
+  }
+  Value moves = Value::List();
+  for (uint16_t i = 0; i < 4; i++) {
+    const uint16_t id = pokemon_GetPokemonWazaDataId(pokemon, i);
+    if (id == 0) continue;
+    Value m = Value::Table();
+    m.Set("id", static_cast<int64_t>(id)).Set("pp", static_cast<int64_t>(pokemon_GetPokemonWazaPp(pokemon, i)));
+    m.Set("usable", Value::Bool(fightOutPokemonCheckCanOutOkWazaBanme(fop, i, 0, nullptr) == 0));
+    moves.Add(std::move(m));
+  }
+  event.Set("moves", moves).Set("game_move", game);
+  const int64_t answer = sHost->CallInt(kHookAiMove, event, "move", game);
+  ReportFailures();
+  if (answer == game || answer == 0) return;
+  int place = -1;
+  bool knows = false;
+  for (uint16_t i = 0; i < 4 && place < 0; i++) {
+    if (pokemon_GetPokemonWazaDataId(pokemon, i) != answer) continue;
+    knows = true;
+    if (fightOutPokemonCheckCanOutOkWazaBanme(fop, i, 0, nullptr) == 0) place = i;
+  }
+  if (place < 0) {
+    static int told = 0;
+    if (told++ < 40) std::fprintf(stderr, "[script] battle.ai_move: move %lld refused (%s): the AI's move %lld stays\n", static_cast<long long>(answer),
+                                  knows ? "it can not be used this turn" : "the Pokemon does not know it", static_cast<long long>(game));
+    return;
+  }
+  void* target = fightSeqSelectDefensePokemonPtr(fop, static_cast<uint16_t>(answer), type, [](void*, uint16_t, uint32_t) -> void* { return nullptr; }, 1, 0, -1);
+  uint16_t to = target != nullptr ? static_cast<uint16_t>(fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, type)) : targetId;
+  if (target == nullptr && fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(targetId, type) == fop) {
+    void* foe = fightSeqSelectDefensePokemonPtr(fop, static_cast<uint16_t>(answer), type, nullptr, 1, 0, -1);
+    if (foe != nullptr) to = static_cast<uint16_t>(fightTargetGetTragetPtrToRelativeHostSideFightTargetId(foe, type));
+  }
+  fightOutPokemonCreateFightActionAttackWaza(fop, 0, kUseMove, 0, fight_action_data_waza, static_cast<int32_t>(answer), to, static_cast<int8_t>(place), 0);
+  std::fprintf(stderr, "[script] battle.ai_move: turn %d, species %u uses move %lld (the AI chose %lld)\n", fightFloor_GetTurnCount(nullptr),
+               static_cast<unsigned>(figthOutPokemonGetPokemonDataId(fop) & 0xFFFF), static_cast<long long>(answer), static_cast<long long>(game));
+}
+
+void fightTrainerAiSelectFightAction(void* trainer, void* fightType) {
+  PortXD_RealAiSelectAction(trainer, fightType);
+  if (!sHost || trainer == nullptr || !sHost->HasHandlers(kHookAiMove)) return;
+  for (uint16_t i = 0; i < 2 && sHost; i++) {
+    if (void* fop = fightTrainerGetValidFightOutPokemonPtr(trainer, i)) AskAiMove(fop, i + 1);
+  }
 }
 
 int32_t PortXD_AiWazaDamageReal(void* trainer, void* pokemon, uint16_t waza, void* target, uint8_t dispatch);

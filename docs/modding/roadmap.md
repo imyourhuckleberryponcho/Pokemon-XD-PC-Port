@@ -24,7 +24,7 @@
 
 ## Scripts and battles
 
-- Hooks that let a script make the trainer AI choose a move. A script can already veto a switch or an item the AI wants (`battle.ai_switch`, `battle.ai_item`) and answer for an ability (`battle.ability`: [battle-scripts.md](battle-scripts.md)).
+- Hooks that let a script make the trainer AI switch or use an item. A script can already pick its move (`battle.ai_move`), veto a switch or an item the AI wants (`battle.ai_switch`, `battle.ai_item`) and answer for an ability (`battle.ability`: [battle-scripts.md](battle-scripts.md)).
 - A Luau route that returns battle effect blocks, `force_double`, bag items banned by a rule set, and field states that change damage by themselves.
 - Writing the game's tables from a script at run time. A save and a replay depend on those tables, so only the named, checked writes exist.
 - Entries in the game's PDA screens, and a different mod version per save.

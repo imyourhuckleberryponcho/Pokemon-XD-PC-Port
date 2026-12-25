@@ -337,14 +337,58 @@ const Card* GuestCard() { return !sRoom.active ? nullptr : (sRoom.host ? &sRoom.
 
 extern "C" {
 
+static std::string sNoTrainerName;
+static void* sNoTrainer = nullptr;
+struct _GSmodel;
+_GSmodel* Sequence_GetGSmodel(void* seq);
+void GSmodelSetRenderLayer(_GSmodel* model, int32_t count, int32_t* layers);
+void GSmodelSetShadowFlags(_GSmodel* model, uint32_t flags);
+void GSmodelClearShadowFlags(_GSmodel* model, uint32_t flags);
+void GSmodelSetVisibility(_GSmodel* model, uint8_t visible);
+uint8_t fightFloor_GetTrainer(void* floor);
+uint32_t fightGetFightResultId(void);
+void PortXD_NoTrainer(const char* name) {
+  sNoTrainerName = name;
+  sNoTrainer = nullptr;
+}
+static _GSmodel* NoTrainerModel() {
+  if (sNoTrainerName.empty() || sNoTrainer == nullptr) return nullptr;
+  const uintptr_t seq = fightTrainer_GetSequencePtr(sNoTrainer);
+  return seq != 0 ? Sequence_GetGSmodel(reinterpret_cast<void*>(seq)) : nullptr;
+}
+static bool IsHidden(_GSmodel* model) { return model != nullptr && !sNoTrainerName.empty() && model == NoTrainerModel(); }
+void PortXD_SeqSetRenderLayer(_GSmodel* model, int32_t count, int32_t* layers) { GSmodelSetRenderLayer(model, IsHidden(model) ? 0 : count, layers); }
+void PortXD_SeqSetShadowFlags(_GSmodel* model, uint32_t flags) { GSmodelSetShadowFlags(model, IsHidden(model) ? 0 : flags); }
+void PortXD_SeqSetVisibility(_GSmodel* model, uint8_t visible) {
+  const bool hidden = IsHidden(model);
+  if (hidden) GSmodelSetRenderLayer(model, 0, nullptr), GSmodelClearShadowFlags(model, 1 | 4);
+  GSmodelSetVisibility(model, hidden ? 0 : visible);
+}
+uint8_t PortXD_FlowGetTrainer(void* floor) {
+  const uint8_t trainer = fightFloor_GetTrainer(floor);
+  return sNoTrainer != nullptr && !sNoTrainerName.empty() && (fightGetFightResultId() & 0xFFFF) != 0 ? 0 : trainer;
+}
+static void HideTrainer(void* trainer) {
+  sNoTrainer = trainer;
+  if (_GSmodel* m = NoTrainerModel()) GSmodelSetRenderLayer(m, 0, nullptr), GSmodelClearShadowFlags(m, 1 | 4);
+  uint16_t buf[12];
+  size_t k = 0;
+  for (; k < sNoTrainerName.size() && k < 10; k++) buf[k] = static_cast<uint8_t>(sNoTrainerName[k]);
+  buf[k] = 0;
+  if (void* hero = fightTrainer_GetHeroPtr(trainer)) heroBiosSetNamePtr(hero, buf);
+  std::fprintf(stderr, "[script] a battle without a trainer to see: the foe is called \"%s\"\n", sNoTrainerName.c_str());
+}
+
 void PortXD_CardTrainerCreate(void* trainer, void* src, uint16_t id, uint32_t controllerId, uint32_t seq) {
   fightTrainerCreate(trainer, src, id, controllerId, seq);
   if (xd::card::RoomActive()) xd::card::ApplyTo(trainer);
   else if (xd::online::Active()) xd::card::NoteEarly(trainer);
+  else if (!sNoTrainerName.empty() && id != 5000 && id != 0) HideTrainer(trainer);
 }
 
 uint16_t* fightTrainerGetPrefixNamePtr(void* trainer) {
   using namespace xd::card;
+  if (trainer != nullptr && trainer == sNoTrainer) return nullptr;
   if (const Card* c = CardOf(trainer)) {
     if (c->title >= 0) {
       for (const TitleEntry& e : Titles()) {

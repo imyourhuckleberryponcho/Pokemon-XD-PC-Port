@@ -303,6 +303,20 @@ end)
   **returns** (the script command that called the function runs it). Afterwards `battle_result()` says how it went:
   `{battle, result, won, lost}` (`won` = 1 when the player's side won, `lost` = 1 when a must-win battle was lost and the player was
   sent back). `battle_id("name")` is the row number of one of your battles. A battle cannot be started from a field hook (below).
+- `start_battle(battle, { no_trainer = "RAYQUAZA" })` (0.9.21): the other side's trainer is not drawn, and the messages use this name (at most
+  10 plain letters) with no title: "RAYQUAZA sent out RAYQUAZA!". For a legendary Pokémon that stands there alone but fights as a trainer's: your moves, HP, item
+  and `battle.ai_move`, and it can't be caught. The battle row still needs a trainer (any copy). He has no scene and no line at the end either. Looks only. Goes together with `after`.
+- `start_battle(battle, { after = "my_function" })` (0.9.21): a story function of your mod that runs by itself when the battle is over and
+  the room is back: `my_function(won, battle, result)`. It can show text or a page, give things, or call `start_battle` again: a boss with
+  several phases, or a gauntlet, without talking to anybody in between. It also runs after a lost battle that does not send the player away
+  (the battle row's `zenmetuFlag` 0); when a must-win battle is lost, the game goes to its game over and the function does not run.
+
+```lua
+story_function("phase1", function() start_battle("boss_1", { after = "phase1_done" }) end)
+story_function("phase1_done", function(won)
+  if won == 1 then notice("It is not over yet!"); start_battle("boss_2", { after = "phase2_done" }) end
+end)
+```
 - `enter_room(room, entrance)`: the hero goes into a room with the game's own room change **when the story function returns** (as `start_battle` starts a battle). `room` = the name of a room your mod adds, or a floor number of the game; `entrance` = the room's entrance number (0 if you leave it out). Only from a story function a person's talk or a zone's `run_lua` started ([story-objects.md](story-objects.md)); `true` when it will happen. The way back is your room's exit (a town recipe's entrance with `"exit_of"` puts the hero at a spot of the street, [rooms.md](rooms.md) "Adding to a room of the game").
 - `notice("text")`: from a story function (a person talks: the talk script's own thread), the words in the game's own field message window,
   letter by letter, read with A, as the person's own words. Anywhere else (a hook such as `on_room_ready`, a battle hook) a short note at the
@@ -385,7 +399,8 @@ Try a battle without a whole mod: `tools/examples/script_mods/safari-battle`, de
 `field_pokemon{ slot = 1, species = SPECIES.EEVEE, x = 120, z = -40, angle = 90, moving = true }` shows a Pokémon **walking about a room**: the
 game's own battle model of the species (as the summary screen loads it; a model of the Battle Revolution / Ultra Sun packs too), drawn where
 the hero is drawn, standing at x, z (y = the hero's height unless given) and turned `angle` degrees. Up to 22 slots (see "22 slots" below). Call it every frame with
-the new place to move it (the Safari Zone does: its roaming Pokémon). It walks and runs **exactly as a follower does** (one shared piece,
+the new place to move it (the Safari Zone does: its roaming Pokémon). A Pokémon that only stands there needs **one** call (0.9.21), for example in
+`on_room_ready`: it appears when its model is loaded and keeps its idle motion until you hide it or the room is left (it comes back when the room is ready again after a battle, with your handler). It walks and runs **exactly as a follower does** (one shared piece,
 `games/xd/src/pack_locomotion.cpp`): `moving = true` says it moves, `speed = 45` how fast the script moves it, in hundredths of a unit a frame (a
 follower walks about 75 and runs about 120). The speed picks the motion: a pack model's kept walk, its run above 1.15 units a frame (a model that
 keeps only a run, every Battle Revolution one, runs only where its feet keep up at a natural rate and walks with the port's legs below that), played
@@ -587,7 +602,7 @@ local s = species_info(SPECIES.EEVEE)   -- {hp, attack, defense, sp_attack, sp_d
                                         --  types = {a, b}, abilities = {a, b}, egg_moves = {...}, dex, regional_dex, national, gen, form_of,
                                         --  evolutions = { {kind, value, species}, ... } (kind = the game's way: 4 = by level, value = that level)} or nil
                                         -- (dex: the national Pokedex number, regional_dex: the Hoenn one, as the game's table holds them; sort by dex for Pokedex order)
-local m = move_info(MOVE.TACKLE)        -- {power, type, pp, priority, accuracy, range, category = "physical" | "special" | "status", description} or nil
+local m = move_info(MOVE.TACKLE)        -- {power, type, pp, priority, accuracy, range, category = "physical" | "special" | "status", shadow = true | false, description} or nil
                                         -- (description: the game's own text of the move, one line of words)
 local l = species_moves(SPECIES.EEVEE)  -- every move it can learn in this playthrough: { {move, how = "level" | "machine" | "tutor", level}, ... } or nil
 ```
@@ -810,7 +825,7 @@ mod_shop{ currency = "bp", title = "Prize counter", items = { { item = ITEM.LEFT
 - **B on a pick page asks first (0.9.13):** if the player has ticked or un-ticked something since the page opened, B no longer throws the ticks away at once. A small game-style question comes up ("Keep your choices?") with two rows: **Keep choosing** (back to the page, every tick still there) and **Cancel** (the page closes as B did before: the callback gets an empty list). B on the question itself means Keep choosing. If nothing was changed, B closes the page at once as before. It is on for every `mod_pick` by default; `confirm_cancel = false` turns it off for a page, and `confirm_text = "Keep these moves?"` changes the question's words (up to 60 letters). 0.9.12 and older ignore both fields and close at once, so a mod can set them safely.
 - `real = false` (mod_page): the page keeps the port's own drawn look even where the game's message window could show it (a page with `notes` or `columns` always does).
 - `notes = { "...", ... }` (mod_page only): a line per choice. While the choices are up, the message window shows the title and the **chosen row's note**
-  instead of `text` (the note alone, on two lines, when it does not fit beside the title). It follows the cursor, so a list can say what each row is
+  instead of `text` (the note alone when it does not fit beside the title: three lines, four at most; a longer one is cut and named in the log). It follows the cursor, so a list can say what each row is
   and what A does with it. `text` still shows first when it is longer than one page. `start = n`: the cursor starts on choice n.
 - A choice written `"LABEL\tRIGHT"` (a tab in it) shows RIGHT at the row's right end, in gold: stars, a cost, a price.
 - **Inline ball mark.** In port-drawn text, use `"\u{E000}"` for the Strategy Memo's Poké Ball icon. It takes one symbol cell.
@@ -1014,7 +1029,7 @@ The mode must supply that function on every floor that offers this menu.
 Use `mg_image("run/1.png", x, y, w, h)` for run 1. It returns false if there is no picture.
 `bag_contents()` reads the live run pockets. Pass a stash name to read stored pockets.
 Each entry has `item`, `count` and `pocket`. Stored party members also have `item`.
-In `battle_tables`, a move row with `single_target = 1` changes both-foe targeting to one selected target for that battle.
+In `battle_tables`, a move row with `single_target = 1` changes both-foe targeting to one selected target for that battle. (`targets = "one"` does the same and more: see "for ONE battle, with rules".)
 
 Only the active mode's own story functions can edit its trainer outside battle (preview 0.9.14).
 `trainer_profile()` returns `{name, max, current, looks}` or nil. Each look has an `id` and a `label`.
@@ -1252,8 +1267,29 @@ battle_tables{ moves = { { move = MOVE.TACKLE, power = 90, accuracy = 100, prior
                species = { { species = SPECIES.EEVEE, types = { TYPE.NORMAL, TYPE.WATER }, abilities = { ABILITY.X, ABILITY.Y } } } }
 ```
 
+A move can also **do something else** for that one battle (0.9.21):
+
+```lua
+battle_tables{ moves = {
+  { move = MOVE.SHADOW_BREAK, effect_of = MOVE.TAKE_DOWN },                               -- the user takes recoil
+  { move = MOVE.SHADOW_WAVE, effect_of = MOVE.FURY_ATTACK, power = 25, targets = "one" }, -- 2 to 5 hits on one target
+  { move = MOVE.SHADOW_BLAST, category = "special" },
+  { move = MOVE.SHADOW_RAVE, hits_hidden = true },
+  { move = MOVE.SHADOW_SHED, cures_user = true } } }
+```
+
+| Field | What it does |
+|---|---|
+| `effect_of = MOVE.X` | The move acts like the game's own move X (1 to 354): recoil, several hits, a stat change, fainting... Its name, animation, type, power, accuracy, PP and targets stay its own; set those in the same row. Moves that take more than one turn, play another move or only work as themselves (Fly, Metronome, Rollout, Transform...) are refused with an error. With Explosion's effect the target's Defense is **not** halved: the power you write is the power it has. |
+| `targets = "one"`, `"foes"`, `"others"` | One chosen target, both foes, or everyone else on the field (the partner too) |
+| `category = "physical"`, `"special"` | **Shadow moves only**; every other move goes by its type or its own row |
+| `hits_hidden = true` | It reaches a Pokémon that is in the air, underground or underwater (Fly, Dig, Dive), at its normal power |
+| `cures_user = true` | The user's own sleep, poison, burn, freeze or paralysis is cured when the move plays. Shadow Shed with nothing to end cures instead of failing |
+
+`tools/examples/script_mods/move-tables` tries every one of them; the proof is `tests/checks/mods_move_tables_*.txt`.
+
 - **When:** call it *before* the battle (a story function, or in `on_battle_start`, which runs before the battle's teams are built). A battle that already runs refuses it. It is armed for the next battle only.
-- **What:** a move's `power`, `accuracy`, `priority`, `type`; a species' `types` and `abilities` (two numbers each). Nothing else: base stats and PP are **refused** with a message (a Pokémon's maximum HP, its stats and its PP
+- **What:** a move's `power`, `accuracy`, `priority`, `type` and the fields in the table above; a species' `types` and `abilities` (two numbers each). Nothing else: base stats and PP are **refused** with a message (a Pokémon's maximum HP, its stats and its PP
   are written into the save from them; use a data file, see [change-data.md](change-data.md), for those). At most 40 rows.
 - **Rollback:** the game's own numbers are put back when the battle ends, when the scripts are reloaded and when another battle starts without an end being reported. A mod that is off never writes anything.
 - XD only (the table layout is XD's; `xd_mod_check` lists `battle_tables` as XD only).
@@ -1503,5 +1539,10 @@ end)
 ```
 
 `teach_move(slot, move)` offers an event move by number. A free slot fills immediately. With four moves the player picks one to forget or declines. The answer is `"learned"`, `"declined"`, `"already_knows"` or `"refused"`. Pass `true` as the third argument to require the game's move tutor compatibility mark. A missing move on the tutor list or a missing mark gives `"cannot_learn"`. Use `party()` and read the member's `slot` and `moves` to check the result. Try declining with four moves and compare the list before and after.
+
+`set_party_move(slot, place, move)` writes one of the four moves (place 1 to 4) without asking the player, with full PP. Move 0 takes the move away and the ones after it
+move up. `set_party_item(slot, item)` puts an item in a Pokémon's hands (0 = nothing); a Shadow Pokémon can hold one too. Both answer `{status, old}`: `old` is the move or
+item that was there. The old item does **not** go to the bag by itself: hand it back with `give_item(r.old, 1)`. Refused (`status = "refused"`) in battle, for an egg or an
+empty slot, for mail, for a move it already knows, for its only move, and `set_party_move` for a Shadow Pokémon whose heart is closed.
 
 `set_form(slot, name)` returns true when the form changes. Use the exact name from the loaded pack's `forms.txt`, the part inside parentheses such as `"Wash"`, or `"base"` to return. Try Wash on Rotom, then base, and check Hydro Pump comes and goes. The Rotom Catalog's move choice applies when all slots are full. The new species row and recalculated stats are part of the usual save. Deoxys, Shaymin and Pikachu caps also work when installed. A missing or unchanged form returns false. Alolan variants, sex-specific looks, Plates, Mega, Primal and battle-only changes are excluded.

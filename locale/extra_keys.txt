@@ -253,6 +253,8 @@ Boosts super-effective{00}move damage.
 Boosts Def. and Sp. Def{00}if the holder can evolve.
 Restores Poison-type HP,{00}hurts other types.
 Boosts physical move{00}damage.
+Big Root
+Draining moves heal{00}the holder more.
 Boosts special move{00}damage.
 Raises Attack and Sp. Atk{00}when hit super-effectively.
 Hurts an attacker that{00}makes contact.

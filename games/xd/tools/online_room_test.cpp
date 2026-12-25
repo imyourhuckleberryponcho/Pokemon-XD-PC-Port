@@ -538,15 +538,15 @@ int main(int argc, char** argv) {
       fs::remove_all(b, ec);
     }
     {
-    CHECK(kBattleProtocol == 17);
+    CHECK(kBattleProtocol == 18);
     Fingerprint cur;
     cur.caps.protocol = kBattleProtocol;
     const std::vector<uint8_t> blob = Encode(cur);
-    CHECK(std::string(blob.begin(), blob.end()).find("cap=17\n") != std::string::npos);
+    CHECK(std::string(blob.begin(), blob.end()).find("cap=18\n") != std::string::npos);
     Fingerprint back4;
-    CHECK(Decode(blob, back4) && back4.caps.protocol == 17);
+    CHECK(Decode(blob, back4) && back4.caps.protocol == 18);
     Capabilities now, old3;
-    now.protocol = 17;
+    now.protocol = 18;
     old3.protocol = 3;
     RoomRules classic;
     for (const char* rs : {"classic", "gen4pokemon", "gen4", "gen4mt"}) {

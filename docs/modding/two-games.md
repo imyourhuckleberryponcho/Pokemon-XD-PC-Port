@@ -125,7 +125,7 @@ This is the audit of what exists today. "Both" means the idea is the same in eve
 | Luau hooks `battle.damage`, `battle.damage_predict`, `battle.move_used`, `battle.turn_start`, `battle.turn_end`, `battle.end` | same names, offered by **XD today**; Colosseum's battle code is another engine, so they are not promised there | |
 | Luau `party()`, `flag(n)`, `set_flag(name, v)` | same idea | the flag **numbers** are XD's |
 | Luau `FLAG`, `STORY` name tables (including the auto-made flag names) | | XD's story flags and steps |
-| Luau hooks `battle.ability`, `battle.ai_switch`, `battle.ai_item` | same names, offered by **XD today** (they ask the battle engine's own questions, so another engine must offer them itself) | |
+| Luau hooks `battle.ability`, `battle.ai_switch`, `battle.ai_item`, `battle.ai_move` | same names, offered by **XD today** (they ask the battle engine's own questions, so another engine must offer them itself) | |
 | Luau hooks `on_flag_changed`, `on_money_changed`, `on_pokemon_caught`, `on_menu_open` | same names, offered by **XD today**; the flag **numbers** are XD's | |
 | Luau `wild_battle`, `give_shadow_pokemon`, `shadow_species` and the words `wild_battle`, `give_shadow_pokemon` in a story script | | XD only (Poké Spots and the Shadow list are XD's) |
 | Luau `story_function`, `position()`, `room(name)`, `in_zone(name)` | | XD only (they belong to XD's story scripts and rooms) |

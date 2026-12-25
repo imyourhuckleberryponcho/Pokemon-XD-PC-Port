@@ -387,8 +387,16 @@ void ColourAsked(bool accepted) {
   sColourSince = SDL_GetTicks();
 }
 
+std::vector<uint8_t> sColour;
+bool sColourLent = false;
+
 void CollectColour() {
-  std::vector<uint8_t> rgba(static_cast<size_t>(sGrabW) * sGrabH * 4);
+  std::vector<uint8_t>& rgba = sColour;
+  const size_t bytes = static_cast<size_t>(sGrabW) * sGrabH * 4;
+  if (rgba.size() != bytes) {
+    rgba = {};
+    rgba.resize(bytes);
+  }
   AuroraReadbackDest dest{sKey, rgba.data(), static_cast<u32>(rgba.size()), GX_FALSE};
   AuroraReadbackGet(sStream, &dest, 1);
   if (!dest.found) {
@@ -397,7 +405,9 @@ void CollectColour() {
     }
     return;
   }
+  sColourLent = sColourFreeze == 0;
   FinishGrab(&rgba, "");
+  sColourLent = false;
   while (!sRequests.empty() && sColourFreeze != 0 && sRequests.front().freeze == sColourFreeze) {
     FinishGrab(&rgba, "");
   }
@@ -455,6 +465,13 @@ bool PortShot_LinuxFrozenDraw(const uint8_t* frame, size_t size) {
 }
 
 extern "C++" {
+bool PortShot_TakeRgba(std::vector<uint8_t>& out) {
+  if (!sColourLent) return false;
+  out.swap(sColour);
+  sColourLent = false;
+  return true;
+}
+
 namespace {
 bool sRedrawOpen = false;
 void FrameImpl();

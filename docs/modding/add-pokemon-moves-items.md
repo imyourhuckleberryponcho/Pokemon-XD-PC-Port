@@ -129,6 +129,7 @@ Each of these can be made its own, one by one, with the keys below. A key you le
 | `"face"` | its own face picture (party list, summary, PC) | Its own face |
 | `"icon"` | its own small picture in the PC box grid and the party list | Its own small picture |
 | `"model"` | its own 3D model in battle, in the Memo's Size picture and in scenes | Its own model |
+| `"shiny_model"` | its own 3D model when it is shiny (needs `"model"` too) | Its own model |
 | `"cry"` | its own cry | Its own cry |
 | `"dex": "own"` | its own Pokédex "seen" and "caught" flag numbers (what they do today is explained in the section) | Its own Pokédex marks |
 | `"animation"` (on a **move**) | the animation of another move | A new move's animation |
@@ -232,7 +233,11 @@ picture of its own (Munchlax's row on the disc is an empty one: it has no face a
 - The model animates with the game's own animation slots, so it needs the same layout as the game's models (a converted model from
   the Battle Revolution tool already has it). Move animations of the copied move still play, with your model as the Pokémon.
 - Two species may use the same file; it is stored once.
-- A shiny of a new species uses the same model with the game's usual shiny colours.
+- A shiny of a new species uses the same model with the game's usual shiny colours. **Its own shiny model (0.9.21):** put
+  `"shiny_model": "models/quillfox_shiny.pkx"` next to `"model"`. It is a second `.pkx` with the same rules, used as it is (no shiny
+  colours on top). It only works next to a `"model"` file of your mod: the game finds a shiny model through the normal one, so with a
+  borrowed model the other species would change too. Without it, or when the file is missing or bad, the shiny looks as described before.
+  Face and box picture: a picture twice as high as wide holds the normal one on top and the shiny one below ("Its own face").
 
 ## Custom Mega Evolutions
 
@@ -356,6 +361,12 @@ What this does **not** do: it does not change the insides of a piece (the partic
 game's effect file format, which no tool writes yet; see [roadmap.md](roadmap.md). Mixing the pieces of two moves is allowed even when they were
 not made for each other: for example a beam on the user that ends on a burst can look odd, but it does not break the game.
 
+**Moves the game already has** take the same four keys (0.9.21), next to the numbers you change. A piece you do not name stays as the move had it:
+
+```json
+{ "moves": { "Shadow Mist": { "iryoku": 70, "seqId": 0, "animation_attack": "Mist Ball", "animation_damage": "Shadow Blast" } } }
+```
+
 A Pokémon with a model of its own uses the same per-move animation as every other model; the game's few hand-made per-species variants
 (for example Eevee's own versions of some moves) belong to the game's own species numbers.
 
@@ -368,6 +379,39 @@ A Pokémon with a model of its own uses the same per-move animation as every oth
   game build the key is accepted and Metronome may still pick the move.
 - **Physical/special split**: with the player's setting on, a move with `"category"` is physical or special as you wrote.
   A move without it follows its type.
+
+## Copying a pack's move or another mod's move
+
+A new move that copies a move **added** by the Gen 4 pack, the Gen 5-7 pack or a mod (`"copy": "Fire Fang"`, `"copy": "Wide Guard"`) does what that
+move does, also through a copy of a copy. Its name, PP and Shadow flag are its own, and so is every field you change. If your mod gives the copy its own
+entry in `battle/*.json`, that entry is used **instead of** the copied move's entry. Limits: at most 8 two-turn moves can be in use at once, copies
+included; things that ask for one particular move ("knows Dragon Ascent") still mean that move only.
+The **animation** is not carried along when the copied move got its own by name (Wide Guard plays Protect's): give the copy the same
+`"animation"` (`"copy": "Wide Guard", "animation": "Protect"`), or it plays the animation of the game move underneath (Splash).
+
+## Your own Shadow move
+
+Write `"shadow": true` on a move you add and the game treats it as one of its Shadow moves:
+
+```json
+{ "add": { "moves": {
+    "Shadow Comet": { "copy": "SHADOW RUSH", "iryoku": 90, "shadow": true, "category": "special",
+                      "text": { "name": "SHADOW COMET", "doc": "Hits with a dark comet." } } } },
+  "shadow_pokemon": { "#30": { "darkWaza": ["Shadow Comet", "Shadow Rush", 0, 0] } } }
+```
+
+- It is super effective on every Pokémon that is not a Shadow Pokémon and not very effective on one that is, whatever its type says. Mimic, Sketch and
+  the other moves that leave Shadow moves alone leave it alone, and it never uses PP.
+- A Shadow Pokémon can have it in its list of Shadow moves (`darkWaza` of a `shadow_pokemon` row, or `shadow_moves` of `give_party_pokemon`). It shows with its own
+  name while the heart is closed, and is gone once the Pokémon is purified, like the game's own.
+- `"category"` works for a Shadow move with the physical/special split on **or off**. Without it the move keeps the kind of the Shadow move it copies.
+- A **status** move with a power still does no damage (it runs its own routine): give it `"seqId": 0`, the plain hit.
+- You can copy **any** move (`"copy": "FLAMETHROWER", "shadow": true` is fine). Start from a Shadow move (`"copy": "SHADOW RUSH"`) and its type line and picture
+  are a Shadow move's too. A copy of a Shadow move **without** `"shadow": true` is a
+  plain move.
+- Two of the game's own work by their number, so a copy does not get that part: Shadow Half's halving and Shadow Sky's weather. Give your move its effect with
+  [battle-effects.md](battle-effects.md) instead.
+- A script asks with `move_info(n).shadow`.
 
 (This page is about XD. The same idea for Colosseum is future work: [two-games.md](two-games.md). Own models, cries, faces and
 Pokédex marks work on XD only for now; on XG only new Pokémon, moves and items (without those extras) can be added, see [two-games.md](two-games.md).)

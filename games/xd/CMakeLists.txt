@@ -868,6 +868,21 @@ foreach (_src ${XD_GAME_SOURCES})
   if (_src MATCHES "/game/menuFight[.]cpp$")
     list(APPEND _defs "windowDrawSprite2=PortXD_UsDrawSprite2")
   endif ()
+  if (_src MATCHES "/app/waza/waza\\.cpp$")
+    list(APPEND _defs "wazaCheckDarkWaza=PortXD_RealCheckDarkWaza")
+  endif ()
+  if (_src MATCHES "/app/pokemon/pokemonBios\\.cpp$")
+    list(APPEND _defs "pokemonBiosGetPokemonWazaPtr=PortXD_RealWazaPtr" "pokemonBiosGetPokemonWazaPp=PortXD_RealWazaPp"
+      "pokemonBiosGetPokemonWazaPpCount=PortXD_RealWazaPpCount" "pokemonBiosGetPokemonWazaDataId=PortXD_RealWazaDataId"
+      "pokemonBiosSetPokemonWazaPp=PortXD_RealSetWazaPp" "pokemonBiosSetPokemonWazaPpCount=PortXD_RealSetWazaPpCount"
+      "pokemonBiosSetPokemonWazaDataId=PortXD_RealSetWazaDataId")
+  endif ()
+  if (_src MATCHES "/fightSeq/fightSeqWSWaza\\.cpp$")
+    list(APPEND _defs "WS_DAMAGE_CHG=PortXD_DrainDamageChg")
+  endif ()
+  if (_src MATCHES "/fightSeq/fightSeq\\.cpp$")
+    list(APPEND _defs "PortXD_GameAddress=PortXD_TurnScriptAddress")
+  endif ()
   if (_src MATCHES "/fightSeq/fightSeq\\.cpp$" OR _src MATCHES "/fightSeq/fightSeqBasis\\.cpp$")
     list(APPEND _defs "wazaCheckDarkWaza=PortXD_SplitCheckDarkWaza" "zokuseiBiosGetWazaKind=PortXD_SplitTypeKind")
   endif ()
@@ -1033,7 +1048,7 @@ foreach (_src ${XD_GAME_SOURCES})
       "fightSeqSideJoutaiCheck=PortXD_Gen4SideCheck" "WS_CRITICAL_CHECK=PortXD_Gen4CriticalCheck"
       "WS_TSUIKA_INDIRECT_ACT=PortXD_Gen4TsuikaIndirect" "WS_TSUIKA_DIRECT_ACT=PortXD_Gen4TsuikaDirect"
       "fightOutPokemonGetSoubiItemSoubiDataId=PortXD_Gen4GetSoubi" "fightWaza_GetZokusei=PortXD_Gen4WazaZokusei"
-      "WS_BADGECHECK=PortXD_ModBadgeCheck" "WS_TSUIKA_CHECK=PortXD_ModTsuikaCheck" "WS_SIZENKAIHUKU=PortXD_ModSizenkaifuku" "WS_GUARDCHECK=PortXD_ModGuardCheck" "WS_CONDCHG=PortXD_ModCondChg" "WS_HUKITOBASHI=PortXD_ModHukitobashi" "WS_FIGHT_EFFECT=PortXD_ModFightEffect" "WS_SEQRET=PortXD_ModSeqRet" "WS_WAZA_EFFECT=PortXD_ModWazaEffect" "WS_CONDITION_CHECK=PortXD_ModConditionCheck" "WS_CONDITION2_CHECK=PortXD_ModCondition2Check" "WS_KIZETSU=PortXD_ModKizetsu"
+      "WS_BADGECHECK=PortXD_ModBadgeCheck" "WS_TSUIKA_CHECK=PortXD_ModTsuikaCheck" "WS_SIZENKAIHUKU=PortXD_ModSizenkaifuku" "WS_GUARDCHECK=PortXD_ModGuardCheck" "WS_CONDCHG=PortXD_ModCondChg" "WS_HUKITOBASHI=PortXD_ModHukitobashi" "WS_FIGHT_EFFECT=PortXD_ModFightEffect" "WS_SEQRET=PortXD_ModSeqRet" "WS_WAZA_EFFECT=PortXD_ModWazaEffect" "WS_DARKREMOVE=PortXD_ModDarkRemove" "WS_CONDITION_CHECK=PortXD_ModConditionCheck" "WS_CONDITION2_CHECK=PortXD_ModCondition2Check" "WS_KIZETSU=PortXD_ModKizetsu"
       "WS_CHECK_TYPE=PortXD_ModCheckType"
       "WS_WAZAEND=PortXD_ModWazaEnd"
       "WS_JISIN=PortXD_Gen4Jisin" "WS_JIBAKU_LOOP=PortXD_Gen4JibakuLoop"
@@ -1057,7 +1072,7 @@ foreach (_src ${XD_GAME_SOURCES})
       "zokuseiGetWazaJoutai=PortXD_AiTypeJoutai" "zokuseiGetWazaJoutaiAsDefenseZokuseiAry=PortXD_AiTypeAry")
   endif ()
   if (_src MATCHES "/fight/fightTrainerAi\\.cpp$")
-    list(APPEND _defs "pokemonGetTokuseiDataId=PortXD_AiPokemonTokusei" "pokemonDB_GetTokuseiDataId=PortXD_AiDbTokusei"
+    list(APPEND _defs "fightTrainerAiSelectFightAction=PortXD_RealAiSelectAction" "pokemonGetTokuseiDataId=PortXD_AiPokemonTokusei" "pokemonDB_GetTokuseiDataId=PortXD_AiDbTokusei"
       "fightTrainer_GetEnemyStoreTokuseiData=PortXD_AiStoredTokusei")
   elseif (_src MATCHES "/fightSeq/fightSeqWSWaza\\.cpp$")
     list(APPEND _defs "pokemonGetTokuseiDataId=PortXD_NativePokemonTokusei" "fightOutPokemon_GetTokuseiDataId=PortXD_NativeFopTokusei")
@@ -1186,6 +1201,15 @@ foreach (_src ${XD_GAME_SOURCES})
   endif ()
   if (_src MATCHES "/menuCB_Sub1\\.cpp$") # LOBBY round 4: the VS start screen's names (toobattle_drawHeroName*) through the same pointer-checked getter
     list(APPEND _defs "heroBiosGetNamePtr=PortXD_VsHeroName")
+  endif ()
+  if (_src MATCHES "/wazaSequence/wazaSequence(Entry)?\\.cpp$") # a script's battle without a trainer to see (trainer_card_game.cpp): his model stays out of the picture after a move's scene too
+    list(APPEND _defs "GSmodelSetRenderLayer=PortXD_SeqSetRenderLayer" "GSmodelSetShadowFlags=PortXD_SeqSetShadowFlags")
+  endif ()
+  if (_src MATCHES "/wazaSequence/modelSequence\\.cpp$") # ... nor by the game showing him again (the party screen, the battle's end)
+    list(APPEND _defs "GSmodelSetVisibility=PortXD_SeqSetVisibility")
+  endif ()
+  if (_src MATCHES "/fight/fightActionFlow\\.cpp$") # ... and he has no scene of his own at the battle's end
+    list(APPEND _defs "fightFloor_GetTrainer=PortXD_FlowGetTrainer")
   endif ()
   if (_src MATCHES "/wazaSequence/modelSequence\\.cpp$")
     list(APPEND _defs "wazaSequenceSysLoadResource=PortXD_CardLoadResource"
@@ -1694,9 +1718,11 @@ set(XD_PROGRAM_PORT_SOURCES src/boot.c src/cli_boot.cpp src/disc_tables.cpp src/
   src/data/rel_link.cpp src/data/main_program_map.cpp src/dev_menu.cpp src/task_stacks.cpp src/input_ticks.cpp src/text_guard.cpp src/cheats.cpp src/cheats_hooks.cpp
   src/deck_hidden_ability.cpp
   src/held_items.cpp
+  src/big_root.cpp
+  src/shadow_moves.cpp
   src/choice_lock.cpp
   src/particle_check.cpp src/settings_menu.cpp src/ui_kit2.cpp src/speedups.cpp src/move_split.cpp src/gen4_moves.cpp src/xg_calc_harness.cpp src/xg_calc_questions.cpp src/gen4_abilities.cpp src/gen4_ability_effects.cpp src/mod_battle.cpp src/script_hooks.cpp src/field_pokemon.cpp src/script_global_ext.cpp src/script_gifts.cpp src/safari_battle.cpp src/script_events.cpp src/script_teams.cpp src/script_follower.cpp src/people_share.cpp src/follower_menu.cpp src/script_player2.cpp src/script_puppet.cpp src/script_puppet_legs.cpp src/mod_looks.cpp src/pack_locomotion.cpp src/script_ext.cpp src/minigame.cpp src/mod_sound.cpp src/script_store.cpp src/common_script.cpp src/online_battle.cpp src/tables_file.cpp src/battle_replay.cpp src/trainer_card.cpp src/trainer_card_game.cpp src/trainer_card_page.cpp src/online_lobby.cpp src/online_setups.cpp src/online_mirror.cpp src/online_room.cpp src/online_team.cpp src/online_commit.cpp src/online_draft.cpp src/online_draft_game.cpp src/online_vs_row.cpp src/added_rows.cpp src/levelup_moves.cpp src/long_texts.cpp src/worldmap_places.cpp src/mod_mail.cpp src/species_tables.cpp src/gen4_pack.cpp src/gen57_pack.cpp src/xd_move_targets.cpp src/pack_match.cpp src/pack_tables.cpp src/gen4_machines.cpp src/gen4_xg.cpp src/replay_pacing.cpp src/audio_categories.cpp src/button_icons.cpp src/settings_switches.cpp src/hook_defaults.cpp src/menu_face_flush.cpp src/tm_names.cpp src/move_doc_fit.cpp src/shiny_odds.cpp src/hd_textures.cpp src/texture_observers.cpp src/type_icons.cpp src/modern_types.cpp src/speedrun.cpp src/mods_reload.cpp src/pokedex_data.cpp src/pokedex_decks.cpp src/pokedex_page.cpp src/memo_sprites.cpp src/trap_message.cpp src/mod_automake.cpp src/faint_animation.cpp
-  src/widescreen.cpp src/field_orbit.cpp src/long_names.cpp src/menu_int_hook.cpp src/save_picker.cpp src/mod_mode.cpp src/title_job.cpp src/title_pcbox.cpp src/rental_box.cpp src/playthrough.cpp src/challenges.cpp src/level_caps.cpp src/battles_won.cpp src/discord_presence.cpp src/stream_overlay.cpp src/stream_overlay_assets.cpp src/walk_helper.cpp src/live_console.cpp src/gen4_evolutions.cpp src/gen4_eevee.cpp src/pc_trade.cpp src/starter.cpp src/save_ext.cpp src/memo_overflow.cpp src/xd_rulesets.cpp src/gen_rules.cpp src/forms.cpp src/zmoves.cpp src/forms_battle.cpp src/forms_shop.cpp src/forms_summary.cpp src/hidden_ability.cpp src/real_windows.cpp src/port_window.cpp src/xd_extra_shadows.cpp src/xd_shadow_capacity.cpp src/xd_pc_boxes.cpp src/online_edited.cpp src/exp_share_all.cpp src/savestate.cpp src/critical_capture.cpp src/forms_moves.cpp src/mega_fx.cpp src/blur_option.cpp src/auto_save.cpp src/people_rows.cpp src/sharp_text.cpp src/font_extra.cpp src/xg_battle_cds.cpp src/xg_restore.cpp src/forms_glass.cpp src/forms_catalog.cpp src/continue_people.cpp src/room_recovery.cpp)
+  src/widescreen.cpp src/field_orbit.cpp src/long_names.cpp src/menu_int_hook.cpp src/save_picker.cpp src/mod_mode.cpp src/title_job.cpp src/title_pcbox.cpp src/rental_box.cpp src/playthrough.cpp src/challenges.cpp src/level_caps.cpp src/battles_won.cpp src/discord_presence.cpp src/stream_overlay.cpp src/stream_overlay_assets.cpp src/walk_helper.cpp src/live_console.cpp src/gen4_evolutions.cpp src/gen4_eevee.cpp src/pc_trade.cpp src/starter.cpp src/save_ext.cpp src/memo_overflow.cpp src/xd_rulesets.cpp src/gen_rules.cpp src/forms.cpp src/zmoves.cpp src/forms_battle.cpp src/forms_shop.cpp src/forms_summary.cpp src/hidden_ability.cpp src/real_windows.cpp src/port_window.cpp src/xd_extra_shadows.cpp src/xd_shadow_capacity.cpp src/xd_pc_boxes.cpp src/online_edited.cpp src/exp_share_all.cpp src/savestate.cpp src/critical_capture.cpp src/forms_moves.cpp src/mega_fx.cpp src/blur_option.cpp src/auto_save.cpp src/people_rows.cpp src/sharp_text.cpp src/font_extra.cpp src/xg_battle_cds.cpp src/xg_restore.cpp src/forms_glass.cpp src/forms_catalog.cpp src/forms_items.cpp src/continue_people.cpp src/room_recovery.cpp)
 if (XD_HAVE_FIELD_MENU_FREE)
   set_source_files_properties(src/auto_save.cpp PROPERTIES COMPILE_DEFINITIONS "XD_HAVE_FIELD_MENU_FREE=1")
 endif ()

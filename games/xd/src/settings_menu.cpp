@@ -5783,6 +5783,7 @@ float Prompt(ImDrawList* dl, float x, float cy, std::initializer_list<const char
 float Key(ImDrawList* dl, float cx, float cy, const std::string& button, float size) { return kit::Key(dl, ScreenNow(), cx, cy, button, size); }
 int NpcPages(const std::string& title, const std::string& text) { return kit::NpcPages(title, text); }
 bool NpcMessage(ImDrawList* dl, const std::string& title, const std::string& text, int page) { return kit::NpcMessage(dl, ScreenNow(), title, text, page); }
+void NpcRowNote(ImDrawList* dl, const std::string& title, const std::string& note) { kit::NpcRowNote(dl, ScreenNow(), title, note); }
 int ChoiceRowsFit() { return kit::ChoiceRowsFit(); }
 void NpcMessageNote(ImDrawList* dl, const std::string& text) { kit::NpcMessageNote(dl, ScreenNow(), text); }
 bool HasGlyph(uint32_t cp) { return kit::HasGlyph(cp); }

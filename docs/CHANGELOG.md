@@ -7,6 +7,29 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.21
+
+- **Stutter fixed at high resolutions.** Every 1.3 seconds the game takes a small picture for the save thumbnails; at 4x resolution and above that made one of the game's pictures late, a small regular hitch on any monitor. It is now made in the background.
+- **Items that change a Pokemon's form (Gen 5-7 pack).** Each is at the prize desk's "Memories & Plates" page once you have caught its Pokemon. From the bag: the Gracidea (Shaymin), Prison Bottle (Hoopa), Meteorite (Deoxys, all four Formes), DNA Splicers (Kyurem with a Reshiram or Zekrom), N-Solarizer and N-Lunarizer (Necrozma with a Solgaleo or Lunala), Zygarde Cube (50% and 10%) and the four Nectars (Oricorio, used up). Held in battle: the Griseous Orb (Giratina's Origin Forme, stronger Dragon and Ghost moves) and Genesect's four Drives (Techno Blast's type). Moves follow the forms, for example Hoopa's Hyperspace Fury. For a fusion the partner has to be in your party, and it stays there. No pack has to be made again.
+- **Big Root.** With the Gen 4 pack and Gen 4 to 7 rules the Mt. Battle prize desk sells the Big Root: its holder gets 30 percent more HP from draining moves, Leech Seed, Ingrain and Aqua Ring.
+- **Free camera and slow motion together.** The free camera now moves smoothly in slow motion, and at 60 pictures a second and above; before, it moved only about 15 times a second at quarter speed.
+- **Mega Evolution row in widescreen.** With menus at the picture's edges the row "Mega Evolution" stood beside its panel instead of inside it, and a Pokemon that Mega Evolved (or took a mod's second battle form) could show an empty circle in place of its face. Both fixed.
+- **Mod pages fill their text box.** Text in a mod's message box uses three lines and ends at a sentence; a choice's own text is no longer cut off after two lines.
+- **Online battles** require 0.9.21 on both sides (the Griseous Orb, the Drives and the Big Root change battles). Trades are not affected.
+- **Mod makers: a copy of a pack move now does what the move does.** A move your mod adds with `"copy"` of a Gen 4 or Gen 5-7 pack move, or of another mod's move, keeps its special effect (Wide Guard protects, Fire Fang burns or flinches) instead of only hitting. Before, many effects were lost in the copy.
+- **Mod makers: animations of moves the game already has.** `"animation"`, `"animation_attack"`, `"animation_damage"` and `"animation_status"` now also work on an existing move, by move name; a piece you do not name stays as it was. Before, only moves a mod adds could use them.
+- **Mod makers: your own Shadow moves.** `"shadow": true` on a move your mod adds makes it a real Shadow move: super effective on Pokemon that are not Shadow Pokemon, no PP, and a Shadow Pokemon can have it in its list. Guide: docs/modding/add-pokemon-moves-items.md.
+- **Mod makers:** a script file may be up to 512 KB (it was 256 KB).
+- **Mod makers: bosses that choose their own moves.** The new script hook `battle.ai_move` lets a mod pick the move of a trainer's Pokemon (for example Rest at low HP). A move it does not know or can not use is refused.
+- **Mod makers: what happens after a battle.** `start_battle(battle, { after = "function" })` runs a function of the mod as soon as the battle is over: a boss with several phases, a reward, a gauntlet. With `no_trainer = "RAYQUAZA"` the other side shows no trainer: a legendary Pokemon that fights alone, with its own moves and HP.
+- **Mod makers:** `field_pokemon{...}` asked for once (when the room is ready) now shows the Pokemon, at the size asked for, and keeps it moving in its idle pose. Before, a script had to ask every frame.
+- **Mod makers: an own shiny model.** `"shiny_model"` next to `"model"` gives a new Pokemon a second model for its shiny form.
+- **Mod makers: your own stone for a Mega that exists already.** `"kind": "mega"` in `battle/special_actions.json` makes a held item of the mod start, for example, the pack's Mega Rayquaza, without Dragon Ascent. The stone counts before the move.
+- **Mod makers:** a move that names the Fairy type in `type_chart` works in a playthrough without Fairy too (only that answer is left out).
+- **Mod checker:** a mod's own model files (`models/x.pkx`) are no longer called unknown, and a new move that copies a move of the Gen 4 or Gen 5-7 pack is no longer a problem in a check without the packs.
+- **Mod makers: two script calls.** `set_party_item(slot, item)` gives a party Pokemon an item to hold and `set_party_move(slot, place, move)` changes one of its moves, both without a screen.
+- **Mod makers: a script can change what a move does for one battle.** `battle_tables` can now make a move act like another move (recoil, several hits, a stat change), pick who it hits, make a Shadow move physical or special, let it reach Fly / Dig / Dive, or cure its user. The game's own moves are back when the battle ends. See "for ONE battle, with rules" in the story scripts guide.
+
 ## 0.9.20
 
 - **Mod checker: battle files are named as battle rules.** "Check this mod" listed a mod's `battle/` files (abilities, moves, items) as "story rooms, scripts or objects"; it now says "Changes battle rules". Checking a folder typed with a closing slash no longer gives false warnings about the mod's own `battle/` and `data/` folders.

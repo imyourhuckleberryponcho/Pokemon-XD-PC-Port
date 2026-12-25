@@ -13140,6 +13140,12 @@
 = Boosts physical move{00}damage.
 > Verstärkt physische{00}Attacken.
 
+= Big Root
+> Großwurzel
+
+= Draining moves heal{00}the holder more.
+> Saug-Attacken heilen{00}den Träger mehr.
+
 = Boosts special move{00}damage.
 > Verstärkt Spezial-{00}Attacken.
 
@@ -13546,3 +13552,114 @@
 
 = Your save is safe and unchanged.
 > Dein Spielstand ist sicher und unverändert.
+
+= GRACIDEA
+> GRACIDEA
+
+= A flower that lets{00}Shaymin change its{00}Forme.
+> Diese Blume lässt{00}Shaymin seine Form{00}wechseln.
+
+= PRISON BOTTLE
+> BANNGEFÄSS
+
+= Unbinds Hoopa's true{00}power, or seals it{00}again.
+> Entfesselt Hoopas{00}wahre Kraft oder{00}bannt sie wieder.
+
+= METEORITE
+> METEORIT
+
+= Lets Deoxys take any{00}of its four Formes.
+> Deoxys kann jede{00}seiner vier Formen{00}annehmen.
+
+= DNA SPLICERS
+> DNS-KEIL
+
+= Fuses Kyurem with{00}Reshiram or Zekrom{00}in the party.
+> Vereint Kyurem mit{00}Reshiram oder Zekrom{00}im Team.
+
+= N-SOLARIZER
+> NECROSOL
+
+= Fuses Necrozma with{00}Solgaleo in the{00}party.
+> Vereint Necrozma mit{00}Solgaleo im Team.
+
+= N-LUNARIZER
+> NECROLUN
+
+= Fuses Necrozma with{00}Lunala in the party.
+> Vereint Necrozma mit{00}Lunala im Team.
+
+= ZYGARDE CUBE
+> ZYGARDE-WÜRFEL
+
+= Changes Zygarde{00}between its 50% and{00}10% Forme.
+> Zygarde wechselt{00}zwischen 50%- und{00}10%-Form.
+
+= RED NECTAR
+> ROTER NEKTAR
+
+= Oricorio drinks it{00}and takes its{00}Baile Style.
+> Choreogel trinkt ihn{00}und nimmt den{00}Flamenco-Stil an.
+
+= YELLOW NECTAR
+> GELBER NEKTAR
+
+= Oricorio drinks it{00}and takes its{00}Pom-Pom Style.
+> Choreogel trinkt ihn:{00}Cheerleading-Stil.
+
+= PINK NECTAR
+> ROSA NEKTAR
+
+= Oricorio drinks it{00}and takes its{00}Pa'u Style.
+> Choreogel trinkt ihn{00}und nimmt den{00}Hula-Stil an.
+
+= PURPLE NECTAR
+> LILA NEKTAR
+
+= Oricorio drinks it{00}and takes its{00}Sensu Style.
+> Choreogel trinkt ihn{00}und nimmt den{00}Buyo-Stil an.
+
+= GRISEOUS ORB
+> PLATINUM-ORB
+
+= Held by Giratina,{00}takes its Origin{00}Forme in battle.
+> Giratina trägt ihn:{00}Urform im Kampf.
+
+= SHOCK DRIVE
+> BLITZMODUL
+
+= Held by Genesect,{00}makes Techno Blast{00}Electric.
+> Genesect trägt es:{00}Techblaster ist{00}vom Typ Elektro.
+
+= BURN DRIVE
+> FLAMMENMODUL
+
+= Held by Genesect,{00}makes Techno Blast{00}Fire.
+> Genesect trägt es:{00}Techblaster ist{00}vom Typ Feuer.
+
+= CHILL DRIVE
+> GEFRIERMODUL
+
+= Held by Genesect,{00}makes Techno Blast{00}Ice.
+> Genesect trägt es:{00}Techblaster ist{00}vom Typ Eis.
+
+= DOUSE DRIVE
+> AQUAMODUL
+
+= Held by Genesect,{00}makes Techno Blast{00}Water.
+> Genesect trägt es:{00}Techblaster ist{00}vom Typ Wasser.
+
+= There is no Reshiram or{00}Zekrom in the party.
+> Weder Reshiram noch{00}Zekrom ist im Team.
+
+= There is no Solgaleo in{00}the party.
+> Im Team ist kein{00}Solgaleo.
+
+= There is no Lunala in{00}the party.
+> Im Team ist kein{00}Lunala.
+
+= Fuse it with which Pokemon?
+> Mit welchem Pokémon vereinen?
+
+= Which Forme should it take?
+> Welche Form soll es annehmen?

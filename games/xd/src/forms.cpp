@@ -42,6 +42,7 @@ std::vector<uint32_t> sMemories;
 uint32_t sCharm = 0;
 uint32_t sCatalog = 0;
 uint32_t sRotom[6] = {0, 0, 0, 0, 0, 0};
+std::map<std::string, uint32_t> sSpeciesRows;
 uint32_t sGlass = 0;
 std::map<uint32_t, uint32_t> sGlassPair;
 struct Look { uint32_t row, weight; };
@@ -85,6 +86,7 @@ void Load(const engine::mods::LoadResult& result) {
   sCharm = 0;
   sPatch = 0;
   sGlass = 0;
+  sSpeciesRows.clear();
   sGlassPair.clear();
   sMemories.clear();
   sLooks.clear();
@@ -156,6 +158,7 @@ void Load(const engine::mods::LoadResult& result) {
     }
     if (form.base == 0) continue;
     sBase[form.row] = form.base;
+    sSpeciesRows[f[1]] = form.base;
     sForms.push_back(form);
     if (form.key == f[1] + " (Female)") {
       sFemaleOf[form.base] = form.row;
@@ -166,6 +169,7 @@ void Load(const engine::mods::LoadResult& result) {
       baseRowOfName[f[1]] = form.base;
     }
   }
+  sSpeciesRows.insert(species.begin(), species.end());
   for (const auto& m : megaMoves) {
     if (m.size() < 2) continue;
     const auto mv = moves.find(m[1]);
@@ -228,6 +232,7 @@ void Load(const engine::mods::LoadResult& result) {
   for (const Form& f : sForms) { megas += f.kind == Kind::Mega; alola += f.kind == Kind::Alola; }
   std::fprintf(stderr, "[forms] %zu form rows (%zu Alolan, %zu Mega) numbered, %zu species with random looks\n", sForms.size(), alola, megas, sLooks.size());
   for (const auto& [base, row] : sFemaleOf) std::fprintf(stderr, "[forms] species row %u: the female look is row %u (by sex, not by chance)\n", base, row);
+  LoadFormItems(result);
 }
 
 bool Loaded() { return sLoaded; }
@@ -287,6 +292,10 @@ uint32_t SpeciesBaseOf(uint32_t row) {
   return v != 0 ? v : row;
 }
 uint32_t CharmItem() { return sCharm; }
+uint32_t SpeciesRow(const std::string& name) {
+  const auto it = sSpeciesRows.find(name);
+  return it == sSpeciesRows.end() ? 0 : it->second;
+}
 uint32_t GlassItem() { return sLoaded && !sGlassPair.empty() ? sGlass : 0; }
 uint32_t GlassTarget(uint32_t row) {
   const auto it = sGlassPair.find(row);

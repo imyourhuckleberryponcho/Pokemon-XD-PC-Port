@@ -2,6 +2,7 @@
 
 #include <port_audio.h>
 #include <port_freeze.h>
+#include <port_photo.h>
 #include <port_video.h>
 
 #include <settings.h>
@@ -300,7 +301,8 @@ static uint32_t TakeSlots() {
 
 static void FollowSetting() {
   if (!sStarted || sSetting == engine::settings::kNoSetting) return;
-  const int hz = WantedHz();
+  int hz = WantedHz();
+  if (hz == 0 && PortPhoto_LiveActive() && aurora::time::scale() < 1.f) hz = 60;
   const bool want = hz != 0;
   if (want) {
     const float speed = aurora::time::scale();
@@ -434,15 +436,29 @@ bool PortFrameRate_Init(uint32_t (*field)(void)) {
   return sOn;
 }
 
+static bool BeforePresent(void);
+
+static bool sLiveBetween = false;
+static bool sLiveExact = false;
+static float sLiveStep = 0.f;
+bool PortFrameRate_BeforePresent(void) {
+  const bool shownNow = sLiveExact && PortPhoto_LiveActive();
+  sLiveExact = false;
+  sLiveBetween = false;
+  const uint32_t before = sPictures;
+  const bool drew = BeforePresent();
+  return (drew && sLiveBetween) || (shownNow && sPictures == before);
+}
+
 bool PortFrameRate_ShowingBetween(void) { return sBetweenShown; }
 
 uint32_t PortFrameRate_BetweenCount(void) { return sBetweenTotal; }
 
-void PortFrameRate_BeforePresent(void) {
+static bool BeforePresent(void) {
   sBetweenShown = false;
   sHookStartMs = NowMs();
   FollowSetting();
-  if (!sOn) return;
+  if (!sOn) return false;
   const uint32_t field = sField();
   sCounts.fields++;
   Log(field);
@@ -464,7 +480,7 @@ void PortFrameRate_BeforePresent(void) {
   if (fresh == 0) {
     if (sExactNext) PortVideo_PictureComing(false, sExactInterval);
     sExactNext = false;
-    return;
+    return false;
   }
   sExactNext = false;
   sCounts.pictures += fresh;
@@ -486,7 +502,7 @@ void PortFrameRate_BeforePresent(void) {
     }
     (soft ? sCounts.held : sCounts.slow)++;
     Why(soft ? "short hold after late pictures" : "PC too slow: pause", field, fresh, gap, info);
-    return;
+    return false;
   }
   AdvanceHold(fresh);
   if (sDelay.Late(PortVideo_MonitorHz(), lastHadBetween, fresh, gap)) {
@@ -502,41 +518,42 @@ void PortFrameRate_BeforePresent(void) {
       sCounts.held++;
       std::fprintf(stderr, "[frame rate] in-between pictures left out for %u game pictures: the game's picture came a field late right after a slow in-between hook (%.1f ms), twice within %u pictures\n", sPause, lastHookMs, kStrikePictures);
       Why("late picture, twice", field, fresh, gap, info);
-      return;
+      return false;
     }
   }
   if (!hadPicture || fresh != 1 || gap < 2 || gap > 4) {
     sCounts.rhythm++;
     Why("rhythm", field, fresh, gap, info);
-    return;
+    return false;
   }
   if (info.pending != 0) {
     sCounts.partial++;
     Why("next picture begun", field, fresh, gap, info);
-    return;
+    return false;
   }
   if (aurora::time::scale() > 1.5f && !sFastToo) {
     sCounts.fast++;
-    return;
+    return false;
   }
   sCounts.last = info;
-  if (!info.usable) {
+  const bool live = PortPhoto_LiveActive();
+  if (!info.usable && !live) {
     sCounts.unmatched++;
     Why(info.moved == 0 && info.jumped == 0 ? "nothing moved" : info.moved != 0 && info.moved <= info.unsteady ? "only sprites not in steady motion" : "a cut",
         field, fresh, gap, info);
-    return;
+    return false;
   }
-  if (use > 0.3f) {
+  if (use > (live ? 0.2f : 0.3f)) {
     sCounts.full++;
     Why("no room", field, fresh, gap, info);
-    return;
+    return false;
   }
   const bool high = sPerField > 1.0 && sPresentAndBegin != nullptr;
   if (kHeavyMs > 0.0 && sLastWorkMs >= kHeavyMs && !sFastToo) {
     sLastWorkMs = 0.0;
     sCounts.heavy++;
     Why("the last in-between picture was dear to draw", field, fresh, gap, info);
-    return;
+    return false;
   }
   uint32_t total = high ? TakeSlots() + TakeSlots() : 2;
   if (!sBudgetRead) {
@@ -566,7 +583,7 @@ void PortFrameRate_BeforePresent(void) {
   }
   if (!PortFreeze_RedrawBegin()) {
     sCounts.busy++;
-    return;
+    return false;
   }
   if (sLogPictures >= 2) Why(nullptr, field, fresh, gap, info);
   double spent = 0.0;
@@ -594,7 +611,12 @@ void PortFrameRate_BeforePresent(void) {
     const double start = NowMs();
     const float before = high ? AuroraGetFrameBufferUse() : 0.f;
     if (high) PortVideo_PictureComing(j == 1, sExactInterval);
-    AuroraInterpSetMode(AURORA_INTERP_REPLAY, high ? static_cast<float>(j) / static_cast<float>(total) : sBlend);
+    AuroraInterpSetMode(AURORA_INTERP_REPLAY, !info.usable ? 1.f : high ? static_cast<float>(j) / static_cast<float>(total) : sBlend);
+    if (live) {
+      sLiveStep = static_cast<float>(2.0 * sFieldDuration / kGameHz / total);
+      PortPhoto_LiveStep(sLiveStep, 1.f / static_cast<float>(total - j + 1));
+      PortPhoto_LiveView(true);
+    }
     PortFreeze_DrawPicture();
     if (testSlow) {
       const double until = start + sTestCostMs;
@@ -620,6 +642,7 @@ void PortFrameRate_BeforePresent(void) {
       lastHz = sHighHz;
     }
   }
+  sLiveBetween = live;
   sBetween = true;
   sBetweenShown = true;
   sLastHadBetween = true;
@@ -630,6 +653,7 @@ void PortFrameRate_BeforePresent(void) {
   sBetweenWanted = count;
   sCounts.ms += spent;
   sExactNext = high;
+  return true;
 }
 
 void PortFrameRate_AfterBegin(void) {
@@ -640,10 +664,21 @@ void PortFrameRate_AfterBegin(void) {
   sBetween = false;
   const double start = NowMs();
   AuroraInterpSetMode(AURORA_INTERP_REPLAY, 1.f);
+  if (sLiveBetween) PortPhoto_LiveView(false);
   const double waited = NowMs() - start;
   u32 blended = 0, plain = 0;
   AuroraInterpGetReplayCounts(&blended, &plain);
   PortFreeze_DrawPicture();
+  if (sLiveBetween && PortPhoto_LiveActive()) {
+    AuroraInterpSetMode(AURORA_INTERP_REPLAY, 1.f);
+    PortPhoto_LiveStep(sLiveStep, 1.f);
+    PortPhoto_LiveView(true);
+    PortFreeze_DrawPicture();
+    AuroraInterpSetMode(AURORA_INTERP_REPLAY, 1.f);
+    PortPhoto_LiveView(false);
+    sLiveExact = true;
+  }
+  sLiveBetween = false;
   AuroraInterpSetMode(AURORA_INTERP_RECORD, 1.f);
   PortFreeze_RedrawEnd();
   const double took = NowMs() - start;
@@ -654,7 +689,8 @@ void PortFrameRate_AfterBegin(void) {
   sLastWorkMs = sBetweenStart + took;
   if (sLogPictures >= 1) std::fprintf(stderr, "[frame rate] cost: %.2f ms for %u in-between drawings (of it handing over %.2f), %.2f ms for the exact one (of it waiting for the in-between picture's commands %.2f); before the first drawing %.2f; whole hook %.2f\n", sBetweenStart, sBetweenDraws, sHandoverMs, took, waited, sHookPreMs, sHookMs[0]);
   const double extraMs = (sFieldDuration - 1.0) * 2000.0 / kGameHz;
-  const double slowLimit = kSlowMs * 0.5 * static_cast<double>(sBetweenWanted + 1) + std::min(sHandoverMs, extraMs);
+  double slowLimit = kSlowMs * 0.5 * static_cast<double>(sBetweenWanted + 1) + std::min(sHandoverMs, extraMs);
+  if (sLiveExact && sFieldDuration > 1.0) slowLimit = std::max(slowLimit, sFieldDuration * 2000.0 / kGameHz / 3.0);
   if (sBetweenStart + took > slowLimit && !sFastToo) {
     static uint32_t said = 0;
     const bool pausing = Strike("an in-between drawing took too long, twice within 60 pictures");

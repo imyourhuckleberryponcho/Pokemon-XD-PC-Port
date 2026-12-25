@@ -19,7 +19,7 @@ change. "Experimental" means it works but is new, so it may change or have rough
 | Stable labels for new rows | Experimental | [labels.md](labels.md) |
 | A Strategy Memo with more than 500 species | Experimental | [save-extension.md](save-extension.md) |
 | Luau battle scripts: damage, what the trainer AI expects, watching a battle | Available | [battle-scripts.md](battle-scripts.md) |
-| Luau hooks `battle.ability`, `battle.ai_switch`, `battle.ai_item` and the per-frame step budget | Experimental | [battle-scripts.md](battle-scripts.md) |
+| Luau hooks `battle.ability`, `battle.ai_switch`, `battle.ai_item`, `battle.ai_move` and the per-frame step budget | Experimental | [battle-scripts.md](battle-scripts.md) |
 | Names instead of numbers in scripts | Experimental | [lua-names.md](lua-names.md) |
 | New move effects, abilities, terrains and rules for one battle (JSON blocks) | Experimental | [battle-effects.md](battle-effects.md) |
 | Story and event scripts: text, new lines and functions, flags of your own, new rooms, a changed shared script | Experimental | [story-scripts.md](story-scripts.md) |

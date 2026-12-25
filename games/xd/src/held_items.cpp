@@ -19,6 +19,7 @@ struct Item {
   const char* name;
   const char* description;
   int gen;
+  bool later = false;
 };
 constexpr Item kItems[] = {
     {Kind::LifeOrb, "Life Orb", "LIFE ORB", "Boosts move damage{00}at the cost of HP.", 4},
@@ -38,6 +39,7 @@ constexpr Item kItems[] = {
     {Kind::WeaknessPolicy, "Weakness Policy", "WEAKNESS POLICY", "Raises Attack and Sp. Atk{00}when hit super-effectively.", 6},
     {Kind::RockyHelmet, "Rocky Helmet", "ROCKY HELMET", "Hurts an attacker that{00}makes contact.", 5},
     {Kind::AirBalloon, "Air Balloon", "AIR BALLOON", "Floats until a hit pops it.", 5},
+    {Kind::BigRoot, "Big Root", "BIG ROOT", "Draining moves heal{00}the holder more.", 4, true},
 };
 constexpr int kCouponPrice = 6000;
 std::array<uint16_t, std::size(kItems)> sIds{};
@@ -60,18 +62,22 @@ std::string Quote(std::string_view value) {
 }
 }
 
-void Prepare(std::vector<engine::mods::DataModFile>& files) {
-
+static void PrepareRows(std::vector<engine::mods::DataModFile>& files, bool later) {
   std::string data = "{\"add\":{\"items\":{";
+  bool first = true;
   for (const Item& item : kItems) {
-    if (item.kind != Kind::LifeOrb) data += ',';
+    if (item.later != later) continue;
+    if (!first) data += ',';
+    first = false;
     data += Quote(item.key) + ":{\"copy\":\"#254\",\"price\":100,\"coupon\":" +
         std::to_string(kCouponPrice) + ",\"text\":{\"name\":" + Quote(engine::i18n::Tr(item.name)) +
         ",\"doc\":" + Quote(engine::i18n::Tr(item.description)) + "}}";
   }
   data += "}}}";
-  files.push_back({kModId, "Held Battle Items", "held_battle_items/items.json", std::move(data), true});
+  files.push_back({kModId, "Held Battle Items", later ? "held_battle_items/more_items.json" : "held_battle_items/items.json", std::move(data), true});
 }
+void Prepare(std::vector<engine::mods::DataModFile>& files) { PrepareRows(files, false); }
+void PrepareLater(std::vector<engine::mods::DataModFile>& files) { PrepareRows(files, true); }
 
 void AfterLoad(const engine::mods::LoadResult& result) {
   sIds.fill(0);

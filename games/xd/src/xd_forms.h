@@ -4,6 +4,7 @@
 #include <mods.h>
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -41,6 +42,18 @@ bool SetPartyForm(void* pokemon, const std::string& name);
 int RotomIndex(uint32_t row);
 uint32_t RotomRow(int index);
 int32_t (*CatalogUse(uint32_t item))(uint16_t, int*);
+void PrepareFormItems(std::vector<engine::mods::DataModFile>& files);
+void LoadFormItems(const engine::mods::LoadResult& result);
+int32_t (*FormItemUse(uint32_t item))(uint16_t, int*);
+std::vector<uint32_t> FormItemsFor(const std::set<uint16_t>& caught);
+uint32_t HeldFormRow(uint32_t base, uint32_t item);
+bool IsHeldFormRow(uint32_t row);
+bool HeldOrbBoosts(uint32_t row, uint32_t item, uint32_t moveType);
+uint32_t SpeciesRow(const std::string& name);
+void SayField(uint32_t msg);
+std::string GameWords(uint32_t key);
+void SwapMove(void* pokemon, uint16_t from, uint16_t to);
+void TeachFormMove(void* pokemon, uint16_t forget, uint16_t teach, uint16_t lastResort);
 uint32_t PatchItem();
 const std::vector<uint32_t>& MemoryItems();
 std::vector<uint32_t> PlateItems();

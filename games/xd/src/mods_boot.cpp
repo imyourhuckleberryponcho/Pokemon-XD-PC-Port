@@ -22,6 +22,7 @@
 #include "xd_gen57.h"
 #include "pack_tables.h"
 #include "xd_gen_rules.h"
+#include "xd_forms.h"
 #include "xd_held_items.h"
 #include "xd_gen4_xg.h"
 #include "xd_deck_hidden_ability.h"
@@ -823,7 +824,7 @@ extern "C" bool PortXD_LoadMods(void) {
         if (t.name == "pokemon_data") {
           std::vector<std::string> kept;
           for (const std::string& k : t.assetKeys) {
-            if (k == "face" || k == "icon" || k == "model") kept.push_back(k);
+            if (k == "face" || k == "icon" || k == "model" || k == "shiny_model") kept.push_back(k);
           }
           t.assetKeys = std::move(kept);
         } else if (t.name == "waza_data" || t.name == "item_data_prime") {
@@ -897,6 +898,8 @@ extern "C" bool PortXD_LoadMods(void) {
   xd::rulegen::PrepareLearnsets(xd::gen4::Loaded() ? xd::pt::BootLearnsetGen() : 3, gen4Files);
 
   if (xd::gen4::Loaded() && xd::pt::BootHeldBattleItems()) xd::helditems::Prepare(gen4Files);
+  if (xd::gen57::Loaded()) xd::forms::PrepareFormItems(gen4Files);
+  if (xd::gen4::Loaded() && xd::pt::BootHeldBattleItems()) xd::helditems::PrepareLater(gen4Files);
   {
     std::string layers = "base disc";
     if (std::strcmp(xd::languages::Active()->id, "us") != 0) layers += std::string(" > Languages (") + xd::languages::Active()->name + ")";
@@ -1069,6 +1072,14 @@ extern "C" bool PortXD_LoadMods(void) {
   MergeLanguageToc(result);
   RepairDuplicateTocIds(result);
   AddLooksShinyArchives(result);
+  for (const em::AddedRow& r : result.addedRows) {
+    const auto shiny = r.assets.find("shiny_model");
+    unsigned normalGroup = 0, shinyGroup = 0, member = 0;
+    if (r.table != "pokemon_data" || shiny == r.assets.end() || std::sscanf(shiny->second.c_str(), "%u %u %u", &normalGroup, &shinyGroup, &member) != 3 || shinyGroup == 0) continue;
+    bool there = false;
+    for (const auto& s : xd::pack::LooksShinyModels()) there = there || s.normalGroup == normalGroup;
+    if (!there) xd::pack::LooksShinyModels().push_back({normalGroup, shinyGroup, member, r.mod + ": " + r.key});
+  }
   xd::pt::AfterModsLoaded(result, options.modsFolder, options.listFile, options.disc);
   for (const em::Message& m : result.messages) {
     static const char* const kLabel[] = {"", "warning: ", "problem: "};

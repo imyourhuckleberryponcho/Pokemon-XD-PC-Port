@@ -424,6 +424,20 @@ void TestBadLua(const mc::GameRules& rules) {
   check(hook != nullptr && hook->line == 1 && hook->text.find("battle.damage") != std::string::npos, "bad-lua: unknown hook, with what was probably meant");
   check(Find(r, "lua-sandbox", "scripts/hook.lua") != nullptr, "bad-lua: os.time() is not in the sandbox");
   check(Find(r, "unknown-kind", "scripts/notes.txt") != nullptr, "bad-lua: a non-Lua file in scripts/ is an unknown kind");
+  {
+    const fs::path d = fs::temp_directory_path() / "modcheck_model_files";
+    fs::remove_all(d);
+    fs::create_directories(d / "models");
+    fs::create_directories(d / "games" / "xd" / "data");
+    std::ofstream(d / "mod.json") << "{ \"id\": \"mdl\", \"name\": \"M\", \"version\": \"1.0\", \"author\": \"x\", \"description\": \"x\", \"game\": [\"xd\"], \"applies\": \"new_playthrough\" }";
+    std::ofstream(d / "games" / "xd" / "data" / "a.json") << "{ \"add\": { \"pokemon\": { \"Q\": { \"copy\": \"Eevee\", \"model\": \"models/q.pkx\" } } } }";
+    std::ofstream(d / "models" / "q.pkx") << "x";
+    std::ofstream(d / "models" / "z.pkx") << "x";
+    const mc::Report m = Check(d, &rules);
+    check(Find(m, "unknown-kind", "models/q.pkx") == nullptr, "a model file a data file names is not called unknown");
+    check(Find(m, "unknown-kind", "models/z.pkx") != nullptr, "...one that nothing names still is");
+    fs::remove_all(d);
+  }
 }
 
 void TestRequires(const mc::GameRules& rules) {
@@ -486,7 +500,7 @@ void TestFormats(const mc::GameRules& rules) {
   write_bytes(d / "textures/huge.png", Png(9000, 9000));
   write_file(d / "data/deep.json", std::string(100, '[') + std::string(100, ']'));
   write_file(d / "scripts/b.lua", std::string("\x1bLua\x54", 5) + "xxxx");
-  write_file(d / "scripts/big.lua", std::string(300 * 1024, '-'));
+  write_file(d / "scripts/big.lua", std::string(600 * 1024, '-'));
   std::vector<uint8_t> dds(128, 0);
   std::memcpy(dds.data(), "DDS ", 4);
   dds[4] = 124; dds[12] = 64; dds[16] = 64; dds[28] = 1; dds[76] = 32; dds[80] = 4;

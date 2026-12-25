@@ -70,6 +70,7 @@ Working examples are in the repository, in `tools/examples/script_mods`: `halve-
 | `battle.ai_switch` | The trainer AI asks "shall I swap this Pokémon out?" (it asks once for every Pokémon that has not got an action yet, when it may switch at all) | `species`, `level`, `hp`, `max_hp` of that Pokémon | `AI.VETO` (1): the AI does **not** pick a switch for this Pokémon this turn (it goes on to choose a move). Nothing or 0 (`AI.ALLOW`): the game's own choice |
 | `battle.controller` | (0.9.0, early) A Pokémon of YOUR side starts choosing its command. Not for the AI's side, not online, not in the two-controller Battle Now battles. | `slot` (0 left, 1 right), `species`, `level`, `hp`, `max_hp`, `side`, `double`, `turn`, `online` | `CONTROLLER.TWO` (2): controller 2 answers for this Pokémon (every menu of it); `CONTROLLER.ONE` (1) or nothing: controller 1. Without a handler: controller 1, except in a double battle while Player 2 walks with you (0.9.6 co-op rule: the right Pokémon = controller 2). Only who presses changes: no number of the battle. See [story-scripts.md](story-scripts.md) "Two players, first steps" |
 | `battle.ai_item` | The trainer AI asks "shall I use an item (Full Restore, X Speed...) on this Pokémon?", when the battle allows items | the same | `AI.VETO`: no item for this Pokémon this turn. Nothing or 0: the game's own choice |
+| `battle.ai_move` | (0.9.21) The trainer AI has chosen a move for one of its Pokémon | `species`, `level`, `hp`, `max_hp`, `status` (`""`, `"sleep"`, `"poison"`, `"bad_poison"`, `"burn"`, `"freeze"`, `"paralysis"`), `moves` (a list of `{id, pp, usable}`), `game_move` (the AI's choice), `target` (`species`, `level`, `hp`, `max_hp`, `status`; missing when the move has no single target), `turn`, `side`, `slot` (1 or 2) | The number of another move this Pokémon knows and can use now. Nothing or 0: the AI's own choice |
 
 Two examples of the new hooks:
 
@@ -83,8 +84,28 @@ end)
 on("battle.ai_item", function(e) return AI.VETO end)
 ```
 
+**A boss that chooses its own moves (0.9.21).** `battle.ai_move` is asked after the game's AI has decided, so the AI's own random draws are the same with and without your mod:
+
+```lua
+-- The boss sleeps when it is hurt, twice at most
+local rests = 0
+on("battle.start", function(e) rests = 0 end)
+on("battle.ai_move", function(e)
+  if e.species ~= SPECIES.RAYQUAZA or e.hp * 10 > e.max_hp * 3 or rests >= 2 then return end
+  for _, m in ipairs(e.moves) do
+    if m.id == MOVE.REST and m.usable then rests = rests + 1; return m.id end
+  end
+end)
+```
+
+- A move the Pokémon does not know, or can not use this turn (no PP, Disable, Taunt, a Choice item), is refused: the AI's move stays and the log says why.
+- It is not asked when the AI switches or uses an item, or when the game picks the move itself (Struggle, Encore, the second turn of Fly, the turns of Outrage).
+- The target follows the game's rule for the new move. In a double battle the AI's own target stays when the new move also hits one Pokémon.
+- It is for trainers the AI plays, in story battles and in battles your mod starts. Wild Pokémon and people online are never asked. A battle replay keeps the moves that were used.
+- With several mods on the hook, each gets the answer of the one before it in `move`.
+
 The ability hook is asked far more often than the damage hook (a few dozen times a turn in a double battle), and the trainer AI's own calculations ask too, so a
-handler should not do more than a few lines. The frame budget (below) protects the game if it does. The two AI hooks are **vetoes** only: they can stop the AI from doing
+handler should not do more than a few lines. The frame budget (below) protects the game if it does. The hooks `battle.ai_switch` and `battle.ai_item` are **vetoes** only: they can stop the AI from doing
 something, not make it do something it did not choose. (A veto asks no random number; the game's own AI code that would have run is skipped, so a battle with a vetoing mod
 is a different battle from the plain one, by design.)
 
@@ -173,7 +194,7 @@ Scripts run in a locked box so that one script cannot hurt the game, the save or
   `load`, `require`, `os`, `io`, `debug`, `coroutine`, `utf8`, `buffer`. `string` has no pattern functions (`find`, `match`, `gsub`).
   `string.format` refuses `%p` and `%a`.
 - Limits: one handler call may run at most 200,000 steps (function calls and loop turns). A file's top level may run 2,000,000. A mod may use
-  16 MB. At most 32 script files per mod, each up to 256 KB, and 32 handlers per hook.
+  16 MB. At most 32 script files per mod, each up to 512 KB (256 KB before 0.9.21), and 32 handlers per hook.
 - **The budget for a whole frame.** On top of the limit for one call, **all scripts of all mods together** may run at most 1,000,000 steps in one game
   frame (a frame is what the game draws about 30 times a second). It is counted in steps, not seconds, so it is the same on every PC and in every replay.
   Normal scripts use a few dozen steps. When the frame's steps are used up, a handler that is running is **cut** (its answer is not used) and the handlers that
@@ -217,7 +238,7 @@ it gets the same event. That is why there is no clock, no random, and why limits
 
 ## Rules and table changes for one battle
 
-`battle_rules{bag = false, gen4 = true}` and `battle_tables{...}` arm rules and a few table values (a move's power, accuracy, priority, type; a species' types and abilities) for the NEXT battle only; the game's own
+`battle_rules{bag = false, gen4 = true}` and `battle_tables{...}` arm rules and a few table values (a move's power, accuracy, priority, type, targets and effect; a species' types and abilities) for the NEXT battle only; the game's own
 numbers are put back when it ends. They are explained, with what is refused and why, in [story-scripts.md](story-scripts.md) "More script power". The hooks above see the changed numbers while the battle runs (`move_info` reads the live table).
 
 ## Reading the game's tables

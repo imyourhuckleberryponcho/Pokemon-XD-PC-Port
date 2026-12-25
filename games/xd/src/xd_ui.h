@@ -42,6 +42,7 @@ float Key(ImDrawList* dl, float cx, float cy, const std::string& button, float s
 int NpcPages(const std::string& title, const std::string& text);
 bool NpcMessage(ImDrawList* dl, const std::string& title, const std::string& text, int page);
 void NpcMessageNote(ImDrawList* dl, const std::string& text);
+void NpcRowNote(ImDrawList* dl, const std::string& title, const std::string& note);
 bool HasGlyph(uint32_t cp);
 int ChoiceRowsFit();
 void ChoiceBox(ImDrawList* dl, const std::vector<std::string>& rows, int cursor, int top);

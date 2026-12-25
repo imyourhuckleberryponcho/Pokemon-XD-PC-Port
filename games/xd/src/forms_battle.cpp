@@ -1,4 +1,5 @@
 #include "xd_forms.h"
+#include "xd_added_rows.h"
 #include "xd_zmoves.h"
 #include "mega_fx.h"
 
@@ -223,6 +224,7 @@ const xd::forms::Form* ResolveMega(void* fop, bool showCurrent) {
     if (f.row == sp) return showCurrent ? &f : nullptr;
     if (item && f.stone == item && f.base == base) return &f;
   }
+  if (const auto* f = xd::z::StoneMega(base, item)) return f;
   const auto* mf = xd::forms::MoveMegaOf(base);
   return mf && KnowsMove(fop, mf->move) ? mf : nullptr;
 }
@@ -538,6 +540,9 @@ void AppendTexts(std::vector<std::pair<uint32_t, std::string>>& texts) {
   texts.emplace_back((0x7D0u << 20) | 0xBF1E, engine::i18n::Tr("This Pokemon already has its hidden ability."));
   texts.emplace_back((0x7D0u << 20) | 0xBF1F, engine::i18n::Tr("A Shadow Pokemon cannot use this yet."));
   texts.emplace_back((0x7D0u << 20) | 0xBF21, std::string("{07 00}") + engine::i18n::Tr("{32} changed Forme!") + "{02}");
+  texts.emplace_back((0x7D0u << 20) | 0xBF22, std::string("{07 00}") + engine::i18n::Tr("There is no Reshiram or{00}Zekrom in the party.") + "{02}");
+  texts.emplace_back((0x7D0u << 20) | 0xBF23, std::string("{07 00}") + engine::i18n::Tr("There is no Solgaleo in{00}the party.") + "{02}");
+  texts.emplace_back((0x7D0u << 20) | 0xBF24, std::string("{07 00}") + engine::i18n::Tr("There is no Lunala in{00}the party.") + "{02}");
 }
 
 }
@@ -607,6 +612,13 @@ void Evaluate(void* fop, bool afterHit) {
   const uint16_t ability = fightOutPokemonGetTokuseiDataId(fop);
   const int hp = pokemon_GetHp(p), mx = pokemon_GetMaxHp(p);
   if (mx <= 0 || hp <= 0) return;
+  if (!afterHit && (IsFormed(fop) || !fightOutPokemonIsUseHensinBuff(fop))) {
+    const uint32_t held = xd::forms::HeldFormRow(base, fightOutPokemonGetSoubiItemDataId(fop));
+    if (held != 0 ? sp != held && (sp == base || (IsFormed(fop) && xd::forms::IsHeldFormRow(sp))) : IsFormed(fop) && xd::forms::IsHeldFormRow(sp)) {
+      ChangeTo(fop, held != 0 ? held : base, 0);
+      return;
+    }
+  }
   const char* tag = nullptr;
   bool want = false;
   uint32_t on = 0, off = 0;
@@ -643,7 +655,7 @@ namespace xd::forms {
 extern "C" bool PortXD_PreloadFace(uint32_t row, uint32_t notLike);
 static void PreloadFormFaces(uint32_t base) {
   for (const auto& f : xd::forms::All())
-    if (f.kind == xd::forms::Kind::Battle && f.base == base) PortXD_PreloadFace(f.row, base);
+    if ((f.kind == xd::forms::Kind::Battle || IsHeldFormRow(f.row)) && f.base == base) PortXD_PreloadFace(f.row, base);
 }
 
 bool MiniorInMeteor(void* fop) {
@@ -657,6 +669,13 @@ void BattleFormEntry(void* fop) {
   if (Loaded() && fop != nullptr && fightOutPokemonCheckFightOut(fop)) {
     const uint32_t sp = figthOutPokemonGetPokemonDataId(fop);
     PreloadFormFaces(BaseOf(sp));
+    const Form* mega = MegaRule() ? ResolveMega(fop, true) : nullptr;
+    if (mega != nullptr) PortXD_PreloadFace(mega->row, SpeciesBaseOf(sp));
+    if (xd::z::Enabled()) {
+      const auto item = static_cast<uint16_t>(fightOutPokemonGetSoubiItemDataId(fop));
+      for (const uint32_t from : {sp, mega != nullptr ? mega->row : 0u})
+        if (const uint32_t to = from != 0 ? xd::z::Burst(static_cast<uint16_t>(from), item) : 0u) PortXD_PreloadFace(to, from);
+    }
   }
   Evaluate(fop, false);
 }
@@ -686,7 +705,7 @@ void BattleFormHit(void* attacker, void* defender, uint16_t move, bool ko) {
     const Form* ash = AltForm(base, "Ash");
     if (Changeable(attacker, ash, base)) ChangeTo(attacker, ash->row, kTextAsh);
   }
-  if (move == 567) {
+  if (xd::added::MoveSource(move) == 567) {
     const Form* pir = AltForm(base, "Pirouette");
     if (Changeable(attacker, pir, base)) {
       if (figthOutPokemonGetPokemonDataId(attacker) == base) ChangeTo(attacker, pir->row, kTextPirouette);
@@ -824,11 +843,14 @@ extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uintptr_t curs
   return PortXD_RealMenuFightOpenWaza(trainer, status, cursorAddress, c);
 }
 
+extern "C" int PortXD_WideMenuShiftNow(void);
+static std::atomic<int> sRowSide{0};
 extern "C" bool PortXD_MegaRowSprite(void* window, void* sprite, void (*draw)(void*, void*)) {
   if (!sGrown) return false;
   auto* w = static_cast<WinWorkLayout*>(window);
   if (w->menuID != kMenuMove) return false;
   sSpriteTick = sTick.load();
+  sRowSide = PortXD_WideMenuShiftNow();
   auto* sp = static_cast<SpriteWorkLayout*>(sprite);
   const int id = sp->id;
   if (id != 252 && id != 253 && id != 254 && id != 258 && id != 261) return false;
@@ -860,6 +882,8 @@ void DrawRow() {
   { std::lock_guard<std::mutex> l(sRowLock); stone = sRowStone; byMove = sRowByMove; }
   float x0, y0, s;
   PortMenu_PictureRect(&x0, &y0, &s);
+  const float side = static_cast<float>(sRowSide.load());
+  x0 += side * s;
   ImDrawList* dl = port_imgui::Foreground();
   auto P = [&](float x, float y) { return ImVec2(x0 + x * s, y0 + y * s); };
   const bool used = state == 3, chosen = state == 2;
@@ -874,10 +898,10 @@ void DrawRow() {
   const float scale = 0.88f;
   const char* label = sChoice == Choice::Burst ? engine::i18n::Tr("Change Form") : engine::i18n::Tr("Mega Evolution");
   const uint8_t tg = used ? 96 : (chosen ? 255 : 200);
-  PortXD_GameText(88.f, cy - 10.f, label, tg, tg, tg, 255, scale);
+  PortXD_GameText(side + 88.f, cy - 10.f, label, tg, tg, tg, 255, scale);
   const float sw = PortXD_GameTextWidth(stone.c_str(), scale);
   const float rightU = 560.f;
-  PortXD_GameText(rightU - sw, cy - 10.f, stone.c_str(), used ? 96 : 235, used ? 96 : 235, used ? 96 : 235, 255, scale);
+  PortXD_GameText(side + rightU - sw, cy - 10.f, stone.c_str(), used ? 96 : 235, used ? 96 : 235, used ? 96 : 235, 255, scale);
   if (!byMove)
     xd::kit2::DrawPiece(dl, P(rightU - sw - 24.f, cy - 9.f), P(rightU - sw - 4.f, cy + 9.f),
                         xd::kit2::Piece{0x216F, 56, 36, 20, 18}, false, false, tint);

@@ -13545,3 +13545,114 @@
 
 = Your save is safe and unchanged.
 > セーブデータは無事で、変更されていません。
+
+= GRACIDEA
+> グラシデアのはな
+
+= A flower that lets{00}Shaymin change its{00}Forme.
+> シェイミの{00}フォルムを{00}かえる はな。
+
+= PRISON BOTTLE
+> いましめのツボ
+
+= Unbinds Hoopa's true{00}power, or seals it{00}again.
+> フーパの ちからを{00}ときはなつ。{00}また ふうじる。
+
+= METEORITE
+> いんせき
+
+= Lets Deoxys take any{00}of its four Formes.
+> デオキシスの{00}フォルムを{00}えらべる。
+
+= DNA SPLICERS
+> いでんしのくさび
+
+= Fuses Kyurem with{00}Reshiram or Zekrom{00}in the party.
+> てもちの レシラムか{00}ゼクロムと キュレムを{00}がったいさせる。
+
+= N-SOLARIZER
+> ネクロプラスソル
+
+= Fuses Necrozma with{00}Solgaleo in the{00}party.
+> てもちの ソルガレオと{00}ネクロズマを{00}がったいさせる。
+
+= N-LUNARIZER
+> ネクロプラスルナ
+
+= Fuses Necrozma with{00}Lunala in the party.
+> てもちの ルナアーラと{00}ネクロズマを{00}がったいさせる。
+
+= ZYGARDE CUBE
+> ジガルデキューブ
+
+= Changes Zygarde{00}between its 50% and{00}10% Forme.
+> ジガルデを 50%か{00}10%フォルムに{00}かえる。
+
+= RED NECTAR
+> くれないのミツ
+
+= Oricorio drinks it{00}and takes its{00}Baile Style.
+> オドリドリが すって{00}めらめらスタイルに{00}なる。
+
+= YELLOW NECTAR
+> やまぶきのミツ
+
+= Oricorio drinks it{00}and takes its{00}Pom-Pom Style.
+> オドリドリが すって{00}ぱちぱちスタイルに{00}なる。
+
+= PINK NECTAR
+> うすもものミツ
+
+= Oricorio drinks it{00}and takes its{00}Pa'u Style.
+> オドリドリが すって{00}ふらふらスタイルに{00}なる。
+
+= PURPLE NECTAR
+> むらさきのミツ
+
+= Oricorio drinks it{00}and takes its{00}Sensu Style.
+> オドリドリが すって{00}まいまいスタイルに{00}なる。
+
+= GRISEOUS ORB
+> はっきんだま
+
+= Held by Giratina,{00}takes its Origin{00}Forme in battle.
+> ギラティナに{00}もたせると オリジン{00}フォルムに なる。
+
+= SHOCK DRIVE
+> イナズマカセット
+
+= Held by Genesect,{00}makes Techno Blast{00}Electric.
+> ゲノセクトに{00}もたせると わざが{00}でんきタイプに なる。
+
+= BURN DRIVE
+> ブレイズカセット
+
+= Held by Genesect,{00}makes Techno Blast{00}Fire.
+> ゲノセクトに{00}もたせると わざが{00}ほのおタイプに なる。
+
+= CHILL DRIVE
+> フリーズカセット
+
+= Held by Genesect,{00}makes Techno Blast{00}Ice.
+> ゲノセクトに{00}もたせると わざが{00}こおりタイプに なる。
+
+= DOUSE DRIVE
+> アクアカセット
+
+= Held by Genesect,{00}makes Techno Blast{00}Water.
+> ゲノセクトに{00}もたせると わざが{00}みずタイプに なる。
+
+= There is no Reshiram or{00}Zekrom in the party.
+> てもちに レシラムも{00}ゼクロムも いない。
+
+= There is no Solgaleo in{00}the party.
+> てもちに ソルガレオが{00}いない。
+
+= There is no Lunala in{00}the party.
+> てもちに ルナアーラが{00}いない。
+
+= Fuse it with which Pokemon?
+> どの ポケモンと がったいさせますか？
+
+= Which Forme should it take?
+> どの フォルムに しますか？

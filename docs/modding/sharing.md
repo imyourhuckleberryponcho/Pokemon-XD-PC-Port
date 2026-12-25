@@ -140,7 +140,7 @@ game would not use that part, or it is not safe), **warning** (odd, but it works
 - `data/*.json`: valid JSON, the right shape (tables, entries, fields; `text` and `add` blocks), whole numbers in range,
   message texts the game can hold (a `{` with no `}`, a control code with the wrong number of bytes).
 - `scripts/*.luau`: they compile in the game's sandbox (the same compiler the game uses; the script is **never run**),
-  at most 32 files of 256 KB, only hooks the game really has, and a warning for names the sandbox does not have
+  at most 32 files of 512 KB (256 KB before 0.9.21), only hooks the game really has, and a warning for names the sandbox does not have
   (`os`, `io`, `require` ...).
 - Story files (`rooms/`, `fsys/`): a script is laid out as the game reads scripts.
 - With `--mods-folder <folder>`: whether the mods you `require` are there, in the right version.

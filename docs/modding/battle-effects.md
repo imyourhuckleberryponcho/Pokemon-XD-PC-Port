@@ -103,7 +103,7 @@ Next to `effects`, a move entry may hold (all optional):
 | `"needs_physical_hit": true` | fails unless a physical move hit the user earlier in the same turn (Shell Trap; give it a late priority in the move's row). In plain words: the move waits for a hit |
 | `"heats_up": true` | from the start of the turn until the move is used, a foe's contact move that hits the user burns that foe (Beak Blast; give it a late priority) |
 | `"type_from_user": true` | the move's type is the user's own (first) type (Multi-Attack: a Silvally holding a Memory) |
-| `"type_chart": {"Water": "super"}` | the move's own answers of the type chart against those defending types: `super`, `neutral`, `resisted` or `none` (Freeze-Dry hits Water super effectively; Thousand Arrows `{"Flying": "neutral"}`). The damage, the "super effective" message and Wonder Guard follow it |
+| `"type_chart": {"Water": "super"}` | the move's own answers of the type chart against those defending types: `super`, `neutral`, `resisted` or `none` (Freeze-Dry hits Water super effectively; Thousand Arrows `{"Flying": "neutral"}`). The damage, the "super effective" message and Wonder Guard follow it. `"Fairy"` may be named by any mod: in a playthrough without the Fairy type that answer is left out and the rest of the move works (0.9.21; before, it was a problem line and the whole move entry was dropped) |
 | `"also_type": "Flying"` | the move also counts as that type in the type check: both answers multiply per defending type (Flying Press: Fighting and Flying) |
 | `"protect": "kings_shield"` | a Protect move (copy Protect as the donor) with a punishment for a contact move it stops: `kings_shield` (Attack -2), `spiky_shield` (1/8 HP), `baneful_bunker` (poison) |
 

@@ -1,5 +1,6 @@
 #include "xd_spare.h"
 #include "xd_added_rows.h"
+#include "xd_gen57.h"
 
 #include <sdk_port.h>
 
@@ -75,4 +76,5 @@ extern "C" void PortXD_ModSpeciesMainTables(void) {
     std::fprintf(stderr, "[mods] pokemon_nakigoe_data grown: %u -> %u rows (species mods)\n", pokemon_nakigoe_data_number, waves);
     pokemon_nakigoe_data_number = waves;
   }
+  xd::gen57::ApplyLooksShinyModels();
 }

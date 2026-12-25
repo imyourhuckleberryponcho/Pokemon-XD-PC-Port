@@ -17,6 +17,8 @@ story function (a thread that may wait), not a hook. Check that a call exists be
 | `pc_pokemon(box, place)` | a member table or nil | Box 0 = the party (place 1-6), box 1 and up = the PC boxes. Read only |
 | `show_pokemon_summary(slot)` / `show_pokemon_summary(box, place)` | boolean | The game's own summary; waits for input; false for a bad slot or an egg; refused in battle |
 | `choose_party_slot()` | 1-6, or 0 on cancel | The game's party picker; waits for input; refused in battle |
+| `set_party_item(slot, item)` | `{status = "ok"\|"refused"\|"no_such_item", old}` | What a party member holds (0 = nothing). The old item is answered, not given back: `give_item(r.old, 1)`. Not for eggs or mail |
+| `set_party_move(slot, place 1-4, move)` | `{status = "ok"\|"refused", old}` | One move written without a screen, full PP; 0 removes it (the later ones move up). Not for eggs, closed Shadows, a move it knows, its only move |
 | `party_box_swap(slot, box, place)` | boolean | A party member and a box Pokémon change places the way the game's PC does (healed; Shadow records say "in the box" / "in the party"). false for an empty slot or place; refused in battle |
 | `box_put(slot, box, place)` | boolean | A party Pokémon goes into an EMPTY box place (as the game's deposit: healed); the party closes up |
 | `box_clear(box, place)` | boolean | The box place is emptied for good; a Shadow row nobody holds any more goes back to "never met" |

@@ -21,6 +21,7 @@ Limits per handler call: 200,000 steps (a step = function call / return / loop t
 | `battle.ability` | `species`, `level`, `hp`, `max_hp` of the battler, `game_ability` | an ability number (`ABILITY.INTIMIDATE`) the game's checks should SEE for that battler (nothing = the game's own, 0 = none). Asked on every ability check, the AI's too: keep handlers tiny. The save's own ability is untouched |
 | `battle.controller` | `slot` (0 left / 1 right), `species`, `level`, `hp`, `max_hp`, `side` (0), `double`, `turn`, `online` (false) | `CONTROLLER.TWO` (2) = controller 2 answers this Pokémon's whole command (menus of it read pad 2, pad 1 ignored); `CONTROLLER.ONE` / nothing = controller 1 (today's rule). Asked when a Pokémon of the player's side starts choosing (again after a B back). Never the AI side, online rooms, or Battle Now (kinds 0xA / 0x11). Pad 2 not plugged in = skipped, logged. Routing only: no RNG, replays unchanged (a button recording holds what the game saw). Test pads: `XD_INPUT_SCRIPT` tokens `p2_a`, `p2_up`, ... |
 | `battle.ai_switch` / `battle.ai_item` | `species`, `level`, `hp`, `max_hp` of the Pokémon the AI is about to give a switch / an item | `AI.VETO` (1) = no switch / no item for that Pokémon this turn (the AI goes on to its move); nothing or 0 = the game's own choice. Vetoes only |
+| `battle.ai_move` (0.9.21) | battler fields + `status` (`""`/`sleep`/`poison`/`bad_poison`/`burn`/`freeze`/`paralysis`), `moves` = list of `{id, pp, usable}`, `game_move`, `move` (= game_move, or the previous mod's answer), `target` (battler + `status`, or nil), `turn`, `side`, `slot` 1/2 | a move id from `moves` with `usable == true` replaces the trainer AI's move; nothing / 0 = AI's own. Illegal = refused + log line. Asked AFTER the AI chose (its RNG draws unchanged), once per Pokémon per turn; not for switches, items, forced moves (Struggle, Encore, charging, Outrage), wild Pokémon, online rooms. Replays keep the used move |
 
 Globals: `on`, `log` (and `print`, same thing; writes `[script <mod id>] ...` to the log), `API_VERSION` (1), the read-only name
 tables `TYPE`, `SPECIES`, `MOVE`, `ITEM`, `ABILITY`, `NATURE`, `FLAG` (whole numbers), and `name_of(category, number)` /
@@ -68,7 +69,7 @@ Sandbox: libraries `base` (assert, error, ipairs, pairs, next, select, type, ton
 raw*), `math` (no random, no trigonometry), `string` (byte, char, format, len, lower, rep, reverse, sub, upper; no
 patterns; format has no `%p`/`%a`), `table` (concat, insert, move, pack, remove, sort, unpack). No io, os, require,
 load, pcall, debug, coroutine. Use whole-number arithmetic (`//` for division). Limits: 200,000 steps per handler
-call, 2,000,000 for a file's top level, 16 MB per mod, 32 files (256 KB each), 32 handlers per hook, `log` 16 lines per call,
+call, 2,000,000 for a file's top level, 16 MB per mod, 32 files (512 KB each; 256 KB before 0.9.21), 32 handlers per hook, `log` 16 lines per call,
 2000 per mod, 200 characters per line. **Any error (including a bad return value, a missing field, a limit) switches that mod's
 scripts off for the session** with an on-screen message. Scripts must not keep state across calls that matters for
 correctness (nothing is saved).

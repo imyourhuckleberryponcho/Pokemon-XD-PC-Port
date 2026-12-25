@@ -1,0 +1,11 @@
+{
+  "id": "move-tables",
+  "name": "Moves changed for one battle",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of battle_tables: moves that borrow another move's effect, hit other targets, reach a hidden Pokemon or cure their user, for one battle. Each battle is started by a story function (the dev menu's lua action). XD only.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

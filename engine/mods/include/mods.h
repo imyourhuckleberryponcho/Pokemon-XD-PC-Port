@@ -103,7 +103,8 @@ struct Manifest {
   MakeStep make;
 };
 constexpr int kScriptApi = 1;
-constexpr size_t kMaxScriptFileBytes = 256 * 1024;
+constexpr size_t kMaxScriptFileBytes = 512 * 1024;
+constexpr size_t kMaxMakeScriptFileBytes = 256 * 1024;
 constexpr size_t kMaxScriptFiles = 32;
 
 struct AssetInfo {

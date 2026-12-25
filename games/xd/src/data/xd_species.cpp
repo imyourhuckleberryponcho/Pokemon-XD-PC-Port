@@ -234,10 +234,43 @@ bool CheckPkx(std::vector<uint8_t>& data, std::string& why) {
   return true;
 }
 
+void EditedMoves(em::RowsJob& job, std::vector<std::vector<uint8_t>>& before) {
+  const em::DataTable* moves = job.catalog != nullptr ? job.catalog->FindTable("waza_data") : nullptr;
+  if (moves == nullptr || moves->places.empty() || !job.readEntry) return;
+  const em::NameList* names = job.catalog->FindList("move");
+  const size_t first = job.rows->size();
+  std::vector<uint8_t> table;
+  for (const em::EditedAsset& a : job.editedAssets) {
+    if (a.table != "waza_data" || a.entry >= moves->count) continue;
+    if (table.empty() && !job.readEntry(moves->places[0].archive, moves->places[0].entry, table)) return;
+    const size_t at = moves->places[0].offset + static_cast<size_t>(a.entry) * moves->entrySize;
+    if (at + moves->entrySize > table.size()) continue;
+    em::AddedRow* row = nullptr;
+    for (size_t i = first; i < job.rows->size(); i++) {
+      if ((*job.rows)[i].id == a.entry) row = &(*job.rows)[i];
+    }
+    if (row == nullptr) {
+      em::AddedRow made;
+      made.table = "waza_data";
+      made.id = made.row = made.copyOf = a.entry;
+      made.existing = true;
+      made.key = "#" + std::to_string(a.entry);
+      if (names != nullptr) {
+        for (const auto& [name, number] : names->names) {
+          if (number == a.entry) made.key = name;
+        }
+      }
+      made.bytes.assign(table.begin() + static_cast<std::ptrdiff_t>(at), table.begin() + static_cast<std::ptrdiff_t>(at + moves->entrySize));
+      before.push_back(made.bytes);
+      job.rows->push_back(std::move(made));
+      row = &job.rows->back();
+    }
+    row->assets[a.key] = a.text;
+    row->mod = a.mod, row->modName = a.modName, row->where = a.where;
+  }
 }
 
-void BuildSpecies(em::RowsJob& job) {
-  if (job.rows == nullptr) return;
+void BuildRows(em::RowsJob& job) {
   Ctx c{job, *job.rows, {}, {}};
   std::vector<size_t> species, moves;
   for (size_t i = 0; i < c.rows.size(); i++) {
@@ -285,6 +318,26 @@ void BuildSpecies(em::RowsJob& job) {
   for (const std::string& f : job.discFiles) usedNames.insert(Lower(f));
 
   std::map<std::string, uint32_t> modelByFile;
+  std::map<std::string, uint32_t> shinyByFile;
+  std::map<uint32_t, uint32_t> groupOfModel;
+  for (size_t index : species) {
+    em::AddedRow& row = c.rows[index];
+    const auto it = row.assets.find("shiny_model");
+    if (it == row.assets.end()) continue;
+    const auto model = row.assets.find("model");
+    const auto folder = job.modFolders.find(row.mod);
+    fs::path file;
+    std::vector<uint8_t> data;
+    std::string why;
+    if (model == row.assets.end() || !EndsWith(model->second, ".pkx")) why = "it needs a \"model\" file of the mod next to it (the game picks a shiny model by the normal one)";
+    else if (!EndsWith(it->second, ".pkx")) why = "it must be a .pkx file of the mod";
+    else if (folder == job.modFolders.end() || !em::ResolveLayoutFile(folder->second, job.gameId, it->second, file)) why = "there is no file " + it->second + " in the mod";
+    else if (!ReadFile(file, data)) why = it->second + " could not be read";
+    else if (!CheckPkx(data, why)) why = it->second + ": " + why;
+    if (why.empty()) continue;
+    problem(row, "shiny_model", why + "; a shiny one uses the normal model in the game's shiny colours.");
+    row.assets.erase(it);
+  }
   uint32_t nextModel = kDiscModels + sTaken.models;
   for (size_t index : species) {
     em::AddedRow& row = c.rows[index];
@@ -304,7 +357,8 @@ void BuildSpecies(em::RowsJob& job) {
         problem(row, "model", "there is no file " + spec + " in the mod; the species keeps the model of the one it copies.");
         continue;
       }
-      const std::string key = file.generic_string();
+      std::string key = file.generic_string();
+      if (const auto shiny = row.assets.find("shiny_model"); shiny != row.assets.end()) key += "\n" + shiny->second;
       const auto made = modelByFile.find(key);
       if (made != modelByFile.end()) {
         number = made->second;
@@ -334,7 +388,25 @@ void BuildSpecies(em::RowsJob& job) {
         PutBe32(r.bytes.data(), group), PutBe32(r.bytes.data() + 4, kPkxMember);
         c.added.push_back(std::move(r));
         modelByFile[key] = number;
+        groupOfModel[number] = group;
         std::fprintf(stderr, "[mods] model: %s -> archive %s.fsys (group %u), model number %u\n", spec.c_str(), name.c_str(), group, number);
+      }
+      if (const auto shiny = row.assets.find("shiny_model"); shiny != row.assets.end()) {
+        fs::path shinyFile;
+        std::vector<uint8_t> data;
+        std::string why;
+        em::ResolveLayoutFile(folder->second, job.gameId, shiny->second, shinyFile);
+        uint32_t& group = shinyByFile[shinyFile.generic_string()];
+        if (group == 0 && ReadFile(shinyFile, data) && CheckPkx(data, why)) {
+          group = ++nextGroup;
+          const std::string name = "pkx_m" + std::to_string(group);
+          xd::toc::Member m;
+          m.word0 = kPkxMember, m.type = 15, m.name = Sanitize(row.key) + "_s", m.data = std::move(data);
+          WriteOut(c, name + ".fsys", xd::toc::MakeFsys(group, {m}));
+          newGroups.emplace_back(group, name);
+          std::fprintf(stderr, "[mods] shiny model: %s -> archive %s.fsys (group %u) for model number %u\n", shiny->second.c_str(), name.c_str(), group, number);
+        }
+        shiny->second = std::to_string(groupOfModel[number]) + " " + std::to_string(group) + " " + std::to_string(kPkxMember);
       }
     } else {
       uint32_t other = 0;
@@ -563,7 +635,7 @@ void BuildSpecies(em::RowsJob& job) {
     static const char* const kParts[3] = {"animation_attack", "animation_damage", "animation_status"};
     uint32_t source[3] = {0xFFFF, 0xFFFF, 0xFFFF};
     bool good = row.bytes.size() >= 0x34;
-    std::string base = row.assets.count("animation") != 0 ? row.assets.at("animation") : "";
+    std::string base = row.assets.count("animation") != 0 ? row.assets.at("animation") : row.existing ? "#" + std::to_string(row.id) : "";
     for (int part = 0; part < 3 && good; part++) {
       std::string name = row.assets.count(kParts[part]) != 0 ? row.assets.at(kParts[part]) : base;
       if (name.empty() || Lower(name) == "none") continue;
@@ -600,6 +672,33 @@ void BuildSpecies(em::RowsJob& job) {
 
   if (!newGroups.empty()) WriteOut(c, tocPath, xd::toc::Add(toc, newGroups));
   for (em::AddedRow& r : c.added) c.rows.push_back(std::move(r));
+}
+
+}
+
+void BuildSpecies(em::RowsJob& job) {
+  if (job.rows == nullptr) return;
+  std::vector<std::vector<uint8_t>> before;
+  EditedMoves(job, before);
+  BuildRows(job);
+  if (before.empty()) return;
+  std::vector<em::AddedRow> keep;
+  keep.reserve(job.rows->size());
+  size_t k = 0;
+  for (em::AddedRow& r : *job.rows) {
+    if (!r.existing) {
+      keep.push_back(std::move(r));
+      continue;
+    }
+    if (r.bytes != before[k]) {
+      std::fprintf(stderr, "[mods] animation of the move %s (#%u) changed by the mod \"%s\"\n", r.key.c_str(), r.id, r.mod.c_str());
+      em::RowsJob::EditedRow e;
+      e.table = r.table, e.entry = r.row, e.bytes = std::move(r.bytes), e.mods = r.mod;
+      job.editedRows.push_back(std::move(e));
+    }
+    k++;
+  }
+  *job.rows = std::move(keep);
 }
 
 }

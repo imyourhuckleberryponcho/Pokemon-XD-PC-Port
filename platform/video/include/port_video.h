@@ -25,6 +25,9 @@ float PortVideo_MonitorHz(void);
 
 void PortVideo_PictureComing(bool paced, double intervalFields);
 
+void PortVideo_HookMark(int step);
+void PortVideo_EventMark(int step, const char* what);
+
 void PortVideo_SetSettingsSaver(void (*save)(void));
 
 void PortVideo_Start(void);

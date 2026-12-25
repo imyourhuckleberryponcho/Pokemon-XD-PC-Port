@@ -63,6 +63,7 @@ extern uint32_t* waza_data_number;
 extern uint32_t* item_data_prime_number;
 extern uint32_t* flag_data_number;
 WazaData* wazaDataBiosGetPtr(uint16_t id);
+uint8_t wazaCheckDarkWaza(uint16_t id);
 uint32_t wazaDataBiosGetName(void* data);
 PokemonData* pokemonDataBiosGetPtr(uint16_t id);
 uint8_t fightIsFight(void);
@@ -586,9 +587,7 @@ void DrawRunnerPage(const Runner& r) {
     const size_t ci = static_cast<size_t>(r.cursor);
     bool last = true;
     if (atChoices && ci < r.page.notes.size() && !r.page.notes[ci].empty()) {
-      const std::string& note = r.page.notes[ci];
-      if (xd::ui::NpcPages(r.page.title, note) == 1) xd::ui::NpcMessage(dl, r.page.title, note, 0);
-      else xd::ui::NpcMessage(dl, std::string(), note, 0);
+      xd::ui::NpcRowNote(dl, r.page.title, r.page.notes[ci]);
     } else {
       last = xd::ui::NpcMessage(dl, r.page.title, r.page.text, r.msgPage);
     }
@@ -1240,6 +1239,7 @@ void ShowBlocking(const Page& page) {
     }
     std::fprintf(stderr, "[script %s] page \"%s\": too long for the game's own windows, shown in the port's look\n", page.mod.c_str(), page.title.c_str());
   }
+  const bool inStory = InStory();
   Runner local;
   Start(local, page);
   {
@@ -1279,6 +1279,7 @@ void ShowBlocking(const Page& page) {
     while (PortVI_GetFlipCount() == before) GSthreadSwitch();
   }
   std::fprintf(stderr, "[script %s] page \"%s\" closed: %s\n", page.mod.c_str(), local.page.title.c_str(), local.cancelled ? "cancelled" : "answered");
+  if (inStory) SetInStoryCall(true);
   Deliver(local);
 }
 
@@ -1292,6 +1293,11 @@ struct MoveChange {
   uint16_t id = 0;
   int power = -1, accuracy = -1, priority = -999, type = -1;
   bool singleTarget = false;
+  int effectOf = 0;
+  int range = -1;
+  int category = 0;
+  bool hitsHidden = false;
+  bool curesUser = false;
 };
 struct SpeciesChange {
   uint16_t id = 0;
@@ -1307,7 +1313,8 @@ struct BattleArm {
 BattleArm sArm;
 bool sApplied = false, sAppliedRules = false;
 std::vector<std::string> sSavedRules;
-struct MoveBackup { uint16_t id; int16_t power; uint8_t accuracy, type; uint8_t priority, range; };
+struct MoveBackup { uint16_t id; int16_t power; uint8_t accuracy, type; uint8_t priority, range; uint16_t effect; uint8_t kind, risk; };
+std::vector<MoveChange> sLiveMoves;
 struct SpeciesBackup { uint16_t id; uint8_t types[2], abilities[2]; };
 std::vector<MoveBackup> sMoveBackup;
 std::vector<SpeciesBackup> sSpeciesBackup;
@@ -1821,6 +1828,14 @@ Value ApiBattleRules(const std::string& mod, const std::vector<Value>& args, std
   return Value::Bool(true);
 }
 
+std::string EffectRefused(uint16_t donor) {
+  static const uint16_t kOwn[] = {8, 9, 26, 27, 32, 39, 57, 75, 80, 82, 83, 95, 97, 117, 119, 127, 145, 148, 151, 155, 159, 170, 173, 180, 185, 194, 195};
+  const WazaData* d = wazaDataBiosGetPtr(donor);
+  if (d == nullptr) return "no such move " + std::to_string(donor);
+  for (uint16_t e : kOwn) if (d->seqId == e) return "move " + std::to_string(donor) + " takes more than one turn, plays another move or only works as itself; choose another";
+  return std::string();
+}
+
 Value ApiBattleTables(const std::string& mod, const std::vector<Value>& args, std::string& error) {
   const char* usage = "battle_tables{moves = {{move = MOVE.X, power = 90}}, species = {{species = SPECIES.X, types = {a, b}}}}";
   if (args.size() != 1 || args[0].kind != Value::Kind::Table) { error = usage; return Value(); }
@@ -1858,6 +1873,17 @@ Value ApiBattleTables(const std::string& mod, const std::vector<Value>& args, st
         else if (moves && f == "priority" && whole(-6, 6)) m.priority = static_cast<int>(v.integer);
         else if (moves && f == "single_target" && whole(1, 1)) m.singleTarget = true;
         else if (moves && f == "type" && whole(0, 255)) m.type = static_cast<int>(v.integer);
+        else if (moves && f == "effect_of" && whole(1, 354)) {
+          const std::string why = EffectRefused(static_cast<uint16_t>(v.integer));
+          if (!why.empty()) { error = "battle_tables: effect_of: " + why; return Value(); }
+          m.effectOf = static_cast<int>(v.integer);
+        } else if (moves && f == "targets" && v.kind == Value::Kind::String && (v.text == "one" || v.text == "foes" || v.text == "others")) {
+          m.range = v.text == "one" ? 0 : v.text == "foes" ? 4 : 6;
+        } else if (moves && f == "category" && v.kind == Value::Kind::String && (v.text == "physical" || v.text == "special")) {
+          if (wazaCheckDarkWaza(static_cast<uint16_t>(id)) != 1) { error = "battle_tables: \"category\" can be changed for Shadow moves only (every other move goes by its type or its own row)"; return Value(); }
+          m.category = v.text == "physical" ? 1 : 2;
+        } else if (moves && f == "hits_hidden" && v.kind == Value::Kind::Bool) m.hitsHidden = v.boolean;
+        else if (moves && f == "cures_user" && v.kind == Value::Kind::Bool) m.curesUser = v.boolean;
         else if (!moves && (f == "types" || f == "abilities") && v.kind == Value::Kind::List && v.fieldValues.size() == 2 && v.fieldValues[0].kind == Value::Kind::Int && v.fieldValues[1].kind == Value::Kind::Int &&
                  v.fieldValues[0].integer >= 0 && v.fieldValues[0].integer <= 255 && v.fieldValues[1].integer >= 0 && v.fieldValues[1].integer <= 255) {
           int* dest = f == "types" ? s.types : s.abilities;
@@ -1866,7 +1892,7 @@ Value ApiBattleTables(const std::string& mod, const std::vector<Value>& args, st
           std::fprintf(stderr, "[script %s] battle_tables refused: \"%s\" is kept in the save (a Pokemon's stats and PP are written from it); use a data file (change-data.md) for that\n", mod.c_str(), f.c_str());
           return Value::Bool(false);
         } else {
-          error = "battle_tables: \"" + f + "\" is not a field the game can change for one battle (moves: power, accuracy, priority, type, single_target; species: types, abilities) or its value is out of range";
+          error = "battle_tables: \"" + f + "\" is not a field the game can change for one battle (moves: power, accuracy, priority, type, single_target, targets, effect_of, category, hits_hidden, cures_user; species: types, abilities) or its value is out of range";
           return Value();
         }
       }
@@ -1915,7 +1941,7 @@ std::vector<std::string> ActiveRules() {
 
 void PutTablesBack() {
   for (const MoveBackup& b : sMoveBackup) {
-    if (WazaData* w = wazaDataBiosGetPtr(b.id)) w->iryoku = b.power, w->avg = b.accuracy, w->zokuseiDataId = b.type, w->pri = b.priority, w->rangeId = b.range;
+    if (WazaData* w = wazaDataBiosGetPtr(b.id)) w->iryoku = b.power, w->avg = b.accuracy, w->zokuseiDataId = b.type, w->pri = b.priority, w->rangeId = b.range, w->seqId = b.effect, w->darkWazaKind = b.kind, w->riskFlag = b.risk;
   }
   for (const SpeciesBackup& b : sSpeciesBackup) {
     if (PokemonData* p = pokemonDataBiosGetPtr(b.id)) {
@@ -1923,7 +1949,7 @@ void PutTablesBack() {
     }
   }
   if (!sMoveBackup.empty() || !sSpeciesBackup.empty()) std::fprintf(stderr, "[script] the game's tables are as the game has them again (%zu move(s), %zu species put back)\n", sMoveBackup.size(), sSpeciesBackup.size());
-  sMoveBackup.clear(), sSpeciesBackup.clear();
+  sMoveBackup.clear(), sSpeciesBackup.clear(), sLiveMoves.clear();
 }
 
 struct PickMark {
@@ -2776,7 +2802,16 @@ void BattleStarted() {
   for (const MoveChange& m : arm.moves) {
     WazaData* w = wazaDataBiosGetPtr(m.id);
     if (w == nullptr) continue;
-    sMoveBackup.push_back({m.id, w->iryoku, w->avg, w->zokuseiDataId, w->pri, w->rangeId});
+    sMoveBackup.push_back({m.id, w->iryoku, w->avg, w->zokuseiDataId, w->pri, w->rangeId, w->seqId, w->darkWazaKind, w->riskFlag});
+    sLiveMoves.push_back(m);
+    if (m.effectOf != 0) {
+      if (const WazaData* donor = wazaDataBiosGetPtr(static_cast<uint16_t>(m.effectOf))) {
+        w->seqId = donor->seqId, w->riskFlag = donor->riskFlag;
+        std::fprintf(stderr, "[script] move %u: the effect of move %d this battle\n", static_cast<unsigned>(m.id), m.effectOf);
+      }
+    }
+    if (m.range >= 0) w->rangeId = static_cast<uint8_t>(m.range);
+    if (m.category != 0) w->darkWazaKind = static_cast<uint8_t>(m.category);
     if (m.singleTarget && w->rangeId == 4) {
       w->rangeId = 0;
       std::fprintf(stderr, "[script] move %u: one selected target this battle\n", static_cast<unsigned>(m.id));
@@ -2819,6 +2854,14 @@ void BattleEnded() {
   }
   sAppliedRules = false;
 }
+
+const MoveChange* LiveMove(uint16_t move) {
+  for (const MoveChange& m : sLiveMoves) if (m.id == move) return &m;
+  return nullptr;
+}
+bool MoveHitsHidden(uint16_t move) { const MoveChange* m = LiveMove(move); return m != nullptr && m->hitsHidden; }
+bool MoveCuresUser(uint16_t move) { const MoveChange* m = LiveMove(move); return m != nullptr && m->curesUser; }
+bool MoveBorrowsEffect(uint16_t move) { const MoveChange* m = LiveMove(move); return m != nullptr && m->effectOf != 0; }
 
 }
 

@@ -290,6 +290,21 @@ int main() {
     check(said.size() == 5, "Mega: five invalid declarations diagnosed");
     for (size_t i = 2; i <= 6; ++i) check(!forms[i].assets.count("mega_stone"), "Mega: invalid trigger discarded");
   }
+  {
+    em::AddedRow both = make("Both", 11), alone = make("Alone", 12), gone = make("Gone", 13), plain = make("Plain", 14);
+    both.assets = {{"model", "models/z.pkx"}, {"shiny_model", "models/z.pkx"}};
+    alone.assets = {{"model", "Beta"}, {"shiny_model", "models/z.pkx"}};
+    gone.assets = {{"model", "models/z.pkx"}, {"shiny_model", "models/none.pkx"}};
+    plain.assets = {{"model", "models/z.pkx"}};
+    std::vector<em::AddedRow> shiny = {both, alone, gone, plain};
+    job.rows = &shiny;
+    job.outFiles.clear();
+    said.clear();
+    xd::species::BuildSpecies(job);
+    check(shiny[0].assets["shiny_model"] == "5001 5002 " + std::to_string(0x11E00), "shiny model: the row holds normal group, shiny group and member (" + shiny[0].assets["shiny_model"] + ")");
+    check(!shiny[1].assets.count("shiny_model") && !shiny[2].assets.count("shiny_model") && said.size() == 2, "shiny model: refused next to a borrowed model and for a missing file");
+    check(get32(shiny[0].bytes, 0x2C) != get32(shiny[3].bytes, 0x2C) && get32(shiny[2].bytes, 0x2C) == get32(shiny[3].bytes, 0x2C), "shiny model: the same file without one is another model number");
+  }
   fs::remove_all(root, ec);
   std::printf(sOk ? "xd_species_test: all passed\n" : "xd_species_test: FAILED\n");
   return sOk ? 0 : 1;

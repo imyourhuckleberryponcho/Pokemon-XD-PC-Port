@@ -359,7 +359,12 @@ void ParseMove(Ctx& c, const std::string& name, const js::Value& v) {
       int64_t tt = 0;
       std::string a;
       const js::Value* av = Get(*x, k.c_str());
-      if (!c.resolve("type", k, tt)) { c.Problem(x->line, "unknown type \"" + k + "\" in \"type_chart\""); ok = false; continue; }
+      if (!c.resolve("type", k, tt)) {
+        if (k == "Fairy" || k == "fairy" || k == "FAIRY") continue;
+        c.Problem(x->line, "unknown type \"" + k + "\" in \"type_chart\"");
+        ok = false;
+        continue;
+      }
       const int code = (av != nullptr && Str(*av, a)) ? (a == "super" ? 0x41 : a == "neutral" ? 0x3F : a == "resisted" ? 0x42 : a == "none" ? 0x43 : 0) : 0;
       if (code == 0) { c.Problem(x->line, "\"type_chart\" answers are super, neutral, resisted or none"); ok = false; continue; }
       m.typeChart.emplace_back(static_cast<int>(tt), code);

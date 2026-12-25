@@ -1,3 +1,4 @@
+#include "../xd_shadow_moves.h"
 #include "xd_spare.h"
 #include "xd_data_mods.h"
 #include <room_recipe.h>
@@ -1220,7 +1221,7 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
       t.addable = true;
       t.addMax = XD_PC_SPARE_SPECIES;
       t.idList = "species";
-      t.assetKeys = {"face", "icon", "model", "cry", "dex", "mega_stone"};
+      t.assetKeys = {"face", "icon", "model", "shiny_model", "cry", "dex", "mega_stone"};
       t.editAssetKeys = {"face", "icon"};
       t.textFields = {"name", "typeName", "doc"};
       t.primaryText = "name";
@@ -1230,6 +1231,7 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
       t.addMax = XD_PC_SPARE_MOVES;
       t.idList = "move";
       t.assetKeys = {"animation", "animation_attack", "animation_damage", "animation_status"};
+      t.editAssetKeys = t.assetKeys;
       t.textFields = {"name", "doc"};
       t.primaryText = "name";
     } else if (t.name == "flag_data") {
@@ -1349,6 +1351,14 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
     m.count = 1;
     m.note = "true or false: may Metronome pick this move (added moves only)";
     t.fields.push_back(m);
+    em::DataField s;
+    s.name = "shadow";
+    s.offset = xd::shadowmoves::kMarkOffset;
+    s.trueValue = xd::shadowmoves::kMark;
+    s.size = 1;
+    s.count = 1;
+    s.note = "true: this move counts as a Shadow move (added moves only)";
+    t.fields.push_back(s);
   }
   out.addedTextGroup = kAddedTextGroup;
 

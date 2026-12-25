@@ -86,14 +86,13 @@ std::string MoveName(uint16_t move) { return GameText(wazaDataBiosGetName(wazaDa
 
 struct Slot { uint16_t id = 0; uint8_t pp = 0; uint8_t ups = 0; };
 
-void ChangeMoves(void* pokemon, int from, int to) {
+void ChangeMoves(void* pokemon, uint16_t oldSig, uint16_t newSig, uint16_t lastResort) {
   Slot s[4];
   for (uint32_t i = 0; i < 4; i++) {
     s[i].id = pokemon_GetPokemonWazaDataId(pokemon, i);
     s[i].pp = pokemon_GetPokemonWazaPp(pokemon, i);
     s[i].ups = pokemon_GetPokemonWazaPpCount(pokemon, i);
   }
-  const uint16_t oldSig = kSignature[from], newSig = kSignature[to];
   int oldAt = -1, newAt = -1;
   for (int i = 0; i < 4; i++) {
     if (oldSig != 0 && s[i].id == oldSig) oldAt = i;
@@ -118,7 +117,7 @@ void ChangeMoves(void* pokemon, int from, int to) {
   bool outFresh[4] = {false, false, false, false};
   int n = 0;
   for (int i = 0; i < 4; i++) if (s[i].id != 0) { out[n] = s[i]; outFresh[n] = freshAt[i]; n++; }
-  if (n == 0) { out[0] = Slot{kThunderShock, 0, 0}; outFresh[0] = true; n = 1; }
+  if (n == 0) { out[0] = Slot{lastResort, 0, 0}; outFresh[0] = true; n = 1; }
   for (uint32_t i = 0; i < 4; i++) {
     pokemon_SetPokemonWazaDataId(pokemon, i, out[i].id);
     pokemon_SetPokemonWazaPpCount(pokemon, i, out[i].ups);
@@ -131,7 +130,7 @@ void ApplyPartyForm(void* pokemon, uint32_t row) {
   const int from = xd::forms::RotomIndex(pokemonBiosGetPokemonDataId(pokemon));
   pokemonBiosSetPokemonDataId(pokemon, static_cast<uint16_t>(row));
   pokemonResetBasisStatus(pokemon);
-  if (from >= 0) ChangeMoves(pokemon, from, xd::forms::RotomIndex(row));
+  if (from >= 0) ChangeMoves(pokemon, kSignature[from], kSignature[xd::forms::RotomIndex(row)], kThunderShock);
 }
 
 int32_t UseRotomCatalog(uint16_t item, int* consume) {
@@ -170,6 +169,22 @@ int32_t UseRotomCatalog(uint16_t item, int* consume) {
 }
 
 namespace xd::forms {
+void SayField(uint32_t msg) { Say(msg); }
+std::string GameWords(uint32_t key) { return GameText(key); }
+void TeachFormMove(void* pokemon, uint16_t forget, uint16_t teach, uint16_t lastResort) { ChangeMoves(pokemon, forget, teach, lastResort); }
+void SwapMove(void* pokemon, uint16_t from, uint16_t to) {
+  if (from == 0 || to == 0) return;
+  int at = -1;
+  for (uint32_t i = 0; i < 4; i++) {
+    const uint16_t id = pokemon_GetPokemonWazaDataId(pokemon, i);
+    if (id == to) return;
+    if (id == from) at = static_cast<int>(i);
+  }
+  if (at < 0) return;
+  pokemon_SetPokemonWazaDataId(pokemon, static_cast<uint32_t>(at), to);
+  pokemon_SetPokemonWazaPpCount(pokemon, static_cast<uint32_t>(at), 0);
+  pokemon_SetPokemonWazaPp(pokemon, static_cast<uint32_t>(at), pokemonWazaGetMaxPP(pokemon, static_cast<uint16_t>(at)));
+}
 bool SetPartyForm(void* pokemon, const std::string& name) {
   const uint32_t current = pokemonBiosGetPokemonDataId(pokemon);
   const uint32_t base = BaseOf(current);

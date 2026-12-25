@@ -238,6 +238,14 @@ int main() {
       CHECK(!bad.problems.empty() && bad.abilities.empty());
     }
   }
+  {
+    Defs f;
+    ParseFile("m", "battle/f.json", R"({"moves":{"Hex":{"type_chart":{"Fairy":"super","water":"super"},"effects":[{"stat":"spe","stages":1}]}}})", Resolve, f);
+    CHECK(f.problems.empty() && f.moves.size() == 1 && f.moves[0].typeChart.size() == 1 && f.moves[0].effects.size() == 1);
+    Defs g;
+    ParseFile("m", "battle/g.json", R"({"moves":{"Hex":{"type_chart":{"Sound":"super"}}}})", Resolve, g);
+    CHECK(g.problems.size() == 1);
+  }
   Defs broken;
   ParseFile("m", "battle/c.json", "{ not json", Resolve, broken);
   CHECK(broken.problems.size() == 1);

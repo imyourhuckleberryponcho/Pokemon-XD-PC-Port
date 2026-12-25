@@ -1,3 +1,4 @@
+#include "xd_shadow_moves.h"
 #include "xd_long_texts.h"
 #include "levelup_moves.h"
 #include "xd_real_windows.h"
@@ -48,11 +49,32 @@ bool sBankOpened = false;
 
 namespace xd::added {
 
+namespace {
+std::map<uint16_t, uint16_t> sMoveSource;
+}
+
+uint16_t MoveSource(uint16_t move) {
+  const auto it = sMoveSource.find(move);
+  return it != sMoveSource.end() ? it->second : move;
+}
+
 void Install(const engine::mods::LoadResult& result) {
   xd::levelup::Install(result);
   xd::longtext::Install(result.longTexts);
   sRows = result.addedRows;
+  for (auto& r : sRows) {
+    if (r.table != "waza_data" || r.bytes.size() < 0x38 || r.bytes[xd::shadowmoves::kMarkOffset] != xd::shadowmoves::kMark) continue;
+    if (r.bytes[0x37] == 0x81 || r.bytes[0x37] == 0x82) r.bytes[0x13] = static_cast<uint8_t>(r.bytes[0x37] - 0x80);
+    else if (r.bytes[0x13] == 0) r.bytes[0x13] = r.bytes[0x02] <= 8 ? 1 : 2;
+    std::fprintf(stderr, "[mods] move %u is a Shadow move (%s)\n", static_cast<unsigned>(r.id), r.bytes[0x13] == 2 ? "special" : "physical");
+  }
   sTexts = result.addedTexts;
+  sMoveSource.clear();
+  for (const auto& r : sRows) {
+    if (r.table != "waza_data" || r.copiedAdded == 0 || r.id > 0xFFFF || r.copiedAdded > 0xFFFF) continue;
+    const uint16_t from = static_cast<uint16_t>(r.copiedAdded);
+    sMoveSource[static_cast<uint16_t>(r.id)] = MoveSource(from);
+  }
   sDigests = engine::mods::AddedRowsDigests(sRows);
   std::sort(sTexts.begin(), sTexts.end(), [](const auto& a, const auto& b) { return a.key < b.key; });
   if (sRows.empty()) {

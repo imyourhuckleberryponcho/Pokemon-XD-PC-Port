@@ -64,6 +64,9 @@ void EntryPageReset();
 
 void BattleStarted();
 void BattleEnded();
+bool MoveHitsHidden(uint16_t move);
+bool MoveCuresUser(uint16_t move);
+bool MoveBorrowsEffect(uint16_t move);
 
 }
 

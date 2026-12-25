@@ -67,6 +67,16 @@ struct FileInfo {
   uint64_t size = 0;
 };
 
+bool NamedByData(const fs::path& folder, const std::string& rel) {
+  const std::string want = "\"" + em::StripGameFolder(rel) + "\"";
+  for (const em::LayoutFile& d : em::LayoutFiles(folder, std::string_view(), "data", true)) {
+    std::ifstream in(d.path, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (text.find(want) != std::string::npos) return true;
+  }
+  return false;
+}
+
 struct Tree {
   std::vector<FileInfo> files;
   std::vector<std::string> dirs;
@@ -983,8 +993,8 @@ Report CheckMod(const Options& given) {
     case Kind::MakeScript: {
       makeScripts++;
       used("make");
-      if (bytes.size() > em::kMaxScriptFileBytes) {
-        report.Problem("lua-too-big", f.rel, 0, Fmt("this make script is %zu KB; the port reads make scripts up to %zu KB", bytes.size() >> 10, em::kMaxScriptFileBytes >> 10));
+      if (bytes.size() > em::kMaxMakeScriptFileBytes) {
+        report.Problem("lua-too-big", f.rel, 0, Fmt("this make script is %zu KB; the port reads make scripts up to %zu KB", bytes.size() >> 10, em::kMaxMakeScriptFileBytes >> 10));
         break;
       }
       bool compiles = true;
@@ -1021,6 +1031,7 @@ Report CheckMod(const Options& given) {
       break;
     case Kind::Unknown:
       if (top == "made" && report.manifestOk && report.manifest.make.Present()) break;
+      if (f.rel.find('.') != std::string::npos && NamedByData(o.folder, f.rel)) break;
       report.Warn("unknown-kind", f.rel, 0, "the port does not read this kind of file here; it is ignored");
       break;
     }
@@ -1225,7 +1236,10 @@ Report CheckMod(const Options& given) {
           file = m[1].str();
           if (m[2].matched) line = std::atoi(m[2].str().c_str());
         }
-        if (msg.level == em::Message::Level::Problem && msg.text.find(" is called \"") != std::string::npos && msg.text.find(" on this disc") != std::string::npos &&
+        const bool notOnDisc = (msg.text.find(" is called \"") != std::string::npos && msg.text.find(" on this disc") != std::string::npos) ||
+                               msg.text.find("\" is not a species the game has") != std::string::npos;
+        const bool rowOfIt = msg.text.find(" can't be made; it is added as a plain copy of #0") != std::string::npos && report.Has("name-from-pack");
+        if (msg.level == em::Message::Level::Problem && (notOnDisc || rowOfIt) &&
             std::any_of(report.manifest.needsAssets.begin(), report.manifest.needsAssets.end(), [](const std::string& a) { return a == "gen4_pack" || a == "gen57_pack"; })) {
           report.Add(Severity::Note, "name-from-pack", file, line,
                      "this check does not load the Gen 4 / Gen 5-7 packs, so a name that comes from a pack is not found here; the mod needs the pack (\"needs_assets\"), and the game looks "

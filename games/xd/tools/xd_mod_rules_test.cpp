@@ -129,7 +129,11 @@ int main() {
     std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"form\", \"result\": \"Rayquaza (Form)\", \"limit\": \"form\" } ]";
     check(!run(d).Has("battle-effects"), "battle/special_actions.json as a list: no problem");
     std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"mega\", \"result\": \"Rayquaza (Form)\", \"limit\": \"form\" } ]";
-    check(run(d).Has("battle-effects"), "...but a kind other than form is told");
+    check(run(d).Has("battle-effects"), "...but a mega entry with a limit is told");
+    std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"mega\", \"result\": \"Rayquaza (Mega)\" } ]";
+    check(!run(d).Has("battle-effects"), "...a right mega entry is fine");
+    std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"dance\", \"result\": \"Rayquaza (Form)\", \"limit\": \"form\" } ]";
+    check(run(d).Has("battle-effects"), "...but a kind other than form or mega is told");
     std::ofstream(d / "battle" / "special_actions.json") << "{ \"species\": \"Rayquaza\" }";
     check(run(d).Has("battle-effects"), "...and a { } object instead of a list is told");
     fs::remove_all(d);

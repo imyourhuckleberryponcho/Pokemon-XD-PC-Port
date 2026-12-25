@@ -178,6 +178,10 @@ static void ShopTablesLinked() {
       if (xd::forms::RotomIndex(c) >= 0) { add(memories, catalog); break; }
     }
   }
+  if (xd::forms::Loaded()) {
+    xd::pokedex::RefreshPlayer();
+    for (uint32_t f : xd::forms::FormItemsFor(xd::pokedex::Player().caught)) add(memories, f);
+  }
   if (xd::forms::Loaded() && xd::hidden::Enabled()) for (uint32_t m : xd::forms::MemoryItems()) add(memories, m);
   size_t plates = 0;
   if (xd::forms::Loaded() && xd::rulegen::AtLeast(4)) {

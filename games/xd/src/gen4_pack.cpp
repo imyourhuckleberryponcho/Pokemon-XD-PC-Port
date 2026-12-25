@@ -599,5 +599,4 @@ namespace { const bool sHooked = (PortXD_SetSpeciesRowsHook(&SpeciesRows), true)
 extern "C" void PortXD_Gen4MainTables(void) {
   xd::gen4::ApplyMainTables();
   xd::gen57::ApplyMainTables();
-  xd::gen57::ApplyLooksShinyModels();
 }

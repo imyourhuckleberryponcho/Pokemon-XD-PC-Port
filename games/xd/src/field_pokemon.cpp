@@ -52,6 +52,9 @@ void Sequence_SetStatus(void* seq, u8 flags);
 void Sequence_ResetStatus(void* seq, u8 flags);
 GSthread* GSthreadGetCurrentThread(void);
 void GSfsysFreeCache(s32 group);
+void GSthreadSwitch(void);
+int32_t fightIsFight(void);
+extern int32_t pokecoloFrameCounter;
 uintptr_t pokemonGetStatus(void* pokemon, u16 id, u16 kind, u16 index);
 void* peopleGet(uint32_t group, uint32_t id);
 void* peopleBiosGetModelPtr(void* work);
@@ -122,7 +125,7 @@ struct Slot {
   _GSmodel* model = nullptr;
   s32 fileGroup = 0;
   int32_t floor = -1;
-  float x = 0, y = 0, z = 0, angle = 0, scale = 1;
+  float x = 0, y = 0, z = 0, angle = 0, scale = 1, askedHeight = 0;
   bool shown = false, moving = false, running = false;
   float speed = 0.6f;
   bool shiny = false;
@@ -134,6 +137,7 @@ struct Slot {
   bool haveDrawn = false;
   bool hasSleepFace = false;
   bool asleep = false, sleepParticle = false;
+  int32_t askedPass = 0;
   bool noRoom = false;
 };
 
@@ -298,6 +302,11 @@ void PublishSpark(int i) {
   k.on = true, k.x = s.x, k.y = s.y, k.z = s.z, k.h = s.height * s.scale;
 }
 
+float ScaleFor(const Slot& s) {
+  const float h = s.height > 0.1f ? s.height : 1.f;
+  return s.askedHeight > 0 ? s.askedHeight / h : std::clamp(h, 7.f, 40.f) / h;
+}
+
 void Apply(Slot& s, bool step) {
   if (s.model == nullptr) return;
   InRoom inRoom;
@@ -367,6 +376,7 @@ s32 LoadThread() {
       s.height = mx.y - mn.y;
       s.hover = s.height > 0.001f && mn.y > 0.15f * s.height;
       s.upright = s.height > 1.15f * (mx.z - mn.z);
+      s.scale = ScaleFor(s);
       s.haveDrawn = false;
       static const char* const kWho[22] = {"field pokemon 1", "field pokemon 2", "field pokemon 3", "field pokemon 4", "field pokemon 5", "field pokemon 6", "field pokemon 7", "field pokemon 8", "field pokemon 9", "field pokemon 10", "field pokemon 11", "field pokemon 12", "field pokemon 13", "field pokemon 14", "field pokemon 15", "field pokemon 16", "field pokemon 17", "field pokemon 18", "field pokemon 19", "field pokemon 20", "field pokemon 21", "field pokemon 22"};
       s.walker.Attach(m, species, 0, s.scale, s.height * s.scale, 17.f, s.upright, s.hover, kWho[i % 22]);
@@ -422,10 +432,40 @@ void StartLoads() {
   }
 }
 
+constexpr int32_t kAlonePasses = 8;
+GSthread* sKeeper = nullptr;
+u32 sKeeperGroup = 0;
+int32_t sKeeperFloor = -1;
+void KeeperThread() {
+  int32_t seen = pokecoloFrameCounter;
+  for (;;) {
+    if (pokecoloFrameCounter != seen) {
+      seen = pokecoloFrameCounter;
+      if (sKeeper != nullptr && GSthreadGetCurrentThread() != sKeeper) return;
+      if (fightIsFight() == 0 && HeroModel() != nullptr) {
+        const int32_t floor = GSfloorGetCurrent();
+        for (int i = 0; i < kSlots; i++) {
+          Slot& s = sSlots[i];
+          if (i == sLoadingSlot || s.model == nullptr || !s.shown || s.moving || s.floor != floor || s.loaded != s.species || s.loadedShiny != s.shiny) continue;
+          if (seen - s.askedPass >= kAlonePasses) Apply(s, true);
+        }
+      }
+    }
+    GSthreadSwitch();
+  }
+}
+void EnsureKeeper() {
+  const u32 group = static_cast<u32>(GSfloorGetCurrentFloorGroupID());
+  if (sKeeper != nullptr && sKeeperGroup == group && sKeeperFloor == GSfloorGetCurrent()) return;
+  sKeeperGroup = group, sKeeperFloor = GSfloorGetCurrent();
+  sKeeper = GSthreadCreate(1, group, 0x4000, 1, 1, reinterpret_cast<void*>(&KeeperThread));
+}
+
 void OnFrame(uint32_t frame) {
   if (sPrevious != nullptr) sPrevious(frame);
   const int32_t floor = GSfloorGetCurrent();
   const bool hero = HeroModel() != nullptr;
+  if (!hero || sKeeperFloor != floor) sKeeper = nullptr;
   if (sLoader != nullptr && sLoaderFloor != floor) sLoader = nullptr, sLoadingSlot = -1, PortXD_OutsideGroupsClear(), PortXD_OutsideScopesClear();
   bool left = false;
   for (Slot& s : sSlots) {
@@ -468,14 +508,16 @@ int Show(int slot, int species, float x, float y, float z, float angle, bool mov
   s.species = species;
   s.x = x, s.y = y, s.z = z, s.angle = angle, s.moving = moving, s.running = running, s.speed = speed, s.shown = true;
   s.shiny = shiny;
+  s.askedHeight = height;
+  s.askedPass = pokecoloFrameCounter;
+  if (!moving) EnsureKeeper();
   if (s.loaded != species || s.model == nullptr || s.loadedShiny != shiny) {
     if (s.loaded == species && s.loadedShiny == shiny && s.seq == nullptr) return -1;
     if (s.seq != nullptr && sLoadingSlot != slot - 1) FreeSlot(s, s.loaded != species ? "another species asked" : "asked with other colours");
     StartLoads();
     return s.noRoom && s.seq == nullptr ? -2 : 0;
   }
-  const float h = s.height > 0.1f ? s.height : 1.f;
-  s.scale = height > 0 ? height / h : std::clamp(h, 7.f, 40.f) / h;
+  s.scale = ScaleFor(s);
   Apply(s, true);
   return 1;
 }

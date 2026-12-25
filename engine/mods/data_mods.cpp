@@ -1177,7 +1177,7 @@ private:
   bool ToNumberRaw(const DataModFile& file, const DataField& f, const std::string& label, const Value& v, uint32_t& out) {
     const uint32_t max = f.MaxValue();
     if (v.kind == Value::Kind::Bool) {
-      out = v.boolean ? 1 : 0;
+      out = v.boolean ? f.trueValue : 0;
       return true;
     }
     if (f.runtimeBool) {

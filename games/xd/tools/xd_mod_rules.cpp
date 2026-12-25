@@ -34,7 +34,7 @@ mc::GameRules Rules() {
   r.gameIds = {"GXXE01", "GXXP01", "GXXJ01"};
   r.scriptHooks = {"battle.start", "battle.damage", "battle.damage_predict", "battle.move_used", "battle.turn_start", "battle.turn_end", "battle.end",
                   "field.room_ready", "field.battle_start", "field.battle_end", "field.item_use", "field.step", "field.flag_changed", "field.money_changed", "field.pokemon_caught",
-                  "field.menu_open", "battle.ability", "battle.ai_switch", "battle.ai_item", "field.replay_kept", "battle.controller", "field.foe_team", "input.device_changed"};
+                  "field.menu_open", "battle.ability", "battle.ai_switch", "battle.ai_item", "battle.ai_move", "field.replay_kept", "battle.controller", "field.foe_team", "input.device_changed"};
   r.gameOnlyLua = {"story_function", "position", "room", "in_zone", "FLAG", "STORY", "set_trainer_team", "lend_team", "battle_tables", "edit_foe_member", "model_looks"};
   r.checkMessageText = [](const std::string& text, std::string& why) { return xd::data::CheckMessageText(text, why); };
   xd::scripteffects::Install();
@@ -79,6 +79,7 @@ mc::GameRules Rules() {
         for (const auto& [name, row] : rows->second.fields) {
           static const struct { const char* key; const char* ext; const char* code; const char* what; const char* example; } kFiles[] = {
               {"face", ".png", "face-missing", "picture", "textures/faces/x.png"}, {"model", ".pkx", "model-missing", "model file", "models/x.pkx"},
+              {"shiny_model", ".pkx", "model-missing", "model file", "models/x_shiny.pkx"},
               {"cry", ".wav", "cry-missing", "sound file", "sounds/x.wav"}};
           for (const auto& k : kFiles) {
             const auto face = row.kind == engine::mods::json::Value::Kind::Object ? row.fields.find(k.key) : row.fields.end();
@@ -124,7 +125,11 @@ mc::GameRules Rules() {
           const char* why = nullptr;
           if (entry.kind != js::Value::Kind::Object) why = "each action is a { } object";
           else if (text_of("species").empty() || text_of("item").empty()) why = "unknown species or held item";
-          else if (text_of("kind") != "form") why = "kind must be form";
+          else if (text_of("kind") != "form" && text_of("kind") != "mega") why = "kind must be form or mega";
+          else if (text_of("kind") == "mega") {
+            if (text_of("result").empty() || entry.fields.size() != 4) why = "a mega entry has kind, species, item and result, nothing else";
+            else if (!seen.emplace("mega\n" + text_of("species") + "\n" + text_of("item"), "").second) why = "conflicting battle choices";
+          }
           else if (text_of("result").empty() || text_of("limit").empty() || entry.fields.size() != 5) why = "expected a result species and a named limit";
           else if (!seen.emplace(text_of("species") + "\n" + text_of("item"), "").second) why = "conflicting battle choices";
           else { groups.insert(text_of("limit")); if (groups.size() > 31) why = "too many separate form limits"; }

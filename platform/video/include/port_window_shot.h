@@ -26,6 +26,8 @@ void PortShot_LinuxNoteTexture(uint64_t id, uint32_t w, uint32_t h, const void* 
 
 #ifdef __cplusplus
 }
+#include <vector>
+bool PortShot_TakeRgba(std::vector<uint8_t>& out);
 #endif
 
 #endif

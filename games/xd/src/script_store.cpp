@@ -1,3 +1,4 @@
+#include "xd_shadow_moves.h"
 #include "script_store.h"
 #include "xd_forms.h"
 #include <xd_saveedit.h>
@@ -117,6 +118,9 @@ uint16_t pokemonGetOboeWazaDataId(void* p, uint8_t level, uint8_t* cursor);
 int8_t pokemonSearchWazaDataId(void* p, uint16_t waza);
 int32_t evolutionWazaLearn(void* p, uint32_t waza, uint8_t* slot, int32_t a, void* forget, uint32_t* b);
 void pokemonWazaCreate(void* p, uint16_t slot, uint16_t waza);
+uint16_t pokemonDoItemSoubi(void* p, uint16_t item, uint8_t equip);
+uint16_t pokemonGetSoubiItemDataId(void* p);
+void* itemDataBiosGetPtr(uint16_t item);
 extern unsigned char xdExpLevelLimit;
 }
 #include "script_teams.h"
@@ -595,7 +599,7 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
     RestoreDarkWaza(static_cast<uint32_t>(shadow));
     if (havePicks) {
       std::array<uint16_t, 4> list{0, 0, 0, 0};
-      for (int i = 0; i < 4; i++) list[i] = (picks[i] >= 0x164 && picks[i] < 0x176) ? static_cast<uint16_t>(picks[i]) : 0;
+      for (int i = 0; i < 4; i++) list[i] = xd::shadowmoves::Is(picks[i]) ? static_cast<uint16_t>(picks[i]) : 0;
       WriteDarkWaza(static_cast<uint32_t>(shadow), list);
     }
     darkPokemonList[shadow] = static_cast<uint16_t>(species);
@@ -616,7 +620,7 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
     int nextUnder = 0;
     for (int i = 0; i < 4; i++) {
       int32_t m = picks[i];
-      if (m >= 0x164 && m < 0x176) { while (nextUnder < 4 && under[nextUnder] == 0) nextUnder++; m = nextUnder < 4 ? under[nextUnder++] : 0; }
+      if (xd::shadowmoves::Is(m)) { while (nextUnder < 4 && under[nextUnder] == 0) nextUnder++; m = nextUnder < 4 ? under[nextUnder++] : 0; }
       pokemon_SetPokemonWazaDataId(p, static_cast<uint32_t>(i) + 4, static_cast<uint16_t>(m));
       SetOwnMovePp(p, static_cast<uint32_t>(i), m != 0 ? wazaDB_GetPp(static_cast<uint16_t>(m)) : 0);
     }
@@ -632,7 +636,7 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
     bool underShadow[4] = {false, false, false, false};
     for (uint32_t i = 0; i < 4; i++) {
       const uint16_t cur = pokemon_GetPokemonWazaDataId(p, i);
-      if (cur >= 0x164 && cur < 0x176) { underShadow[i] = true; continue; }
+      if (xd::shadowmoves::Is(cur)) { underShadow[i] = true; continue; }
       while (next < 4 && moves[next] == 0) next++;
       if (next < 4) target[i] = moves[next++];
     }
@@ -1189,7 +1193,7 @@ Value ApiShadowMoves(const std::string&, const std::vector<Value>& a, std::strin
   const auto it = sOrigDarkWaza.find(static_cast<uint32_t>(row));
   if (it != sOrigDarkWaza.end()) w = it->second;
   else if (const uint8_t* b = DarkWazaBytes(static_cast<uint32_t>(row))) for (int i = 0; i < 4; i++) w[i] = static_cast<uint16_t>((b[2 * i] << 8) | b[2 * i + 1]);
-  for (uint16_t m : w) if (m >= 0x164 && m <= 0x175) list.Add(Value::Int(m));
+  for (uint16_t m : w) if (xd::shadowmoves::Is(m)) list.Add(Value::Int(m));
   return list;
 }
 Value ApiBoxClear(const std::string& mod, const std::vector<Value>& a, std::string& error) {
@@ -1220,15 +1224,29 @@ int8_t ChooseForgottenMove(void* rec, uint32_t move, uint32_t*) {
   return slot >= 0 && slot < 4 ? static_cast<int8_t>(slot) : -1;
 }
 
-Value ApiTeachMove(const std::string&, const std::vector<Value>& a, std::string& error) {
+const char* StoryMemberRefusal(int64_t slot) {
+  if (slot < 1 || slot > 6) return "the slot must be 1 to 6";
+  if (!xd::scriptext::InStoryThread()) return "not inside a story function";
+  if (fightIsFight()) return "a battle is running";
+  auto* rec = PartyRecord(static_cast<int>(slot - 1));
+  if (!Valid(rec)) return "that party slot is empty";
+  if (pokemonBiosGetTamagoFlag(rec)) return "it is an egg";
+  if (pokemonIsDarkPokemon(rec)) return "it is a Shadow Pokemon whose heart is closed";
+  return "";
+}
+
+Value ApiTeachMove(const std::string& mod, const std::vector<Value>& a, std::string& error) {
   if ((a.size() != 2 && a.size() != 3) || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::Int ||
       (a.size() == 3 && a[2].kind != Value::Kind::Bool)) {
     error = "teach_move(slot, move [, check_tutor])";
     return Value();
   }
   auto* rec = StoryMember(a[0].integer);
-  if (!rec || !waza_data_number || a[1].integer <= 0 || a[1].integer > 65535 || a[1].integer >= *waza_data_number)
+  if (!rec || !waza_data_number || a[1].integer <= 0 || a[1].integer > 65535 || a[1].integer >= *waza_data_number) {
+    const char* why = StoryMemberRefusal(a[0].integer);
+    std::fprintf(stderr, "[script %s] teach_move(%lld, %lld) refused: %s\n", mod.c_str(), static_cast<long long>(a[0].integer), static_cast<long long>(a[1].integer), *why ? why : "no such move");
     return Value::Text("refused");
+  }
   const auto move = static_cast<uint16_t>(a[1].integer);
   for (int i = 0; i < 4; ++i)
     if (pokemon_GetPokemonWazaDataId(rec, i) == move) return Value::Text("already_knows");
@@ -1242,6 +1260,50 @@ Value ApiTeachMove(const std::string&, const std::vector<Value>& a, std::string&
     return Value::Text("declined");
   pokemonWazaCreate(rec, slot, move);
   return Value::Text("learned");
+}
+
+Value ApiSetPartyItem(const std::string& mod, const std::vector<Value>& a, std::string& error) {
+  if (a.size() != 2 || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::Int) { error = "set_party_item(slot 1-6, item (0 = nothing))"; return Value(); }
+  Value out = Value::Table();
+  const int64_t slot = a[0].integer, item = a[1].integer;
+  uint8_t* rec = slot >= 1 && slot <= 6 && xd::scriptext::InStoryThread() && !fightIsFight() ? PartyRecord(static_cast<int>(slot - 1)) : nullptr;
+  const auto mail = [](int64_t i) { return i >= 121 && i <= 132; };
+  const int64_t old = Valid(rec) ? static_cast<int64_t>(pokemonGetSoubiItemDataId(rec) & 0xFFFF) : 0;
+  const char* status = "ok";
+  if (!Valid(rec) || pokemonBiosGetTamagoFlag(rec) || mail(old) || mail(item)) status = "refused";
+  else if (item < 0 || item > 0xFFFF || (item != 0 && itemDataBiosGetPtr(static_cast<uint16_t>(item)) == nullptr)) status = "no_such_item";
+  else pokemonDoItemSoubi(rec, static_cast<uint16_t>(item), 1);
+  std::fprintf(stderr, "[script %s] set_party_item(%lld, %lld): %s, it held %lld\n", mod.c_str(), static_cast<long long>(slot), static_cast<long long>(item), status, static_cast<long long>(old));
+  return out.Set("status", Value::Text(status)).Set("old", old);
+}
+
+Value ApiSetPartyMove(const std::string& mod, const std::vector<Value>& a, std::string& error) {
+  if (a.size() != 3 || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::Int || a[2].kind != Value::Kind::Int) {
+    error = "set_party_move(slot 1-6, place 1-4, move (0 = take it away))";
+    return Value();
+  }
+  Value out = Value::Table();
+  const int64_t place = a[1].integer - 1, move = a[2].integer;
+  uint8_t* rec = StoryMember(a[0].integer);
+  uint16_t known[4] = {0, 0, 0, 0};
+  int count = 0;
+  bool twice = false;
+  for (uint32_t i = 0; rec != nullptr && i < 4; i++) {
+    known[i] = static_cast<uint16_t>(pokemon_GetPokemonWazaDataId(rec, i));
+    if (known[i] != 0) count = static_cast<int>(i) + 1;
+    twice = twice || (move != 0 && known[i] == move);
+  }
+  const bool fine = rec != nullptr && waza_data_number != nullptr && move >= 0 && move < static_cast<int64_t>(*waza_data_number) && place >= 0 && place < 4 &&
+                    !twice && (move != 0 ? place <= count : place < count && count > 1);
+  const int64_t old = rec != nullptr && place >= 0 && place < 4 ? known[place] : 0;
+  if (fine && move != 0) pokemonWazaCreate(rec, static_cast<uint8_t>(place), static_cast<uint16_t>(move));
+  if (fine && move == 0) {
+    for (int i = static_cast<int>(place); i < 3; i++) std::memcpy(rec + 0x80 + 4 * i, rec + 0x84 + 4 * i, 4);
+    std::memset(rec + 0x8C, 0, 4);
+  }
+  std::fprintf(stderr, "[script %s] set_party_move(%lld, %lld, %lld): %s, it was %lld\n", mod.c_str(), static_cast<long long>(a[0].integer), static_cast<long long>(place + 1), static_cast<long long>(move),
+               fine ? "ok" : "refused", static_cast<long long>(old));
+  return out.Set("status", Value::Text(fine ? "ok" : "refused")).Set("old", old);
 }
 
 Value ApiSetForm(const std::string&, const std::vector<Value>& a, std::string& error) {
@@ -1422,6 +1484,8 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("shadow_moves", ApiShadowMoves);
   host.SetApi("purify_party_pokemon", ApiPurifyPartyPokemon);
   host.SetApi("teach_move", ApiTeachMove);
+  host.SetApi("set_party_item", ApiSetPartyItem);
+  host.SetApi("set_party_move", ApiSetPartyMove);
   host.SetApi("set_form", ApiSetForm);
   host.SetApi("evolve_party_pokemon", ApiEvolvePartyPokemon);
   host.SetApi("store_put", ApiStorePut);

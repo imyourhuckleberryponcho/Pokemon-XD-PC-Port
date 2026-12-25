@@ -213,6 +213,7 @@ extern uint32_t PortXD_TouchContext(void);
 void PortRunStatus_NotePreviousExits(const char* appFolder);
 #endif
 static void handle_events(void) {
+  PortVideo_EventMark(0, "start");
   if (sBugReportAt != 0 && VIGetRetraceCount() >= sBugReportAt) {
     sBugReportAt = 0;
     bug_report();
@@ -255,14 +256,21 @@ static void handle_events(void) {
       PortXD_ModReloadKey();
     }
   }
+  PortVideo_EventMark(1, "window events");
   PortTouchPad_Pump();
   PortXD_BugReportPoll();
   PortXD_TestCrashPoll();
+  PortVideo_EventMark(1, "report");
   PortInput_UpdateControls();
+  PortVideo_EventMark(1, "controls");
   PortInput_GcAdapterTick();
+  PortVideo_EventMark(1, "controllers");
   PortXD_ButtonIconsUpdate();
+  PortVideo_EventMark(1, "button pictures");
   PortXD_HdTexturesUpdate();
+  PortVideo_EventMark(1, "HD textures");
   PortXD_SettingsSwitchesUpdate();
+  PortVideo_EventMark(1, "switches");
 }
 
 static void begin_frame(void) {
@@ -364,17 +372,21 @@ static void frame_hook(void) {
   PortSpeedrun_Draw();
   const bool overlayHold = overlay_hold_wanted();
   if (overlayHold) aurora_hold_overlay(true);
-  if (!PortPhoto_LiveBefore()) {
-    PortFrameRate_BeforePresent();
+  if (!PortFrameRate_BeforePresent()) {
+    PortPhoto_LiveBefore();
   }
+  PortVideo_HookMark(0);
   aurora_end_frame();
+  PortVideo_HookMark(1);
   if (overlayHold) aurora_hold_overlay(false);
   PortCapture_Field();
   if (sShotCount > 0) {
     take_due_shots();
   }
   handle_events();
+  PortVideo_HookMark(2);
   begin_frame();
+  PortVideo_HookMark(3);
   if (!PortPhoto_LiveAfter()) {
     PortFrameRate_AfterBegin();
   }

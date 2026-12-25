@@ -716,6 +716,47 @@ void PortPhoto_SetLiveKeyAllowed(bool allowed) {
   if (!allowed && sLiveStartedByKey) PortPhoto_LiveSet(false);
 }
 
+static void StepLiveCamera(float dt, float autoDt) {
+  ApplyInput(dt);
+  if (std::getenv("XD_LIVE_CAMERA_AUTO") != nullptr) {
+    static float t = 0.f;
+    t += autoDt;
+    sCam = Camera{};
+    Move(sCam, 14.f * std::sin(t * 0.7f), 5.f + 3.f * std::sin(t * 0.35f), 16.f + 6.f * std::cos(t * 0.5f));
+    Turn(sCam, -14.f * std::sin(t * 0.7f), -8.f, 0.f);
+  }
+  if (sWantReset) {
+    sCam = Camera{};
+    sWantReset = false;
+  }
+  AuroraViewOverride o{};
+  o.active = GX_TRUE;
+  o.hide2D = sHide2D || std::getenv("XD_LIVE_CAMERA_HIDE2D") != nullptr ? GX_TRUE : GX_FALSE;
+  ViewMatrix(sCam, o.view);
+  o.zoom = 1.f;
+  o.targetFovY = sCam.fov > 0.f ? sCam.fov : 0.f;
+  o.minViewportWidth = 600.f;
+  o.sceneOnly = GX_TRUE;
+  o.sceneFirst = GX_TRUE;
+  sLiveOverride = o;
+}
+
+void PortPhoto_LiveStep(float seconds, float share) {
+  const float dx = sMouseDx, dy = sMouseDy;
+  sMouseDx *= share;
+  sMouseDy *= share;
+  StepLiveCamera(std::min(seconds, 0.1f), seconds);
+  sMouseDx = dx * (1.f - share);
+  sMouseDy = dy * (1.f - share);
+  sLiveLast = SDL_GetTicksNS();
+}
+
+void PortPhoto_LiveView(bool camera) {
+  AuroraViewOverride off{};
+  off.active = GX_FALSE;
+  AuroraSetViewOverride(camera ? &sLiveOverride : &off);
+}
+
 constexpr size_t kLiveBegun = 256;
 bool PortPhoto_LiveBefore(void) {
   sLiveShown = false;
@@ -735,28 +776,8 @@ bool PortPhoto_LiveBefore(void) {
   const uint64_t now = SDL_GetTicksNS();
   const float dt = std::min(static_cast<float>(now - sLiveLast) * 1e-9f, 0.1f);
   sLiveLast = now;
-  ApplyInput(dt);
-  if (std::getenv("XD_LIVE_CAMERA_AUTO") != nullptr) {
-    static float t = 0.f;
-    t += 1.f / 60.f;
-    sCam = Camera{};
-    Move(sCam, 14.f * std::sin(t * 0.7f), 5.f + 3.f * std::sin(t * 0.35f), 16.f + 6.f * std::cos(t * 0.5f));
-    Turn(sCam, -14.f * std::sin(t * 0.7f), -8.f, 0.f);
-  }
-  if (sWantReset) {
-    sCam = Camera{};
-    sWantReset = false;
-  }
-  AuroraViewOverride o{};
-  o.active = GX_TRUE;
-  o.hide2D = sHide2D || std::getenv("XD_LIVE_CAMERA_HIDE2D") != nullptr ? GX_TRUE : GX_FALSE;
-  ViewMatrix(sCam, o.view);
-  o.zoom = 1.f;
-  o.targetFovY = sCam.fov > 0.f ? sCam.fov : 0.f;
-  o.minViewportWidth = 600.f;
-  o.sceneOnly = GX_TRUE;
-  o.sceneFirst = GX_TRUE;
-  sLiveOverride = o;
+  StepLiveCamera(dt, 1.f / 60.f);
+  const AuroraViewOverride& o = sLiveOverride;
   AuroraSetViewOverride(&o);
   PortFreeze_DrawPicture();
   AuroraInterpGetInfo(&info);

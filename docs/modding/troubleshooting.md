@@ -121,7 +121,7 @@ and the rest of the mod still works.
 | `The mod "X" says "scripts": true but has no scripts/*.luauu.` | The folder or file is missing or misnamed. |
 | `has "scripts/Y": only .luau (or older .lua) files are read; ignored.` | A wrong file type in `scripts`. |
 | `has more than 32 script files; its scripts are not used.` | Too many files. |
-| `scripts/Y could not be read or is bigger than 256 KB` | A file is too big. |
+| `scripts/Y could not be read or is bigger than 512 KB` | A file is too big (the limit was 256 KB before 0.9.21). |
 | `[script X] not used: ...` (in the log) | The script failed to load. The reason follows (a syntax error, for example). |
 | `Script mod X switched off: ...` (on screen, and in the log) | A handler failed. Read the reason below. |
 
@@ -227,7 +227,7 @@ warnings with `--strict`, `3` = the tool could not run.
 | `lua-old-name`, `flat-layout` | Notes only. A script still has the older `.lua` name (it runs, as Luau), or the mod uses the older flat layout (no `games/` folder; it still loads, for XD only: not on XG unless `mod.json` names `"xg"`). | Rename to `.luau` / move a game's own files into `games/xd/` when you like. See [luau.md](luau.md), [two-games.md](two-games.md). |
 | `lua-unknown-hook` | `on("name", ...)` names a hook the game does not have. The message lists them. | Use a real hook. |
 | `lua-sandbox` | The script uses `os`, `io`, `debug`, `coroutine`, `require`, `pcall`, `getfenv` ... which the sandbox leaves out. It will fail when it reaches that line. | Remove it. |
-| `lua-too-big`, `lua-too-many` | A script over 256 KB, or more than 32 scripts: the game switches the mod's scripts off. | Split or shrink them. |
+| `lua-too-big`, `lua-too-many` | A script over 512 KB (256 KB before 0.9.21), or more than 32 scripts: the game switches the mod's scripts off. | Split or shrink them. |
 | `script-invalid` | A story script is not laid out as the game reads scripts; the game would keep its own. | Make it again with `xdscript.py mod`. |
 | `png-damaged`, `dds-damaged` | A picture has wrong checksums, is cut off, or too short for its header. | Save it again. |
 | `json-invalid` | A JSON file outside `data` does not parse. | Fix the JSON. |

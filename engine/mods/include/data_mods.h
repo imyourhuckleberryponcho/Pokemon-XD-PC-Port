@@ -23,6 +23,7 @@ struct DataField {
   bool editable = true;
   std::string values;
   std::string note;
+  uint32_t trueValue = 1;
   bool runtimeBool = false;
 
   uint32_t Stride() const { return stride != 0 ? stride : size; }

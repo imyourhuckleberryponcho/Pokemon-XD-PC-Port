@@ -294,7 +294,7 @@ bool SpecialFails(int sp, void* user, void* target) {
   case kSpInstruct: {
     const MvMon* m = MvMonOf(target, false);
     if (target == nullptr || m == nullptr || m->lastMove == 0) return true;
-    if (sNoInstruct.count(m->lastMove) != 0) return true;
+    if (sNoInstruct.count(xd::added::MoveSource(static_cast<uint16_t>(m->lastMove))) != 0) return true;
     const auto it = sMoves.find(m->lastMove);
     if (it != sMoves.end() && (it->second->special == kSpInstruct || it->second->chargeDonor != 0)) return true;
     void* pk = fightOutPokemonGetPokemonPtr(target);
@@ -741,7 +741,7 @@ int MvTypeOverride(void* user, int type) {
   if (sIonTurn == sLastTurn && type == 0) return 13;
   return -1;
 }
-bool MvMinimizeBonus(void* defender, uint16_t waza) { const MvMon* m = MvMonOf(defender, false); return m != nullptr && m->minimized && sMinimizeMoves.count(waza) != 0; }
+bool MvMinimizeBonus(void* defender, uint16_t waza) { const MvMon* m = MvMonOf(defender, false); return m != nullptr && m->minimized && (sMinimizeMoves.count(waza) != 0 || sMinimizeMoves.count(xd::added::MoveSource(waza)) != 0); }
 int MvGambitHp(void* attacker, uint16_t waza) {
   const auto it = sMoves.find(waza);
   if (it == sMoves.end() || it->second->special != kSpFinalGambit) return 0;

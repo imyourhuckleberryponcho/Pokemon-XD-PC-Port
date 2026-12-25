@@ -496,31 +496,71 @@ constexpr float kNpcX0 = 27.f, kNpcY0 = 290.f, kNpcX1 = 613.f, kNpcY1 = 440.f;
 void NpcWindow(ImDrawList* dl, const Screen& sc) {
   if (!Nine(dl, sc, kMsgMenu, kMsgFirst, kMsgLast, kNpcX0, kNpcY0, kNpcX1, kNpcY1, 255, 171)) Window(dl, sc, kNpcX0, kNpcY0, kNpcX1, kNpcY1);
 }
-std::vector<std::string> NpcLines(const std::string& title, const std::string& text) {
+constexpr size_t kNpcLines = 3;
+std::vector<std::vector<std::string>> NpcLayout(const std::string& title, const std::string& text) {
   const UseFont f(0);
-  std::vector<std::string> lines;
-  if (!title.empty()) lines.push_back(title);
-  for (const std::string& l : Wrap(text, 506.f)) lines.push_back(l);
-  return lines;
+  std::vector<std::vector<std::string>> pages(1);
+  if (!title.empty()) pages[0].push_back(title);
+  size_t room = kNpcLines - pages[0].size();
+  std::string words;
+  const auto close = [&] {
+    for (const std::string& l : words.empty() ? std::vector<std::string>() : Wrap(words, 506.f)) {
+      if (pages.back().size() == kNpcLines) pages.emplace_back();
+      pages.back().push_back(l);
+    }
+    words.clear();
+  };
+  for (size_t at = 0; at < text.size();) {
+    size_t end = at;
+    while (end < text.size() && !((text[end] == '.' || text[end] == '!' || text[end] == '?') && (end + 1 == text.size() || text[end + 1] == ' '))) end++;
+    end = std::min(text.size(), end + 1);
+    const std::string sentence = text.substr(at, end - at);
+    for (at = end; at < text.size() && text[at] == ' ';) at++;
+    const std::string more = words.empty() ? sentence : words + " " + sentence;
+    if (!words.empty() && Wrap(more, 506.f).size() > room) {
+      close();
+      pages.emplace_back();
+      room = kNpcLines;
+      words = sentence;
+    } else {
+      words = more;
+    }
+  }
+  close();
+  return pages;
 }
-int NpcPages(const std::string& title, const std::string& text) {
-  const int n = static_cast<int>(NpcLines(title, text).size());
-  return std::max(1, (n + 1) / 2);
+int NpcPages(const std::string& title, const std::string& text) { return static_cast<int>(NpcLayout(title, text).size()); }
+void NpcDraw(ImDrawList* dl, const Screen& sc, const std::vector<std::string>& lines, float pitch) {
+  for (size_t k = 0; k < lines.size(); k++) Text(dl, sc, 59.f, 312.f + pitch * static_cast<float>(k), lines[k], kText, 1.f, 0.f, 0);
 }
 bool NpcMessage(ImDrawList* dl, const Screen& sc, const std::string& title, const std::string& text, int page) {
   NpcWindow(dl, sc);
-  const std::vector<std::string> lines = NpcLines(title, text);
-  const int pages = std::max(1, (static_cast<int>(lines.size()) + 1) / 2);
+  const auto all = NpcLayout(title, text);
+  const int pages = static_cast<int>(all.size());
   page = std::clamp(page, 0, pages - 1);
-  for (int k = 0; k < 2; k++) {
-    const size_t li = static_cast<size_t>(page * 2 + k);
-    if (li < lines.size()) Text(dl, sc, 59.f, 312.f + 33.f * static_cast<float>(k), lines[li], kText, 1.f, 0.f, 0);
-  }
+  NpcDraw(dl, sc, all[static_cast<size_t>(page)], 33.f);
   if (page + 1 < pages) {
     const float bob = 2.f * std::sin(Time() * 6.28f);
     DrawTriangle(dl, sc, 580.f, 420.f + bob, 12.f, 1, IM_COL32(0xF0, 0xF0, 0xF0, 0xE0));
   }
   return page + 1 >= pages;
+}
+void NpcRowNote(ImDrawList* dl, const Screen& sc, const std::string& title, const std::string& note) {
+  if (NpcPages(title, note) == 1) { NpcMessage(dl, sc, title, note, 0); return; }
+  if (NpcPages("", note) == 1) { NpcMessage(dl, sc, "", note, 0); return; }
+  std::vector<std::string> lines;
+  {
+    const UseFont f(0);
+    lines = Wrap(note, 506.f);
+  }
+  if (lines.size() > 4) {
+    static std::string told;
+    if (told != note) std::fprintf(stderr, "[script] a choice's note is %zu lines long; the window holds 4: \"%s\"\n", lines.size(), note.c_str());
+    told = note;
+    lines.resize(4);
+  }
+  NpcWindow(dl, sc);
+  NpcDraw(dl, sc, lines, 27.f);
 }
 bool HasGlyph(uint32_t cp) {
   const UseFont f(0);

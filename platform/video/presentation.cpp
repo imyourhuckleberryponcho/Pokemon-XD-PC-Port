@@ -544,7 +544,27 @@ void wait_until(int64_t when) {
   }
 }
 
+bool sHookLog = false;
+std::atomic<int64_t> sHookWaitUs{0}, sHookPresentUs{0};
+std::atomic<uint32_t> sHookPresents{0};
+int64_t sHookPresentFrom = 0;
+int64_t hook_now_us() {
+  return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void pace_present();
 void before_present_hook() {
+  if (!sHookLog) {
+    pace_present();
+    return;
+  }
+  const int64_t from = hook_now_us();
+  pace_present();
+  sHookPresentFrom = hook_now_us();
+  sHookWaitUs.fetch_add(sHookPresentFrom - from, std::memory_order_relaxed);
+}
+
+void pace_present() {
   if (!sPacer.on) {
     return;
   }
@@ -596,6 +616,10 @@ void before_present_hook() {
 }
 
 void after_present_hook() {
+  if (sHookLog) {
+    sHookPresentUs.fetch_add(hook_now_us() - sHookPresentFrom, std::memory_order_relaxed);
+    sHookPresents.fetch_add(1, std::memory_order_relaxed);
+  }
   if (sStatsOn) {
     present_hook();
   }
@@ -629,6 +653,27 @@ float PortVideo_ResolutionScale(void) { return resolution_scale(); }
 float PortVideo_WideScale(void) { return sWideScale.load(std::memory_order_relaxed); }
 
 float PortVideo_MonitorHz(void) { return sMonitorHz; }
+
+void PortVideo_EventMark(int step, const char* what) {
+  if (!sHookLog) return;
+  static int64_t last = 0;
+  const int64_t now = hook_now_us();
+  if (step != 0 && now - last > 1000) std::fprintf(stderr, "[hook] events: %s took %.2f ms\n", what, (now - last) / 1000.0);
+  last = now;
+}
+
+void PortVideo_HookMark(int step) {
+  if (!sHookLog) return;
+  static int64_t at[4] = {};
+  static int64_t lastEnd = 0;
+  if (step < 0 || step > 3) return;
+  at[step] = hook_now_us();
+  if (step != 3) return;
+  std::fprintf(stderr, "[hook] t %lld since %.1f: end %.2f events %.2f begin %.2f | worker: %u presents, waited %.2f, present %.2f ms\n",
+               static_cast<long long>(at[0]), (at[0] - lastEnd) / 1000.0, (at[1] - at[0]) / 1000.0, (at[2] - at[1]) / 1000.0, (at[3] - at[2]) / 1000.0,
+               sHookPresents.exchange(0), sHookWaitUs.exchange(0) / 1000.0, sHookPresentUs.exchange(0) / 1000.0);
+  lastEnd = at[3];
+}
 
 void PortVideo_PictureComing(bool paced, double intervalFields) {
   std::lock_guard lock{sMarks.mutex};
@@ -711,7 +756,8 @@ void PortVideo_Start(void) {
     sPacer.on = true;
     std::fprintf(stderr, "[video] frame pacing: pictures handed to the window on an even 59.94 Hz rhythm\n");
   }
-  if (sPacer.on || sStatsOn) {
+  if (const char* e = std::getenv("XD_HOOK_LOG")) sHookLog = e[0] == '1';
+  if (sHookLog || sPacer.on || sStatsOn) {
     aurora_set_present_hooks(before_present_hook, after_present_hook);
   }
   std::fflush(stderr);

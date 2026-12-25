@@ -1,4 +1,6 @@
 #include "xd_mod_battle.h"
+#include "xd_added_rows.h"
+#include "script_ext.h"
 #include "xd_challenges.h"
 
 #include "data/xd_battle_defs.h"
@@ -505,7 +507,7 @@ bool Test(const xb::Condition& c, const Cx& x) {
     if (c.arg == 8 && !r && ComatoseMon(who)) r = true;
     break;
   }
-  case xb::Cond::MoveInList: r = false; for (int m : c.list) if (m == x.move) r = true; break;
+  case xb::Cond::MoveInList: r = false; for (int m : c.list) if (m == x.move || m == xd::added::MoveSource(static_cast<uint16_t>(x.move))) r = true; break;
   case xb::Cond::HpCrossedHalf: {
     if (x.holder == nullptr || sDealtTo != x.holder) break;
     void* pk = fightOutPokemonGetPokemonPtr(x.holder);
@@ -828,7 +830,7 @@ void RunBlocks(const std::vector<xb::Block>& blocks, const Run& run, bool noChan
       }
       case xb::BlockKind::Drain: {
         const auto it = sBlockScript.find(&b);
-        if (sDealt > 0 && fightOutPokemonIsHpMantan(run.user) == 0) HealWith(run.user, std::max<int32_t>(1, sDealt * b.permille / 1000), it == sBlockScript.end() ? -1 : it->second, false);
+        if (sDealt > 0 && fightOutPokemonIsHpMantan(run.user) == 0) HealWith(run.user, xd::helditems::DrainHeal(run.user, std::max<int32_t>(1, sDealt * b.permille / 1000)), it == sBlockScript.end() ? -1 : it->second, false);
         break;
       }
       case xb::BlockKind::HurtDealt: {
@@ -1097,6 +1099,21 @@ void Load(const em::LoadResult& result, const std::vector<em::ModFolder>& found,
     for (const auto& r : result.addedRows) if (r.table == "waza_data") added.insert(static_cast<int64_t>(r.id));
     MvLoadNames(names);
     AddBuiltinMoves(resolve, xd::xg::On() ? &added : nullptr);
+  }
+  for (const auto& r : result.addedRows) {
+    if (r.table != "waza_data" || r.copiedAdded == 0) continue;
+    const int64_t id = static_cast<int64_t>(r.id), from = static_cast<int64_t>(r.copiedAdded);
+    const xb::MoveDef* source = nullptr;
+    bool own = false;
+    for (const xb::MoveDef& d : sDefs.moves) {
+      own |= d.id == id;
+      if (d.id == from) source = &d;
+    }
+    if (own || source == nullptr) continue;
+    xb::MoveDef def = *source;
+    def.id = id;
+    sDefs.moves.push_back(std::move(def));
+    Log("a copied move gets the effects of the move it copies: #", std::to_string(id) + " as #" + std::to_string(from));
   }
   if (sDefs.moves.empty() && sDefs.abilities.empty() && sDefs.ruleSets.empty() && sDefs.hiddenNat.empty() && sDefs.hiddenRow.empty() && !xd::helditems::Loaded()) return;
   {
@@ -1692,12 +1709,12 @@ int32_t Damage(void* attacker, void* defender, uint16_t waza, uint16_t type, int
     }
     if (Grounded(defender)) {
       if (terrain == 4 && ty == 16) damage = Scale(damage, 50);
-      if (terrain == 1 && (waza == 89 || waza == 222 || waza == 543)) damage = Scale(damage, 50);
+      if (terrain == 1 && (waza == 89 || waza == 222 || xd::added::MoveSource(waza) == 543)) damage = Scale(damage, 50);
     }
   }
   damage = AuraAndConvert(attacker, defender, waza, type, damage);
   if (sPbSecond) { const xb::AbilityDef* pb = AbilityOf(attacker); if (pb != nullptr && pb->parentalBond) damage = Scale(damage, xd::rulegen::Gen() == 6 ? 50 : 25); }
-  if (waza == 614 && xd::forms::AshGreninja(attacker)) { damage = Scale(damage, 133); Log("Battle Bond: Ash-Greninja's Water Shuriken is stronger", ""); }
+  if (xd::added::MoveSource(waza) == 614 && xd::forms::AshGreninja(attacker)) { damage = Scale(damage, 133); Log("Battle Bond: Ash-Greninja's Water Shuriken is stronger", ""); }
   if (sVeilEnd[OnPlayersSide(defender) ? 0 : 1] >= sLastTurn && fightWaza_GetCritical(fightOutPokemon_GetFightWazaPtr(attacker)) != 2 &&
       !(sAnyInfiltrator && AbilityOf(attacker) != nullptr && AbilityOf(attacker)->infiltrator)) damage = Scale(damage, 67);
   if (sAnyAlly) {
@@ -2268,7 +2285,7 @@ bool AbsorbHit(void* attacker, void* defender, uint16_t waza, uint8_t* result) {
   if (d == nullptr || (d->absorb.empty() && d->immuneMoves.empty()) || waza == 0 || wazaDB_GetIryoku(waza) == 0 || !Alive(defender)) return false;
   Tick();
   for (int m : d->immuneMoves) {
-    if (m != waza) continue;
+    if (m != waza && m != xd::added::MoveSource(waza)) continue;
     if (d->name == "Overcoat" && xd::rulegen::Gen() == 5) continue;
     EnsureInstalled();
     sImmune.messageId = sMsgImmune;
@@ -2416,7 +2433,7 @@ int32_t ScanDancer(void* f, uint16_t, void* data) {
   if (f == s->user || !Alive(f)) return 1;
   const xb::AbilityDef* a = AbilityOf(f);
   if (a == nullptr) return 1;
-  for (int m : a->dancer) if (m == s->move) { s->found.push_back(f); break; }
+  for (int m : a->dancer) if (m == s->move || m == xd::added::MoveSource(s->move)) { s->found.push_back(f); break; }
   return 1;
 }
 bool StartDance(void* user, void* dancer, uint16_t move) {
@@ -3111,7 +3128,7 @@ void BadgeCheck() {
   void* atk = Target(0x11);
   static bool flagIsOurs = false;
   if (flagIsOurs) { ServerStatusFlag &= ~0x10000u; flagIsOurs = false; }
-  if (atk != nullptr && !sHitsFlying.empty() && sHitsFlying.count(fightOutPokemon_GetUseWazaDataId(atk)) != 0) {
+  if (atk != nullptr && !sHitsFlying.empty() && (sHitsFlying.count(fightOutPokemon_GetUseWazaDataId(atk)) != 0 || sHitsFlying.count(xd::added::MoveSource(fightOutPokemon_GetUseWazaDataId(atk))) != 0)) {
     ServerStatusFlag |= 0x10000u;
     flagIsOurs = true;
     static int told = 0;
@@ -3167,7 +3184,7 @@ bool AromaBlocked() {
   void* atk = Target(0x11);
   void* def = Target(0x12);
   if (atk == nullptr || def == nullptr || atk == def || !Alive(def)) return false;
-  const uint16_t move = fightOutPokemon_GetUseWazaDataId(atk);
+  const uint16_t move = xd::added::MoveSource(fightOutPokemon_GetUseWazaDataId(atk));
   if (move != 50 && move != 213 && move != 227 && move != 259 && move != 269 && move != 397) return false;
   if (!SelfOrAllyHas(def, "Aroma Veil")) return false;
   Log("Aroma Veil: the move is refused: move ", std::to_string(move));
@@ -3401,6 +3418,16 @@ void PortXD_ModBadgeCheck(void) {
   sAnimsThisMove = 0;
   if (xd::modbattle::PriorityBlocked() || xd::modbattle::AromaBlocked()) return;
   xd::modbattle::BadgeCheck();
+  {
+    static uint32_t ours = 0;
+    ServerStatusFlag &= ~ours;
+    ours = 0;
+    void* user = fightTargetGetPtrAsNowFightType(0x11, 0);
+    if (user != nullptr && xd::scriptext::MoveHitsHidden(fightOutPokemon_GetUseWazaDataId(user))) {
+      ours = 0x70000u & ~ServerStatusFlag;
+      ServerStatusFlag |= 0x70000u;
+    }
+  }
   WS_BADGECHECK();
   xd::modbattle::BadgeCheckDone();
 }
@@ -3554,13 +3581,39 @@ void PortXD_ModWazaEnd(void) {
   WS_WAZAEND();
 }
 void WS_WAZA_EFFECT(void);
+void fightMenuFightOutPokemonRenewStatusMenu(void* fop, uint16_t fightType, bool redraw);
 void PortXD_ModWazaEffect(void) {
   static const bool log = std::getenv("XD_MOVE_ANIM_LOG") != nullptr;
   if (log && xd::modbattle::Active()) {
     void* atk = fightTargetGetPtrAsNowFightType(0x11, 0);
     if (atk != nullptr) std::fprintf(stderr, "[mod battle] move animation starts: move %u, number %u of this move\n", static_cast<unsigned>(fightOutPokemon_GetUseWazaDataId(atk)), ++sAnimsThisMove);
   }
+  if (void* user = fightTargetGetPtrAsNowFightType(0x11, 0)) {
+    const uint16_t move = fightOutPokemon_GetUseWazaDataId(user);
+    if (xd::scriptext::MoveCuresUser(move)) {
+      bool cured = false;
+      for (uint16_t id = 3; id <= 8; id++) if (fightOutPokemonIsJoutaiDataId(user, id)) { fightOutPokemonInitJoutaiDataId(user, id); cured = true; }
+      if (cured) fightMenuFightOutPokemonRenewStatusMenu(user, fightFloor_GetFightType(0), true);
+      if (cured) std::fprintf(stderr, "[script] move %u cured its user's status\n", static_cast<unsigned>(move));
+    }
+  }
   WS_WAZA_EFFECT();
+}
+void WS_DARKREMOVE(void);
+void PortXD_ModDarkRemove(void) {
+  constexpr uint32_t kFailed = 0x80415C93u, kRefreshCure = 0x804163E5u;
+  WS_DARKREMOVE();
+  if (fightSeq_GetWazaSeq() != PortXD_GameAddress(kFailed)) return;
+  void* user = fightTargetGetPtrAsNowFightType(0x11, 0);
+  if (user == nullptr || !xd::scriptext::MoveCuresUser(fightOutPokemon_GetUseWazaDataId(user))) return;
+  const auto* cure = static_cast<const uint8_t*>(PortXD_GameAddress(kRefreshCure));
+  if (cure == nullptr || cure[0] != 0xCC) return;
+  for (uint16_t id = 3; id <= 8; id++) {
+    if (!fightOutPokemonIsJoutaiDataId(user, id)) continue;
+    std::fprintf(stderr, "[script] move %u: nothing to end, it cures its user's status\n", static_cast<unsigned>(fightOutPokemon_GetUseWazaDataId(user)));
+    fightSeq_JumpWazaSeq(const_cast<uint8_t*>(cure));
+    return;
+  }
 }
 void WS_SEQRET(void);
 void PortXD_ModSeqRet(void) {
