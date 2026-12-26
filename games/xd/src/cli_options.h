@@ -33,6 +33,11 @@ struct Options {
 
 inline bool Equals(const char* a, const char* b) { return std::strcmp(a, b) == 0; }
 
+inline bool UnderRecompLauncher() {
+  const char* on = std::getenv("RECOMPLAUNCHER");
+  return on != nullptr && Equals(on, "1");
+}
+
 inline Options Parse(int argc, const char* const* argv) {
   Options o;
   const auto fail = [&](const std::string& text) {

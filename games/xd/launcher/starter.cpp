@@ -113,8 +113,11 @@ bool ArgsWantWait(const std::wstring& args) {
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   const std::wstring own = OwnFolder();
   std::vector<std::wstring> folders;
-  for (const std::string& name : PointedFolders(own)) {
-    folders.push_back(own + L"\\" + Widen(name));
+  const char* recompLauncher = std::getenv("RECOMPLAUNCHER");
+  if (recompLauncher == nullptr || std::string(recompLauncher) != "1") {
+    for (const std::string& name : PointedFolders(own)) {
+      folders.push_back(own + L"\\" + Widen(name));
+    }
   }
   folders.push_back(own + L"\\game");
   folders.push_back(own);
