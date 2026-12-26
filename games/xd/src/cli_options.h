@@ -207,6 +207,12 @@ inline void SetEnvUtf8(const std::string& name, const std::string& value) {
 }
 
 inline std::string Apply(Options& o) {
+  if (UnderRecompLauncher()) {
+    const char* given = std::getenv("XD_DATA_FOLDER");
+    const char* data = std::getenv("RECOMPLAUNCHER_DATA");
+    if (o.dataFolder.empty() && (given == nullptr || given[0] == '\0') && data != nullptr) o.dataFolder = data;
+    SetEnvUtf8("RECOMPLAUNCHER_DATA", "");
+  }
   if (!o.dataFolder.empty()) {
     std::error_code ec;
     std::filesystem::path folder(std::u8string(o.dataFolder.begin(), o.dataFolder.end()));

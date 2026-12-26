@@ -194,19 +194,16 @@ const char* ModeName(borealis::data::LocationMode mode) {
   }
 }
 
-Folder& Find(const char* appName) {
-  const std::string name = appName != nullptr && appName[0] != '\0' ? appName : "Port";
-  std::lock_guard<std::mutex> guard(sLock);
-  auto [it, added] = sFolders.try_emplace(name);
-  Folder& folder = it->second;
-  if (!added) {
-    return folder;
-  }
+bool UnderRecompLauncher() {
+  const char* on = std::getenv("RECOMPLAUNCHER");
+  return on != nullptr && std::strcmp(on, "1") == 0;
+}
 
+void Locate(const std::string& name, Folder& folder) {
   borealis::data::Options options;
   options.portableRelativePath = "portable";
   folder.manager = std::make_unique<borealis::data::Manager>(
-      borealis::AppInfo{.orgName = {}, .appName = it->first}, std::move(options));
+      borealis::AppInfo{.orgName = {}, .appName = name}, std::move(options));
 
   const fs::path appData = AppDataOverride();
   const fs::path flagFolder = DataFolderFlag();
@@ -225,13 +222,13 @@ Folder& Find(const char* appName) {
   }
   const fs::path override = !flagFolder.empty() ? flagFolder
                             : !above.empty()    ? above
-                            : !appData.empty()  ? appData / fs::path(std::u8string(it->first.begin(), it->first.end()))
+                            : !appData.empty()  ? appData / fs::path(std::u8string(name.begin(), name.end()))
                                                 : fs::path();
   const borealis::data::Status status = folder.manager->initialize(override);
   if (status) {
     folder.path = folder.manager->paths().userPath;
     folder.userDefault = appData.empty() ? folder.manager->paths().cachePath
-                                         : appData / fs::path(std::u8string(it->first.begin(), it->first.end()));
+                                         : appData / fs::path(std::u8string(name.begin(), name.end()));
     if (!flagFolder.empty()) {
       folder.note = "--data-folder (for this run)";
       folder.kind = PortUserKind::ThisRun;
@@ -251,9 +248,9 @@ Folder& Find(const char* appName) {
   } else {
 #ifdef _WIN32
     const wchar_t* variable = _wgetenv(L"APPDATA");
-    folder.path = fs::path(variable != nullptr ? variable : L".") / fs::path(std::u8string(it->first.begin(), it->first.end()));
+    folder.path = fs::path(variable != nullptr ? variable : L".") / fs::path(std::u8string(name.begin(), name.end()));
 #else
-    folder.path = fs::path(".") / it->first;
+    folder.path = fs::path(".") / name;
 #endif
     std::error_code ec;
     fs::create_directories(folder.path, ec);
@@ -261,6 +258,24 @@ Folder& Find(const char* appName) {
     std::snprintf(note, sizeof note, "Borealis couldn't set up the data folder (code %d at %s: %s), so the old one",
                   static_cast<int>(status.code), Utf8(status.path).c_str(), status.systemError.message().c_str());
     folder.note = note;
+  }
+}
+
+Folder& Find(const char* appName) {
+  const std::string name = appName != nullptr && appName[0] != '\0' ? appName : "Port";
+  std::lock_guard<std::mutex> guard(sLock);
+  auto [it, added] = sFolders.try_emplace(name);
+  Folder& folder = it->second;
+  if (!added) {
+    return folder;
+  }
+
+  if (const fs::path given = DataFolderFlag(); !given.empty() && UnderRecompLauncher()) {
+    folder.path = given;
+    folder.note = "--data-folder (for this run)";
+    folder.kind = PortUserKind::ThisRun;
+  } else {
+    Locate(it->first, folder);
   }
   folder.utf8 = Utf8(folder.path);
   while (folder.utf8.size() > 1 && (folder.utf8.back() == '\\' || folder.utf8.back() == '/')) {

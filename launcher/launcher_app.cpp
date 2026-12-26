@@ -7472,10 +7472,11 @@ void App::DrawIconSection() {
            "your data folder)."));
   }
   ImGui::Dummy(ImVec2(0, 4 * scale_));
-  if (!sys::ShortcutsHere()) {
+  const bool shortcuts = !game_.shortcutTarget.empty();
+  if (shortcuts && !sys::ShortcutsHere()) {
     Dim(Tr("There is no shortcut to make on this system: drag the Pokemon XD app to the Dock, or keep it in "
            "Applications."));
-  } else {
+  } else if (shortcuts) {
     if (ImGui::Button(Lbl(Fmt(Tr("Create %s shortcut"), ProgramsName().c_str()).c_str(),
                           (std::string("Create ") + sys::ProgramsFolderName() + " shortcut").c_str())
                           .c_str())) {

@@ -66,4 +66,6 @@ The user folder survives deleting or updating the game folder. Portable is for a
   `game-<version>\` folder finds it too. Writing it by hand still works, next to the starter or inside `game\`.
 - `--data-folder` wins over everything for that start. With it the shader cache lives in `<folder>\cache` (in portable mode
   too), so "everything in one folder" is true.
+- Started by RecompLauncher (`RECOMPLAUNCHER=1`), the data folder is the one it gives (`RECOMPLAUNCHER_DATA`), unless
+  `--data-folder` names another. The port's own updater and the shortcut buttons are off then: RecompLauncher does both.
 - Testing: with an `APPDATA` of the test's own, the file is ignored unless `XD_LOCATION_FILE=1` is set.

@@ -1529,6 +1529,9 @@ int main(int argc, char** argv) {
   if (!fs::exists(game.shortcutTarget, ec)) {
     game.shortcutTarget = sys::ProgramFile();
   }
+  if (xd::cli::UnderRecompLauncher()) {
+    game.shortcutTarget.clear();
+  }
   game.iconFolder = xd::UserFolder() / L"icons";
   game.backgroundFolder = xd::UserFolder() / L"backgrounds";
   game.reportsFolder = xd::UserFolder() / L"reports";
