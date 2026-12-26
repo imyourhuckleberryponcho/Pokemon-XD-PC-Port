@@ -3,15 +3,24 @@
     "format": 1,
     "repo": "imyourhuckleberryponcho/Pokemon-XD-PC-Port",
     "name": "Pokémon XD PC",
-    "game": {
-        "kind": "iso",
-        "label": "Your disc image of Pokémon XD: Gale of Darkness, USA release (GXXE01): .iso, .gcm, .rvz, .wia, .gcz or .ciso.",
-        "check": {
-            "ids": [
-                "GXXE01"
-            ]
+    "handles_discord_presence": true,
+    "inputs": [
+        {
+            "id": "game",
+            "label": "Your disc image of Pokémon XD: Gale of Darkness, USA release (GXXE01): .iso, .gcm, .rvz, .wia, .gcz or .ciso.",
+            "formats": [
+                {
+                    "type": "file",
+                    "extensions": ["iso", "gcm", "rvz", "wia", "gcz", "ciso"]
+                }
+            ],
+            "check": {
+                "ids": [
+                    "GXXE01"
+                ]
+            }
         }
-    },
+    ],
     "start": {
         "program": [
             "Pokemon XD Launcher.exe",
@@ -19,23 +28,53 @@
             "Pokemon XD.app/Contents/MacOS/xd_launcher"
         ],
         "args": [
-            "{game}"
-        ]
+            "{input:game}"
+        ],
+        "opens": "launcher"
     },
+    "system": {
+        "windows": {
+            "version": "10",
+            "minimum": {
+                "os": "Windows 10 or 11, 64-bit",
+                "gpu": "A graphics card that supports Direct3D 12. If Direct3D 12 doesn't work, the game tries Vulkan and then Direct3D 11 by itself; those are less tested."
+            }
+        },
+        "linux": {
+            "glibc": "2.39",
+            "minimum": {
+                "os": "A 64-bit PC (x86-64) with a Linux of about 2024 or newer",
+                "gpu": "A graphics card with a Vulkan driver (Mesa or the maker's own). OpenGL ES 3.1 is the fall-back."
+            }
+        },
+        "macos": {
+            "version": "13.3",
+            "minimum": {
+                "os": "macOS 13.3 or newer"
+            }
+        }
+    },
+    "saves": [
+        "{data}/USA",
+        "{data}/playthroughs",
+        "{data}/saves",
+        "{data}/mod_modes",
+        "{data}/xg"
+    ],
     "folders": {
         "logs": [
             {
-                "path": "{config}/Pokemon XD/logs"
+                "path": "{data}/logs"
             }
         ],
         "reports": [
             {
-                "path": "{config}/Pokemon XD/reports"
+                "path": "{data}/reports"
             }
         ],
         "mods": [
             {
-                "path": "{config}/Pokemon XD/mods"
+                "path": "{data}/mods"
             }
         ]
     },

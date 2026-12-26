@@ -94,6 +94,27 @@ int main() {
     check(twice.size() == 1 && twice[0].second == "video.fullscreen=on", "the same option read twice is added once");
   }
   check(!xd::cli::Summary(Parse({"--preset", "original", "--fullscreen"})).empty(), "a summary line for the log");
+  {
+    const auto env = [](const char* name) { const char* v = std::getenv(name); return std::string(v != nullptr ? v : ""); };
+    const auto run = [](std::vector<const char*> args) { Options o = Parse(std::move(args)); xd::cli::Apply(o); return o.dataFolder; };
+    const auto utf8 = [](const std::filesystem::path& p) { const std::u8string s = p.u8string(); return std::string(s.begin(), s.end()); };
+    const std::filesystem::path root = std::filesystem::absolute("xd_cli_options_test_data").lexically_normal();
+    const std::string given = utf8(root / u8"Pok\u00e9mon data"), other = utf8(root / "other");
+    xd::cli::SetEnvUtf8("XD_DATA_FOLDER", "");
+    xd::cli::SetEnvUtf8("RECOMPLAUNCHER", "");
+    xd::cli::SetEnvUtf8("RECOMPLAUNCHER_DATA", given);
+    check(run({"a.iso"}).empty() && env("XD_DATA_FOLDER").empty() && env("RECOMPLAUNCHER_DATA") == given,
+          "RECOMPLAUNCHER_DATA alone changes nothing");
+    xd::cli::SetEnvUtf8("RECOMPLAUNCHER", "1");
+    check(run({"a.iso"}) == given && env("XD_DATA_FOLDER") == given && env("RECOMPLAUNCHER_DATA").empty(),
+          "under RecompLauncher its folder is the data folder");
+    check(run({"a.iso"}).empty() && env("XD_DATA_FOLDER") == given, "the game the launcher starts keeps that folder");
+    xd::cli::SetEnvUtf8("XD_DATA_FOLDER", "");
+    xd::cli::SetEnvUtf8("RECOMPLAUNCHER_DATA", given);
+    check(run({"--data-folder", other.c_str()}) == other && env("XD_DATA_FOLDER") == other, "--data-folder still wins");
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+  }
 
   std::printf(sOk ? "PASS\n" : "FAILED\n");
   return sOk ? 0 : 1;

@@ -7472,10 +7472,11 @@ void App::DrawIconSection() {
            "your data folder)."));
   }
   ImGui::Dummy(ImVec2(0, 4 * scale_));
-  if (!sys::ShortcutsHere()) {
+  const bool shortcuts = !game_.shortcutTarget.empty();
+  if (shortcuts && !sys::ShortcutsHere()) {
     Dim(Tr("There is no shortcut to make on this system: drag the Pokemon XD app to the Dock, or keep it in "
            "Applications."));
-  } else {
+  } else if (shortcuts) {
     if (ImGui::Button(Lbl(Fmt(Tr("Create %s shortcut"), ProgramsName().c_str()).c_str(),
                           (std::string("Create ") + sys::ProgramsFolderName() + " shortcut").c_str())
                           .c_str())) {
@@ -12805,7 +12806,7 @@ int App::Run() {
     StartWorker("");
   }
   FindVersions();
-  if (layout_.macApp && layout_.valid) {
+  if (layout_.macApp && layout_.valid && !game_.updates.off) {
     std::string why;
     if (eu::MacApplyPending(layout_, why)) {
       Log("updates: an update was waiting: the update helper puts it in place, then opens the app");
@@ -12816,7 +12817,7 @@ int App::Run() {
   }
   Log("version " + (game_.updates.version.empty() ? std::string("?") : game_.updates.version) + " (" +
       (layout_.valid ? "player's folder, " + layout_.running : std::string("not in a player's folder")) + "); updates " +
-      (game_.updates.Active() ? "available" : "not set up in this build"));
+      (game_.updates.Active() ? "available" : game_.updates.off ? "off (RecompLauncher)" : "not set up in this build"));
   LoadLauncherState();
   MaybeAskDataFolder();
   {

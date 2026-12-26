@@ -977,6 +977,7 @@ void SetUpUpdates(launcher::GameInfo::Updates& u, const fs::path& own) {
     u.version = XD_PORT_VERSION;
   }
   u.product = "pokemon-xd-pc";
+  u.off = xd::cli::UnderRecompLauncher();
   u.feedUrl = XD_UPDATE_FEED_URL;
   u.publicKey = XD_UPDATE_PUBLIC_KEY;
   const char* feed = std::getenv("XD_UPDATE_FEED");
@@ -1527,6 +1528,9 @@ int main(int argc, char** argv) {
   }
   if (!fs::exists(game.shortcutTarget, ec)) {
     game.shortcutTarget = sys::ProgramFile();
+  }
+  if (xd::cli::UnderRecompLauncher()) {
+    game.shortcutTarget.clear();
   }
   game.iconFolder = xd::UserFolder() / L"icons";
   game.backgroundFolder = xd::UserFolder() / L"backgrounds";
