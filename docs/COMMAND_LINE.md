@@ -37,6 +37,19 @@ Examples:
               "Pokemon XD.app/Contents/MacOS/xd_launcher" --no-launcher --save "Nuzlocke run"
     A second set of saves, kept apart:   --data-folder D:\xd-test
 
+## Started from RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) is another project's launcher that downloads the port, keeps it up to date and starts it.
+
+- **Your saves, settings, mods and packs stay where they always are** (the table below). Starting through RecompLauncher or directly
+  shows the same ones; nothing is copied or moved. The port does not read `RECOMPLAUNCHER_DATA`.
+- **The port's own updater is off** when RecompLauncher starts it (`RECOMPLAUNCHER=1`): RecompLauncher installs the updates.
+  If you also updated from inside the port's launcher earlier, the newer of the two versions is the one that starts.
+- **RecompLauncher does not back up your saves** (our file for it names no save folders). The launcher's own save backups
+  (Save page) work as always.
+- Linux, RecompLauncher installed as a **Flatpak**: its sandbox gives every game a data folder of its own, so saves you made
+  outside it are not listed there. They are not gone: they are still in `~/.local/share/Pokemon XD`.
+
 ## Where your data is kept
 
 Saves, settings, mods, logs, bug reports and the shader cache are in one data folder:

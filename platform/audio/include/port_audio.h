@@ -33,6 +33,8 @@ typedef struct {
 
 void PortAudio_GetStats(PortAudioStats* out);
 
+int PortAudio_WriteSoundReport(const char* path);
+
 int PortAudio_QueuedMs(void);
 
 uint32_t PortAudio_TroubleCount(void);

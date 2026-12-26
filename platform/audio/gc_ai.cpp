@@ -2,6 +2,7 @@
 #include <port_audio.h>
 #include <port_mod_sound.h>
 #include <settings.h>
+#include "sound_watch.h"
 #include "time_stretch.h"
 
 #include <SDL3/SDL_audio.h>
@@ -187,6 +188,8 @@ std::atomic<bool> sPullSkip{true};
 std::atomic<uint32_t> sTrouble{0};
 std::atomic<uint32_t> sTroubleMs10{0};
 std::atomic<uint64_t> sUnfrozenNs{0};
+port_audio::SoundWatch sWatch;
+std::atomic<float> sWatchGain{1.f};
 
 #ifdef __ANDROID__
 std::atomic<int> sCardThreadNice{1000};
@@ -396,6 +399,7 @@ void SDLCALL on_device_wants(void*, SDL_AudioStream*, int additional, int total)
         sTrouble.fetch_add(1, std::memory_order_relaxed);
         sTroubleMs10.fetch_add(static_cast<uint32_t>((gapMs - bufMs) * 10.0), std::memory_order_relaxed);
       }
+      sWatch.Pull(now, static_cast<uint32_t>(gapMs * 1000.0), 0);
       if (gapMs > sPullLongestMs.load(std::memory_order_relaxed)) sPullLongestMs.store(static_cast<uint32_t>(gapMs), std::memory_order_relaxed);
     }
   }
@@ -406,6 +410,7 @@ void SDLCALL on_device_wants(void*, SDL_AudioStream*, int additional, int total)
     }
     sStarved++;
     sStarvedBytes += static_cast<uint32_t>(additional);
+    sWatch.Pull(SDL_GetTicksNS(), 0, static_cast<uint32_t>(additional / 4.0 * 10000.0 / kSampleRate));
     if (SDL_GetTicksNS() - sUnfrozenNs.load(std::memory_order_relaxed) > 500'000'000ull) {
       sTrouble.fetch_add(1, std::memory_order_relaxed);
       sTroubleMs10.fetch_add(static_cast<uint32_t>(additional / 4.0 * 10000.0 / kSampleRate), std::memory_order_relaxed);
@@ -419,8 +424,7 @@ int limiter_env() {
   return v;
 }
 
-void SDLCALL limit_postmix(void*, const SDL_AudioSpec* spec, float* buffer, int bytes) {
-  if (spec == nullptr || spec->format != SDL_AUDIO_F32) return;
+void limit_peaks(float* buffer, int bytes) {
   const int forced = limiter_env();
   if (!(forced == 1 || (forced < 0 && sLimiterOn.load(std::memory_order_relaxed) != 0))) return;
   const int n = bytes / static_cast<int>(sizeof(float));
@@ -433,6 +437,16 @@ void SDLCALL limit_postmix(void*, const SDL_AudioSpec* spec, float* buffer, int 
     } else if (a != a) {
       buffer[i] = 0.f;
     }
+  }
+}
+
+void SDLCALL limit_postmix(void*, const SDL_AudioSpec* spec, float* buffer, int bytes) {
+  if (spec == nullptr || spec->format != SDL_AUDIO_F32 || spec->channels < 1) return;
+  limit_peaks(buffer, bytes);
+  const float gain = sWatchGain.load(std::memory_order_relaxed);
+  if (gain > 0.01f) {
+    sWatch.Look(port_audio::SoundWatch::kCard, buffer, bytes / static_cast<int>(sizeof(float)) / spec->channels, spec->channels, spec->freq,
+                1.f / gain, SDL_GetTicksNS());
   }
 }
 
@@ -616,13 +630,14 @@ int reserve_on_block(int queuedBytes, bool counted) {
   return padBytes;
 }
 
-void steer_rate(int queuedBytes) {
+float steer_rate(int queuedBytes) {
   static double smoothedMs = kTargetQueuedMs;
   const double ms = queuedBytes / 4.0 * 1000.0 / kSampleRate;
   smoothedMs += (ms - smoothedMs) * 0.05;
   double ratio = 1.0 + (smoothedMs - sReserve.targetMs) / kTargetQueuedMs * 0.005;
   ratio = ratio < 0.995 ? 0.995 : ratio > 1.005 ? 1.005 : ratio;
   SDL_SetAudioStreamFrequencyRatio(sStream, static_cast<float>(ratio));
+  return static_cast<float>(ratio);
 }
 
 std::atomic<int> sSpeedFactor{1};
@@ -686,6 +701,9 @@ void take_block(void*, void*) {
     sNonSilent += sound ? 1 : 0;
     dump_open();
     dump_block(sConvert.data(), length);
+    sWatch.Look(port_audio::SoundWatch::kGame, sConvert.data(), static_cast<int>(length / 4), 2, kSampleRate, 1.f / 32768.f, SDL_GetTicksNS());
+    sWatch.Piece(SDL_GetTicksNS(), sConvert.data(), length / 2);
+    const uint32_t droppedBefore = sDropped;
     if (sSpeedFactor.load(std::memory_order_relaxed) <= 1 && sSlowMotion.load(std::memory_order_relaxed) >= 1.0f && sStretch.Active()) {
       sStretched.clear();
       sStretch.Flush(sStretched);
@@ -736,7 +754,8 @@ void take_block(void*, void*) {
       } else {
         sDropped++;
       }
-      steer_rate(queued);
+      const float ratio = steer_rate(queued);
+      sWatch.Queue(SDL_GetTicksNS(), static_cast<uint32_t>(queued / 4.0 * 10000.0 / kSampleRate), ratio, sDropped != droppedBefore);
 #ifndef _WIN32
       static uint64_t lastReportNs = 0;
       static uint32_t lastStarved = 0, lastStarvedBytes = 0, lastPadded = 0, lastLate = 0;
@@ -892,6 +911,37 @@ int PortAudio_QueuedMs(void) {
   SDL_AudioStream* const stream = sStream;
   if (stream == nullptr || sPaused || sFrozen.load(std::memory_order_relaxed)) return -1;
   return static_cast<int>(static_cast<double>(SDL_GetAudioStreamQueued(stream)) * 1000.0 / (kSampleRate * 4.0));
+}
+
+int PortAudio_WriteSoundReport(const char* path) {
+  std::FILE* f = nullptr;
+#ifdef _WIN32
+  wchar_t wide[1024];
+  if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 1024) == 0) return 0;
+  f = _wfopen(wide, L"wb");
+#else
+  f = std::fopen(path, "wb");
+#endif
+  if (f == nullptr) return 0;
+  std::fprintf(f, "The sound of the last two minutes, in numbers (no sound is kept here).\r\n"
+                  "A click = a sudden jump that the sound around it does not have. In the game's sound and at the sound card: the game made it.\r\n"
+                  "Only at the sound card: the program's last step made it. None at the moment a player heard one: it came after the program\r\n"
+                  "(driver, cable, speakers, TV). A sharp game sound can count as a click too.\r\n"
+                  "Repeated = an old piece of sound played again in place of a new one. One burst while the game loads is normal (the GameCube does\r\n"
+                  "it too); a few in many seconds are a fault of the program, each one a click.\r\n\r\n");
+  SDL_AudioSpec dev{};
+  int frames = 0;
+  const char* name = nullptr;
+  if (sStream != nullptr) {
+    const SDL_AudioDeviceID id = SDL_GetAudioStreamDevice(sStream);
+    if (SDL_GetAudioDeviceFormat(id, &dev, &frames)) name = SDL_GetCurrentAudioDriver();
+  }
+  std::fprintf(f, "sound card: %d Hz, %d channels, %d sample frames a buffer, through %s\r\n", dev.freq, dev.channels, frames, name != nullptr ? name : "(none)");
+  std::fprintf(f, "volume %.2f, reserve aimed for %u ms, peak limiter %s\r\n\r\n", static_cast<double>(sWatchGain.load()), sReserve.targetNow.load(),
+               limiter_env() == 1 || (limiter_env() < 0 && sLimiterOn.load() != 0) ? "on" : "off");
+  sWatch.Write(f, SDL_GetTicksNS());
+  const bool ok = std::ferror(f) == 0;
+  return (std::fclose(f) == 0 && ok) ? 1 : 0;
 }
 
 uint32_t PortAudio_TroubleCount(void) { return sTrouble.load(std::memory_order_relaxed); }

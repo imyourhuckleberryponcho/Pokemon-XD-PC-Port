@@ -7,6 +7,14 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.23
+
+- **Sound crackle fixed.** During play, the sound sometimes repeated a tiny piece (5 thousandths of a second) of what it had just played, several times a second in some rooms. You heard a light crackle over the music. This could happen on any computer. The game now makes every piece in time.
+- **Better bug reports for sound.** An F10 report now holds `sound.txt`: gaps, clicks and repeated pieces in the last two minutes. It has numbers only, no recording.
+- **Starting from RecompLauncher.** The port's own updater is now off there, because RecompLauncher installs the updates. Your saves, settings and mods stay exactly where they are, however you start the game. If an update from inside the port and one from RecompLauncher are both installed, the newer one starts.
+- **RecompLauncher's page for the port** now shows what the PC needs, opens the right log, report and mod folders on Linux and Mac, and asks for the disc image in its current way.
+- Thanks to **Xarishark** for the two pull requests these come from.
+
 ## 0.9.22
 
 - **The last small stutter with a sound crackle at high resolutions.** The picture for the save thumbnails is now made small by the graphics card itself, so the game no longer handles a full-size picture every 1.3 seconds (0.9.21 made this shorter, but on some computers it was still long enough to hear).

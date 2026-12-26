@@ -127,6 +127,12 @@ Choose your disc, how you want to play, your controls and mods, then press **Pla
   "Save my last play session..." saves the last time the game was played as one zip (log, button presses, card
   copies, settings) when the game made no report, e.g. it froze and was closed.
 
+Started by RecompLauncher (`RECOMPLAUNCHER=1`) the updater is off: no question, no check, no waiting Mac update put in
+place, and the card shows only the version and one line saying who installs updates. Nothing else changes (same data folder;
+`RECOMPLAUNCHER_DATA` is not read). The starter and the Linux start script start `game\` instead of the folder
+`game_folder.txt` names when `game\` holds a newer version (with or without RecompLauncher), unless one of the two keeps
+data inside itself. Test: `python tools/test_recomplauncher.py --build <bin>`.
+
 The Disc page ends with **Version and updates**: the version (from `version.txt` in the game folder, else the
 build's own), and, in a build with an update address, the updater's switch, "Check now", what was found and "Go
 back to the previous version" (below, "Updates").

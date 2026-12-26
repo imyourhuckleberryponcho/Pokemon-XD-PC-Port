@@ -64,6 +64,8 @@ aurora_copy_runtime_dlls(gx_fifo_test)
 
 add_executable(time_stretch_test time_stretch_test.cpp)
 
+add_executable(sound_watch_test sound_watch_test.cpp)
+
 add_executable(mod_sound_mixer_test mod_sound_mixer_test.cpp)
 
 add_executable(dsp_decode_test dsp_decode_test.cpp)

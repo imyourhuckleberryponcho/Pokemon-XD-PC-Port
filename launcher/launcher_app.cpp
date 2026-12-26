@@ -2826,6 +2826,9 @@ void App::DrawUpdateCard() {
     ImGui::TextColored(kFaint, Tr("(in the folder %s)"), layout_.running.c_str());
   }
   if (!u.Active()) {
+    if (u.off) {
+      Dim(Tr("RecompLauncher installs the updates for this copy."));
+    }
     EndCard();
     return;
   }
@@ -12805,7 +12808,7 @@ int App::Run() {
     StartWorker("");
   }
   FindVersions();
-  if (layout_.macApp && layout_.valid) {
+  if (layout_.macApp && layout_.valid && !game_.updates.off) {
     std::string why;
     if (eu::MacApplyPending(layout_, why)) {
       Log("updates: an update was waiting: the update helper puts it in place, then opens the app");
@@ -12816,7 +12819,7 @@ int App::Run() {
   }
   Log("version " + (game_.updates.version.empty() ? std::string("?") : game_.updates.version) + " (" +
       (layout_.valid ? "player's folder, " + layout_.running : std::string("not in a player's folder")) + "); updates " +
-      (game_.updates.Active() ? "available" : "not set up in this build"));
+      (game_.updates.Active() ? "available" : game_.updates.off ? "off (RecompLauncher)" : "not set up in this build"));
   LoadLauncherState();
   MaybeAskDataFolder();
   {

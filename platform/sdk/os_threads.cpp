@@ -657,7 +657,7 @@ bool pace_to(std::unique_lock<SchedMutex>& lock, int64_t t) {
   return true;
 }
 
-void raise_interrupt(std::unique_lock<SchedMutex>& lock, PendingIrq irq);
+void raise_interrupt(std::unique_lock<SchedMutex>& lock, PendingIrq irq, bool first = false);
 
 bool alarm_take(uint32_t recordedSite, uint32_t seq, PendingIrq* out, int64_t* when, bool peek, bool advance) {
   for (auto& [key, a] : gAlarms) {
@@ -866,12 +866,13 @@ void ensure_timer() {
   }
 }
 
-void raise_interrupt(std::unique_lock<SchedMutex>& lock, PendingIrq irq) {
+void raise_interrupt(std::unique_lock<SchedMutex>& lock, PendingIrq irq, bool first) {
   if (gSchedOn) {
     gIrqPool.push_back(std::move(irq));
     return;
   }
-  gPendingInterrupts.push_back(std::move(irq));
+  if (first) gPendingInterrupts.push_front(std::move(irq));
+  else gPendingInterrupts.push_back(std::move(irq));
   if (gYieldWaiting || gBusyWaiting) {
     gYieldCv.notify_all();
   }
@@ -1017,6 +1018,13 @@ void PortOS_RaiseInterrupt(void (*handler)(void*), void* arg) {
   const uint32_t site = irq_site(reinterpret_cast<uintptr_t>(handler), false);
   const uint32_t seq = ++gIrqSites[site - 1].seq;
   raise_interrupt(lock, PendingIrq{[handler, arg] { handler(arg); }, site, seq});
+}
+
+void PortOS_RaiseInterruptFirst(void (*handler)(void*), void* arg) {
+  std::unique_lock<SchedMutex> lock(gSched);
+  const uint32_t site = irq_site(reinterpret_cast<uintptr_t>(handler), false);
+  const uint32_t seq = ++gIrqSites[site - 1].seq;
+  raise_interrupt(lock, PendingIrq{[handler, arg] { handler(arg); }, site, seq}, true);
 }
 
 struct PortIrqNote {

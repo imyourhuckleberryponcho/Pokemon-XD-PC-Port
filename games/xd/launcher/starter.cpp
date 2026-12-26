@@ -98,6 +98,44 @@ std::vector<std::string> PointedFolders(const std::wstring& own) {
 
 std::wstring Widen(const std::string& ascii) { return std::wstring(ascii.begin(), ascii.end()); }
 
+bool VersionOf(const std::wstring& folder, unsigned (&parts)[4]) {
+  std::FILE* f = _wfopen((folder + L"\\version.txt").c_str(), L"rb");
+  if (f == nullptr) {
+    return false;
+  }
+  parts[0] = parts[1] = parts[2] = parts[3] = 0;
+  const int read = std::fscanf(f, " %u.%u.%u.%u", &parts[0], &parts[1], &parts[2], &parts[3]);
+  std::fclose(f);
+  return read >= 1;
+}
+
+bool HoldsData(const std::wstring& folder) {
+  return GetFileAttributesW((folder + L"\\portable").c_str()) != INVALID_FILE_ATTRIBUTES ||
+         GetFileAttributesW((folder + L"\\data_location.json").c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+bool GameIsNewer(const std::wstring& own, const std::vector<std::string>& pointed) {
+  for (const std::string& name : pointed) {
+    const std::wstring folder = own + L"\\" + Widen(name);
+    if (!IsFile(folder + L"\\xd_launcher.exe")) {
+      continue;
+    }
+    const std::wstring game = own + L"\\game";
+    unsigned a[4], b[4];
+    if (name == "game" || !IsFile(game + L"\\xd_launcher.exe") || !IsFile(game + L"\\xd.exe") || !VersionOf(game, a) ||
+        !VersionOf(folder, b) || HoldsData(game) || HoldsData(folder)) {
+      return false;
+    }
+    for (int i = 0; i < 4; i++) {
+      if (a[i] != b[i]) {
+        return a[i] > b[i];
+      }
+    }
+    return false;
+  }
+  return false;
+}
+
 bool ArgsWantWait(const std::wstring& args) {
   for (const wchar_t* option : {L"--no-launcher", L"--help", L"--version"}) {
     if (args.find(option) != std::wstring::npos) {
@@ -113,7 +151,11 @@ bool ArgsWantWait(const std::wstring& args) {
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   const std::wstring own = OwnFolder();
   std::vector<std::wstring> folders;
-  for (const std::string& name : PointedFolders(own)) {
+  const std::vector<std::string> pointed = PointedFolders(own);
+  if (GameIsNewer(own, pointed)) {
+    folders.push_back(own + L"\\game");
+  }
+  for (const std::string& name : pointed) {
     folders.push_back(own + L"\\" + Widen(name));
   }
   folders.push_back(own + L"\\game");

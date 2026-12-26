@@ -5,6 +5,7 @@
 #include "xd_user_folder.h"
 
 #include <crash_report.h>
+#include <port_audio.h>
 #include <port_log.h>
 #include <port_user_folder.h>
 #include <port_zip.h>
@@ -219,6 +220,9 @@ bool WriteBundle(Press& p) {
   }
   const std::string texturesPath = Utf8(p.folder / L"textures.txt");
   const bool texturesTxt = WithTimeout([texturesPath] { aurora_texture_report(texturesPath.c_str()); }, kStepTimeoutMs);
+  const std::string soundPath = Utf8(p.folder / L"sound.txt");
+  auto soundOk = std::make_shared<std::atomic<int>>(0);
+  const bool soundTxt = WithTimeout([soundPath, soundOk] { *soundOk = PortAudio_WriteSoundReport(soundPath.c_str()); }, kStepTimeoutMs) && *soundOk != 0;
   std::fflush(stdout);
   std::fflush(stderr);
   PortLog_Flush();
@@ -285,6 +289,7 @@ bool WriteBundle(Press& p) {
        << "\r\n";
   info << "textures.txt    "
        << (texturesTxt ? "the textures of the last picture: numbers and hashes only (no pictures)" : "(none)") << "\r\n";
+  info << "sound.txt       " << (soundTxt ? "the last two minutes of sound in numbers (clicks, gaps); no sound in it" : "(none)") << "\r\n";
   info << "settings.ini    " << (settings ? "the player's settings now" : "(none)") << "\r\n"
        << "mods.ini        " << (mods ? "the player's mod list now (the mods themselves are not copied)" : "(none)")
        << "\r\n";

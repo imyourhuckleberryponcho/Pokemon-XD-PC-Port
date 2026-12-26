@@ -27,7 +27,7 @@ extern void* MEM1Start;
 #include "../sdk/include/port_addr_window.h"
 
 extern "C" {
-void PortOS_RaiseInterrupt(void (*handler)(void*), void* arg);
+void PortOS_RaiseInterruptFirst(void (*handler)(void*), void* arg);
 void* ARGetStorageAddress(void);
 u32 ARGetSize(void);
 }
@@ -248,7 +248,7 @@ void launch_async(uint32_t mail) {
   sWorker->cv.notify_all();
   sInterruptQueued = true;
   sHandlerPredicted = true;
-  PortOS_RaiseInterrupt(dsp_interrupt, nullptr);
+  PortOS_RaiseInterruptFirst(dsp_interrupt, nullptr);
 }
 
 void raise_interrupt(void*) {
@@ -262,7 +262,7 @@ void raise_interrupt(void*) {
   }
   if (!sInterruptQueued) {
     sInterruptQueued = true;
-    PortOS_RaiseInterrupt(dsp_interrupt, nullptr);
+    PortOS_RaiseInterruptFirst(dsp_interrupt, nullptr);
   }
 }
 

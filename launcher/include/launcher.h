@@ -359,7 +359,8 @@ struct GameInfo {
     std::filesystem::path stagingFolder;
     std::string starterName;
     std::vector<std::string> requiredFiles;
-    bool Active() const { return !feedUrl.empty() && !publicKey.empty() && !product.empty(); }
+    bool off = false;
+    bool Active() const { return !off && !feedUrl.empty() && !publicKey.empty() && !product.empty(); }
   } updates;
   struct ModBrowser {
     std::string api = "https://gamebanana.com/apiv11";

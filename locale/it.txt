@@ -13663,3 +13663,6 @@
 
 = Which Forme should it take?
 > Quale Forma deve assumere?
+
+= RecompLauncher installs the updates for this copy.
+> RecompLauncher installa gli aggiornamenti di questa copia.

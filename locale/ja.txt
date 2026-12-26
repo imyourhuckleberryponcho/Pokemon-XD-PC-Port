@@ -13656,3 +13656,6 @@
 
 = Which Forme should it take?
 > どの フォルムに しますか？
+
+= RecompLauncher installs the updates for this copy.
+> このコピーの更新はRecompLauncherがインストールします。
