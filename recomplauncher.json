@@ -54,20 +54,27 @@
             }
         }
     },
+    "saves": [
+        "{data}/USA",
+        "{data}/playthroughs",
+        "{data}/saves",
+        "{data}/mod_modes",
+        "{data}/xg"
+    ],
     "folders": {
         "logs": [
             {
-                "path": "{appdata}/Pokemon XD/logs"
+                "path": "{data}/logs"
             }
         ],
         "reports": [
             {
-                "path": "{appdata}/Pokemon XD/reports"
+                "path": "{data}/reports"
             }
         ],
         "mods": [
             {
-                "path": "{appdata}/Pokemon XD/mods"
+                "path": "{data}/mods"
             }
         ]
     },
