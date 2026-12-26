@@ -1252,6 +1252,9 @@ foreach (_src ${XD_GAME_SOURCES})
   if (_src MATCHES "/people/peopleSave\\.cpp$")
     list(APPEND _defs "peopleClose=PortXD_RestoreClose")
   endif ()
+  if (_src MATCHES "/GScolsys/GScolsys2\\.cpp$")
+    list(APPEND _defs "floorRegisterModule=PortXD_ColsysRegister")
+  endif ()
   if (_src MATCHES "/people/people\\.cpp$")
     list(APPEND _defs "floorFreeResource=PortXD_PeopleFreeResource")
   endif ()
@@ -1713,7 +1716,7 @@ set(XD_PROGRAM_LIBS xd_port engine_presence engine_net xd_legality xd_legality_d
   aurora::core aurora::gx aurora::os aurora::pad aurora::vi aurora::mtx aurora::card aurora::dvd aurora::si
   aurora::thp aurora::main)
 
-set(XD_PROGRAM_PORT_SOURCES src/boot.c src/cli_boot.cpp src/disc_tables.cpp src/disc_verify.c src/disc_choice.cpp src/game_new.cpp src/heap_check.cpp src/heap_model.cpp src/fsys_overflow.cpp src/floor_places.cpp src/musyx_dsp_program.c
+set(XD_PROGRAM_PORT_SOURCES src/boot.c src/cli_boot.cpp src/disc_tables.cpp src/disc_verify.c src/disc_choice.cpp src/game_new.cpp src/heap_check.cpp src/heap_model.cpp src/fsys_overflow.cpp src/floor_places.cpp src/wall_state.cpp src/musyx_dsp_program.c
   src/renderdoc_capture.c src/screenshot.cpp src/bug_report.cpp src/report_scrub.cpp src/settings_boot.cpp src/mods_boot.cpp src/languages_boot.cpp src/menu_sprite_map.cpp src/gslog_port.cpp src/state_dump.cpp src/timing_log.cpp src/cpu_cost_hooks.cpp src/fsys_unpack_cost.cpp src/dvd_open_cost.cpp src/bound_walk_cost.cpp src/perf_marks.cpp src/cpu_counters.cpp src/warp.cpp src/render_icon.cpp src/pack_motions.cpp src/shader_prep.cpp src/pc_load.cpp src/dsp_coef.cpp src/layer_fifo.cpp
   src/data/rel_link.cpp src/data/main_program_map.cpp src/dev_menu.cpp src/task_stacks.cpp src/input_ticks.cpp src/text_guard.cpp src/cheats.cpp src/cheats_hooks.cpp
   src/deck_hidden_ability.cpp

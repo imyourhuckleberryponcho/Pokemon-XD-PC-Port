@@ -1,0 +1,334 @@
+diff --git a/cmake/aurora_gx.cmake b/cmake/aurora_gx.cmake
+index fc1849e..6cd447b 100644
+--- a/cmake/aurora_gx.cmake
++++ b/cmake/aurora_gx.cmake
+@@ -7,6 +7,7 @@ add_library(aurora_gx STATIC
+         lib/gfx/present_target.cpp
+         lib/gfx/pipeline_cache.cpp
+         lib/gfx/readback/color_layout.cpp
++        lib/gfx/readback/color_shrink.cpp
+         lib/gfx/readback/copy_pack.cpp
+         lib/gfx/readback/efb_gather.cpp
+         lib/gfx/readback/gpu.cpp
+diff --git a/include/dolphin/gx/GXAurora.h b/include/dolphin/gx/GXAurora.h
+index add5cae..22cdfa9 100644
+--- a/include/dolphin/gx/GXAurora.h
++++ b/include/dolphin/gx/GXAurora.h
+@@ -499,6 +499,12 @@ GXBool AuroraReadbackCaptureCopies(AuroraReadbackStream stream, const AuroraRead
+  */
+ GXBool AuroraReadbackCaptureColor(AuroraReadbackStream stream, u64 key, u32* width, u32* height);
+ 
++/**
++ * (port patch 0081) Like AuroraReadbackCaptureColor, but a picture wider than `maxWidth` is made that small on the
++ * graphics card first (same shape, box filter), so only the small one is read back. 0: full size.
++ */
++GXBool AuroraReadbackCaptureColorSmall(AuroraReadbackStream stream, u64 key, u32 maxWidth, u32* width, u32* height);
++
+ /**
+  * Like AuroraReadbackCaptureColor, but written into the command stream: the colour is taken when the GPU side
+  * reaches this point, not when the CPU calls it. For commands recorded into a FIFO that is drawn later (an
+diff --git a/lib/dolphin/gx/GXAurora.cpp b/lib/dolphin/gx/GXAurora.cpp
+index bb8a952..1d61aa4 100644
+--- a/lib/dolphin/gx/GXAurora.cpp
++++ b/lib/dolphin/gx/GXAurora.cpp
+@@ -216,6 +216,10 @@ GXBool AuroraReadbackCaptureColor(AuroraReadbackStream stream, u64 key, u32* wid
+   return aurora::gfx::readback::capture_color(stream, key, width, height) ? GX_TRUE : GX_FALSE;
+ }
+ 
++GXBool AuroraReadbackCaptureColorSmall(AuroraReadbackStream stream, u64 key, u32 maxWidth, u32* width, u32* height) {
++  return aurora::gfx::readback::capture_color(stream, key, width, height, maxWidth) ? GX_TRUE : GX_FALSE;
++}
++
+ GXBool AuroraReadbackCaptureColorInStream(AuroraReadbackStream stream, u64 key) {
+   return aurora::gx::readback::capture_color_in_stream(stream, key);
+ }
+diff --git a/lib/gfx/readback/color_shrink.cpp b/lib/gfx/readback/color_shrink.cpp
+new file mode 100644
+index 0000000..7ebcccd
+--- /dev/null
++++ b/lib/gfx/readback/color_shrink.cpp
+@@ -0,0 +1,156 @@
++// (port patch 0081) The colour picture made small on the graphics card before it is read back. A picture at 4x
++// resolution is 26 MB: allocated, copied twice and thrown away for a 256 pixel wide save thumbnail, it held up the
++// game's thread for tens of milliseconds on some PCs. Box filter: each pixel is the average of the source pixels
++// under it, the same rectangles as the port's own Shrink (engine/memcard/save_thumbnail.cpp).
++#include "gpu.hpp"
++
++#include "../../webgpu/gpu.hpp"
++
++#include <array>
++#include <cstring>
++
++namespace aurora::gfx::readback::gpu {
++namespace {
++using webgpu::g_device;
++
++constexpr auto Format = wgpu::TextureFormat::RGBA8Unorm;
++
++constexpr const char* Shader = R"(
++struct Params {
++    src: vec2u,
++    dst: vec2u,
++}
++@group(0) @binding(0) var picture: texture_2d<f32>;
++@group(0) @binding(1) var<uniform> params: Params;
++
++@vertex
++fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
++    let corner = vec2f(f32((index << 1u) & 2u), f32(index & 2u));
++    return vec4f(corner * 2.0 - 1.0, 0.0, 1.0);
++}
++
++@fragment
++fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
++    let at = vec2u(position.xy);
++    let first = at * params.src / params.dst;
++    let last = min(max(first + 1u, (at + 1u) * params.src / params.dst), params.src);
++    var sum = vec3f(0.0);
++    for (var y = first.y; y < last.y; y++) {
++        for (var x = first.x; x < last.x; x++) {
++            sum += textureLoad(picture, vec2u(x, y), 0).rgb;
++        }
++    }
++    let size = last - first;
++    return vec4f(sum / f32(max(size.x * size.y, 1u)), 1.0);
++}
++)";
++
++wgpu::BindGroupLayout g_bindGroupLayout;
++wgpu::RenderPipeline g_pipeline;
++
++void ensure_pipeline() {
++  if (g_pipeline) {
++    return;
++  }
++  const std::array entries{
++      wgpu::BindGroupLayoutEntry{
++          .binding = 0,
++          .visibility = wgpu::ShaderStage::Fragment,
++          .texture = wgpu::TextureBindingLayout{.sampleType = wgpu::TextureSampleType::UnfilterableFloat,
++                                                .viewDimension = wgpu::TextureViewDimension::e2D},
++      },
++      wgpu::BindGroupLayoutEntry{
++          .binding = 1,
++          .visibility = wgpu::ShaderStage::Fragment,
++          .buffer = wgpu::BufferBindingLayout{.type = wgpu::BufferBindingType::Uniform},
++      },
++  };
++  const wgpu::BindGroupLayoutDescriptor layoutDescriptor{
++      .label = "Readback Shrink Bind Group Layout",
++      .entryCount = entries.size(),
++      .entries = entries.data(),
++  };
++  g_bindGroupLayout = g_device.CreateBindGroupLayout(&layoutDescriptor);
++  const wgpu::ShaderSourceWGSL source{wgpu::ShaderSourceWGSL::Init{.code = Shader}};
++  const wgpu::ShaderModuleDescriptor moduleDescriptor{
++      .nextInChain = &source,
++      .label = "Readback Shrink",
++  };
++  const auto module = g_device.CreateShaderModule(&moduleDescriptor);
++  const wgpu::PipelineLayoutDescriptor pipelineLayoutDescriptor{
++      .bindGroupLayoutCount = 1,
++      .bindGroupLayouts = &g_bindGroupLayout,
++  };
++  const wgpu::ColorTargetState target{.format = Format};
++  const wgpu::FragmentState fragment{
++      .module = module,
++      .entryPoint = "fs_main",
++      .targetCount = 1,
++      .targets = &target,
++  };
++  const wgpu::RenderPipelineDescriptor descriptor{
++      .label = "Readback Shrink",
++      .layout = g_device.CreatePipelineLayout(&pipelineLayoutDescriptor),
++      .vertex = wgpu::VertexState{.module = module, .entryPoint = "vs_main"},
++      .primitive = wgpu::PrimitiveState{.topology = wgpu::PrimitiveTopology::TriangleList},
++      .fragment = &fragment,
++  };
++  g_pipeline = g_device.CreateRenderPipeline(&descriptor);
++}
++} // namespace
++
++void shutdown_color_shrink() {
++  g_pipeline = {};
++  g_bindGroupLayout = {};
++}
++
++wgpu::Texture encode_color_shrink(const wgpu::CommandEncoder& cmd, const Job& job) {
++  ensure_pipeline();
++  const wgpu::TextureDescriptor textureDescriptor{
++      .label = "Readback Shrink",
++      .usage = wgpu::TextureUsage::RenderAttachment | wgpu::TextureUsage::CopySrc,
++      .size = {job.colorWidth, job.colorHeight, 1},
++      .format = Format,
++  };
++  const auto small = g_device.CreateTexture(&textureDescriptor);
++  const std::array<uint32_t, 4> params{job.shrinkFromWidth, job.shrinkFromHeight, job.colorWidth, job.colorHeight};
++  const wgpu::BufferDescriptor bufferDescriptor{
++      .label = "Readback Shrink Params",
++      .usage = wgpu::BufferUsage::Uniform,
++      .size = sizeof(params),
++      .mappedAtCreation = true,
++  };
++  const auto buffer = g_device.CreateBuffer(&bufferDescriptor);
++  if (void* to = buffer.GetMappedRange(0, sizeof(params))) {
++    std::memcpy(to, params.data(), sizeof(params));
++  }
++  buffer.Unmap();
++  const std::array entries{
++      wgpu::BindGroupEntry{.binding = 0, .textureView = job.colorTexture.CreateView()},
++      wgpu::BindGroupEntry{.binding = 1, .buffer = buffer, .size = sizeof(params)},
++  };
++  const wgpu::BindGroupDescriptor bindGroupDescriptor{
++      .label = "Readback Shrink Bind Group",
++      .layout = g_bindGroupLayout,
++      .entryCount = entries.size(),
++      .entries = entries.data(),
++  };
++  const wgpu::RenderPassColorAttachment attachment{
++      .view = small.CreateView(),
++      .loadOp = wgpu::LoadOp::Clear,
++      .storeOp = wgpu::StoreOp::Store,
++  };
++  const wgpu::RenderPassDescriptor passDescriptor{
++      .label = "Readback Shrink",
++      .colorAttachmentCount = 1,
++      .colorAttachments = &attachment,
++  };
++  const auto pass = cmd.BeginRenderPass(&passDescriptor);
++  pass.SetPipeline(g_pipeline);
++  pass.SetBindGroup(0, g_device.CreateBindGroup(&bindGroupDescriptor));
++  pass.Draw(3);
++  pass.End();
++  return small;
++}
++
++} // namespace aurora::gfx::readback::gpu
+diff --git a/lib/gfx/readback/gpu.cpp b/lib/gfx/readback/gpu.cpp
+index 22a8f59..08443fa 100644
+--- a/lib/gfx/readback/gpu.cpp
++++ b/lib/gfx/readback/gpu.cpp
+@@ -106,6 +106,7 @@ void shutdown() {
+     shutdown_efb_gather();
+     shutdown_copy_pack();
+   }
++  shutdown_color_shrink();
+   g_scratch = {};
+   g_scratchBytes = 0;
+   std::lock_guard lock{g_poolMutex};
+@@ -130,7 +131,8 @@ void encode_job(const wgpu::CommandEncoder& cmd, detail::FramePacket& frame, con
+   if (job->kind == JobKind::Color) {
+     job->bufferBytes = staging_bucket(uint64_t{job->colorRowPitch} * job->colorHeight);
+     job->buffer = acquire_buffer(job->bufferBytes);
+-    const wgpu::TexelCopyTextureInfo source{.texture = job->colorTexture};
++    const wgpu::TexelCopyTextureInfo source{
++        .texture = job->shrinkFromWidth != 0 ? encode_color_shrink(cmd, *job) : job->colorTexture};
+     const wgpu::TexelCopyBufferInfo destination{
+         .layout =
+             {
+diff --git a/lib/gfx/readback/gpu.hpp b/lib/gfx/readback/gpu.hpp
+index 43aabd7..2167962 100644
+--- a/lib/gfx/readback/gpu.hpp
++++ b/lib/gfx/readback/gpu.hpp
+@@ -29,6 +29,10 @@ void initialize_copy_pack();
+ void shutdown_copy_pack();
+ void encode_copy_pack(const wgpu::CommandEncoder& cmd, const Job& job, const wgpu::Buffer& out);
+ 
++// (port patch 0081) The colour picture drawn small (job.colorWidth x colorHeight, RGBA8) into a texture of its own
++wgpu::Texture encode_color_shrink(const wgpu::CommandEncoder& cmd, const Job& job);
++void shutdown_color_shrink();
++
+ inline void dispatch_linear(const wgpu::ComputePassEncoder& pass, uint32_t workgroups) {
+   constexpr uint32_t MaxX = 65535;
+   const uint32_t x = std::min(workgroups, MaxX);
+diff --git a/lib/gfx/readback/readback.hpp b/lib/gfx/readback/readback.hpp
+index b29d92e..975cc2b 100644
+--- a/lib/gfx/readback/readback.hpp
++++ b/lib/gfx/readback/readback.hpp
+@@ -111,6 +111,8 @@ struct Job {
+   uint32_t colorHeight = 0;
+   uint32_t colorRowPitch = 0;
+   wgpu::TextureFormat colorFormat = wgpu::TextureFormat::Undefined;
++  uint32_t shrinkFromWidth = 0; // (port patch 0081) not 0: the source's size; drawn small first
++  uint32_t shrinkFromHeight = 0;
+ 
+   // EFB gather inputs
+   wgpu::TextureView depthView;
+@@ -141,10 +143,11 @@ StreamHandle create_stream();
+ void destroy_stream(StreamHandle stream);
+ bool valid_stream(StreamHandle stream) noexcept;
+ uint64_t next_sequence(StreamHandle stream) noexcept; // 0 if invalid
+-bool capture_color(StreamHandle stream, uint64_t key = 0, uint32_t* width = nullptr, uint32_t* height = nullptr);
++bool capture_color(StreamHandle stream, uint64_t key = 0, uint32_t* width = nullptr, uint32_t* height = nullptr,
++                   uint32_t maxWidth = 0);
+ // The same from the command processor (GX_AURORA_READBACK_CAPTURE_COLOR): no drain, the sequence from the command.
+ bool capture_color_at(StreamHandle stream, uint64_t sequence, uint64_t key, uint32_t* width = nullptr,
+-                      uint32_t* height = nullptr);
++                      uint32_t* height = nullptr, uint32_t maxWidth = 0);
+ void copy_bgra_to_rgba(uint8_t* dst, const uint8_t* src, size_t pixels) noexcept;
+ void copy_color_rows(uint8_t* dst, const uint8_t* src, size_t width, size_t height, size_t rowPitch,
+                      bool bgra) noexcept;
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index b447e91..bd62b29 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -1457,13 +1457,14 @@ bool resolve_pass(const ResolveDesc& desc, ResolvedTargets& out) {
+   return true;
+ }
+ 
+-bool readback::capture_color(StreamHandle stream, uint64_t key, uint32_t* widthOut, uint32_t* heightOut) {
++bool readback::capture_color(StreamHandle stream, uint64_t key, uint32_t* widthOut, uint32_t* heightOut,
++                             uint32_t maxWidth) {
+   gx::fifo::drain();
+-  return capture_color_at(stream, next_sequence(stream), key, widthOut, heightOut);
++  return capture_color_at(stream, next_sequence(stream), key, widthOut, heightOut, maxWidth);
+ }
+ 
+ bool readback::capture_color_at(StreamHandle stream, uint64_t sequence, uint64_t key, uint32_t* widthOut,
+-                                uint32_t* heightOut) {
++                                uint32_t* heightOut, uint32_t maxWidth) {
+   if (!g_recorder.active() || g_recorder.currentRenderPass == UINT32_MAX || !valid_stream(stream)) {
+     return false;
+   }
+@@ -1477,9 +1478,16 @@ bool readback::capture_color_at(StreamHandle stream, uint64_t sequence, uint64_t
+     return false;
+   }
+   // Only the displayed lines, not the EFB's hidden ones below them.
+-  const auto height = get_render_target_display_size().y;
+-
+-  const auto bytes = uint64_t{color.size.width} * height * 4;
++  const auto fullHeight = get_render_target_display_size().y;
++  // (port patch 0081) Wider than the caller wants: made small on the graphics card, same shape.
++  const bool shrink = maxWidth != 0 && color.size.width > maxWidth;
++  const uint32_t width = shrink ? maxWidth : color.size.width;
++  const uint32_t height =
++      shrink ? std::max<uint32_t>(1, static_cast<uint32_t>((uint64_t{fullHeight} * maxWidth + color.size.width / 2) /
++                                                           color.size.width))
++             : fullHeight;
++
++  const auto bytes = uint64_t{width} * height * 4;
+   if (bytes > UINT32_MAX) {
+     return false;
+   }
+@@ -1494,14 +1502,16 @@ bool readback::capture_color_at(StreamHandle stream, uint64_t sequence, uint64_t
+   }
+ 
+   job->colorTexture = pass.copySourceTexture;
+-  job->colorWidth = color.size.width;
++  job->colorWidth = width;
+   job->colorHeight = height;
+-  job->colorRowPitch = AURORA_ALIGN(color.size.width * 4, 256);
+-  job->colorFormat = color.format;
+-  job->packet->imageWidth = color.size.width;
++  job->colorRowPitch = AURORA_ALIGN(width * 4, 256);
++  job->colorFormat = shrink ? wgpu::TextureFormat::RGBA8Unorm : color.format;
++  job->shrinkFromWidth = shrink ? color.size.width : 0;
++  job->shrinkFromHeight = shrink ? fullHeight : 0;
++  job->packet->imageWidth = width;
+   job->packet->imageHeight = height;
+   if (widthOut) {
+-    *widthOut = color.size.width;
++    *widthOut = width;
+   }
+   if (heightOut) {
+     *heightOut = height;

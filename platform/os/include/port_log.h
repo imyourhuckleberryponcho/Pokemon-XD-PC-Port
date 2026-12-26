@@ -16,6 +16,10 @@ const char* PortLog_Path(void);
 
 bool PortLog_CopyTail(const wchar_t* dest, size_t maxBytes);
 
+int PortLog_OriginalFd(int fd);
+
+void PortLog_HandBack(void);
+
 #ifdef __cplusplus
 }
 #endif

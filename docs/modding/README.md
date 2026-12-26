@@ -1,6 +1,6 @@
 # Modding Pokémon XD (Pokemon XD PC)
 
-> For Pokemon XD PC 0.9.21. The mod format is still young: parts marked "Experimental" can change.
+> For Pokemon XD PC 0.9.22. The mod format is still young: parts marked "Experimental" can change.
 >
 > Some pages name helper scripts in `tools/story/` and `tools/examples/` (story scripts, rooms, worked examples). They are in the public
 > repository. Run the Python ones with `python -I`. Anything that reads a disc asks for your own disc on the command line.

@@ -503,7 +503,12 @@ void PictureArrived(void* ctx, const uint8_t* rgba, uint32_t w, uint32_t h) {
       return;
     }
     if (rgba != nullptr && w > 0 && h > 0) {
-      KeepInBackground(rgba, w, h);
+      if (w <= th::kMaxWidth) {
+        sHist.emplace_back(sKeepStamp, th::Shrink(rgba, w, h));
+        if (sHist.size() > 12) sHist.erase(sHist.begin());
+      } else {
+        KeepInBackground(rgba, w, h);
+      }
     }
     if (EnvIs("XD_THUMBNAIL_LOG", "1")) std::fprintf(stderr, "[thumbnail] field picture kept (%u x %u)\n", w, h);
     return;
@@ -596,7 +601,7 @@ void ThumbnailFrame() {
     WriteIt(file, keep);
     if (!runFile.empty()) WriteIt(runFile, keep);
   }
-  else if (grab) PortShot_GamePicture(PictureArrived, file.empty() ? static_cast<void*>(&sKeepTag) : nullptr);
+  else if (grab) PortShot_GamePictureSmall(PictureArrived, file.empty() ? static_cast<void*>(&sKeepTag) : nullptr, th::kMaxWidth);
 }
 
 bool NewestFieldPicture(Picture& out) {

@@ -3,6 +3,7 @@
 #include "disc_tables.h"
 
 #include <crash_report.h>
+#include <signal.h>
 #include <port_log.h>
 #include <run_status.h>
 #include <port_message.h>
@@ -198,6 +199,7 @@ static void bug_report(void) {
   PortXD_BugReport(hwnd, VIGetRetraceCount(), PortVI_GetFlipCount());
 }
 void PortOS_SetResetShutdown(void (*fn)(void));
+void PortOS_SetOriginalStream(int (*fn)(int));
 static void reset_shutdown(void) {
   aurora_dvd_close();
   aurora_shutdown();
@@ -594,6 +596,9 @@ int aurora_main(int argc, char** argv) {
     extern void PortAndroid_DrawProcessStart(void);
     PortAndroid_DrawProcessStart();
   }
+#endif
+#ifndef __ANDROID__
+  signal(SIGPIPE, SIG_IGN);
 #endif
 #if defined(__linux__) && !defined(__ANDROID__)
   linux_heap_low_enough(argv);
@@ -1316,6 +1321,9 @@ int aurora_main(int argc, char** argv) {
   }
   PortDisc_InstallOverlayInAurora();
   PortOS_SetResetShutdown(reset_shutdown);
+#if !defined(_WIN32) && !defined(__ANDROID__)
+  PortOS_SetOriginalStream(PortLog_OriginalFd);
+#endif
 
   PortXD_RegisterMainProgramMap();
   {

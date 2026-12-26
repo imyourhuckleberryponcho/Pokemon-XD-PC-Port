@@ -7,6 +7,12 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.22
+
+- **The last small stutter with a sound crackle at high resolutions.** The picture for the save thumbnails is now made small by the graphics card itself, so the game no longer handles a full-size picture every 1.3 seconds (0.9.21 made this shorter, but on some computers it was still long enough to hear).
+- **Linux and Mac: the game no longer freezes when it starts again by itself** (New Game with the Gen 4 or Gen 5-7 Pokemon, a changed mod list, another save, a soft reset). On some computers the new copy stopped before its window opened, so it looked like a crash on START.
+- **Invisible walls after Continue.** Saving in some rooms, closing the game and choosing Continue brought back walls and doors the story had already opened: Greevil's glass wall, doors at the Cipher Lab and on Citadark Isle, and others. The save now keeps them open. A save made before this version still has them closed once: leave the room and come back in.
+
 ## 0.9.21
 
 - **Stutter fixed at high resolutions.** Every 1.3 seconds the game takes a small picture for the save thumbnails; at 4x resolution and above that made one of the game's pictures late, a small regular hitch on any monitor. It is now made in the background.

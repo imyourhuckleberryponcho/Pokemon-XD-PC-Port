@@ -1071,7 +1071,7 @@ void after_saved(int slot) {
     p.width = kept.width, p.height = kept.height, p.rgba = std::move(kept.rgba);
     if (!f.empty() && th::WriteFile(f, p, error)) return;
   }
-  PortShot_GamePicture(thumb_arrived, nullptr);
+  PortShot_GamePictureSmall(thumb_arrived, nullptr, th::kMaxWidth);
 }
 
 void open_menu() {

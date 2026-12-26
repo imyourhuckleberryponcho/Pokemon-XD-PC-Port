@@ -13,11 +13,11 @@ local PLAIN_DOL_SHA1 = "ff9e752ead9914af0b363ae6c831a34ccce189d2" -- the plain P
 -- Looks decided (tester, 2026-11-30): full Colosseum height for everyone; Rui with the Snag Machine's arm piece only (no headset), May and Brendan
 -- with Michael's full machine, Wes with his own. heroes.json lists them in this order.
 local HEROES = {
-  {id = "wes", name = "Wes", variant = "h100_full", scale = "1.0", body = "ken_b1", snag = false, own = "xd_ken_a1.pkx", kind = "trainer", cut = 840},
-  {id = "brendan", name = "Brendan", variant = "h100_full", scale = "1.0", body = "agb_m_b1", snag = true, own = "xd_gba_rs_m_0101.pkx", kind = "copy", cut = 840},
-  {id = "rui", name = "Rui", variant = "h100_arm", scale = "1.0", body = "hizuki_b1", snag = true, arm = true, visorArm = true, holdArms = true, kind = "retarget", cut = 970},
-  {id = "bodybuilder", name = "Bodybuilder", variant = "h100_arm", scale = "0.85", body = "niku_m_b1", snag = true, arm = true, visorArm = true, kind = "retarget", cut = 840},
-  {id = "may", name = "May", variant = "h100_full", scale = "1.0", body = "agb_f_b1", snag = true, own = "xd_gba_rs_f_0101.pkx", kind = "copy", cut = 900},
+  {id = "wes", name = "Wes", variant = "h100_full", scale = "1.0", closeUp = "0.75", body = "ken_b1", snag = false, own = "xd_ken_a1.pkx", kind = "trainer", cut = 840},
+  {id = "brendan", name = "Brendan", variant = "h100_full", scale = "1.0", closeUp = "0.80", body = "agb_m_b1", snag = true, own = "xd_gba_rs_m_0101.pkx", kind = "copy", cut = 840},
+  {id = "rui", name = "Rui", variant = "h100_arm", scale = "1.0", closeUp = "0.80", body = "hizuki_b1", snag = true, arm = true, visorArm = true, holdArms = true, kind = "retarget", cut = 970},
+  {id = "bodybuilder", name = "Bodybuilder", variant = "h100_arm", scale = "0.85", closeUp = "0.60", body = "niku_m_b1", snag = true, arm = true, visorArm = true, kind = "retarget", cut = 840},
+  {id = "may", name = "May", variant = "h100_full", scale = "1.0", closeUp = "0.80", body = "agb_f_b1", snag = true, own = "xd_gba_rs_f_0101.pkx", kind = "copy", cut = 900},
 }
 
 -- the files taken off the discs: (archive, the models' names)
@@ -36,6 +36,8 @@ local XD_PKX = {"pkx_rinto_0101", "pkx_rinto_1101", "pkx_rinto_2101", "pkx_rinto
 local MODELS = {"rinto_0000", "rinto_0100", "rinto_1000", "rinto_1100", "rinto_2000", "rinto_2100"}
 local BATTLE = {"pkx_rinto_0101.fsys", "pkx_rinto_1101.fsys", "pkx_rinto_2101.fsys", "pkx_rinto_1102.fsys", "pkx_rinto_2102.fsys"}
 local BATTLE_N = {"0101", "1101", "2101", "1102", "2102"}
+local THROW_N = {"0101", "1101", "2101"}
+local AURA_N = {"1102", "2102"}
 -- Wes's own battle model: where each of Michael's section joints goes (his joint number, then the body's)
 local WES_PLACES = {1, 34, 2, 25, 4, 34, 5, 34, 6, 1, 7, 2, 12, 50, 13, 56}
 
@@ -178,7 +180,7 @@ local function makeHero(h)
   -- keep their own XD battle models and throws; Rui: the body with Michael's battle motions, her arms held in the aura-reading look.
   local jobs = {}
   if h.kind == "retarget" then
-    for _, n in ipairs(BATTLE_N) do
+    for _, n in ipairs(THROW_N) do
       table.insert(jobs, {pkx = m("xd_rinto_" .. n .. ".pkx"), key = "b" .. n,
         attach = h.snag and (string.sub(n, 1, 1) == "1" or h.visorArm == true), hold_arms = h.holdArms == true})
     end
@@ -186,19 +188,26 @@ local function makeHero(h)
   local r = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", native_field = true, attach = attach, scale = h.scale, jobs = jobs}
   files["rinto_1000"] = r.model
   if h.kind == "retarget" then
-    for k, n in ipairs(BATTLE_N) do files["battle_" .. n] = r.jobs[k] end
+    for k, n in ipairs(THROW_N) do files["battle_" .. n] = r.jobs[k] end
   else
-    for _, n in ipairs(BATTLE_N) do
+    for _, n in ipairs(THROW_N) do
       local key = "battle_" .. n
       if h.kind == "trainer" then
         files[key] = model.battle_from_own(m(h.own), m("xd_rinto_" .. n .. ".pkx"), m("xd_gba_rs_m_0101.pkx"), WES_PLACES)
-      elseif n ~= "1102" and n ~= "2102" then
-        files[key] = m(h.own)
       else
-        files[key] = model.battle_aura(m(h.own), m("xd_rinto_" .. n .. ".pkx"))
+        files[key] = m(h.own)
       end
     end
   end
+  -- the close-up that reads a Shadow Pokemon's aura (1102; 2102 in the visor look): Michael's own motion for every hero. Its camera is fixed at
+  -- Michael's face, so a taller hero is made smaller for this one shot (closeUp), or the camera ends on the chest (2026-12-25)
+  local aura = {}
+  for _, n in ipairs(AURA_N) do
+    table.insert(aura, {pkx = m("xd_rinto_" .. n .. ".pkx"), key = "b" .. n,
+      attach = h.snag and (string.sub(n, 1, 1) == "1" or h.visorArm == true), hold_arms = h.holdArms == true})
+  end
+  local c = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", native_field = true, attach = attach, scale = h.closeUp, jobs = aura}
+  for k, n in ipairs(AURA_N) do files["battle_" .. n] = c.jobs[k] end
   -- the visor style: Michael's own rinto_2000 motions; Rui: the same Snag Machine as on her 1000 (never Michael's headset: tester, 2026-11-30)
   -- (Michael's visor model is bound standing, not in a T pose like his others: its arms and legs would not move without the T-bound rinto_0000's rest pose)
   files["rinto_2000"] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_2000.dat"), donor_key = "2000",

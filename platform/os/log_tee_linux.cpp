@@ -124,7 +124,8 @@ bool Redirect(int fd, Stream& s) {
 #ifdef F_SETPIPE_SZ
   fcntl(ends[1], F_SETPIPE_SZ, kPipeSize);
 #endif
-  const int original = dup(fd);
+  const int original = fcntl(fd, F_DUPFD_CLOEXEC, 3);
+  fcntl(ends[0], F_SETFD, FD_CLOEXEC);
   if (dup2(ends[1], fd) < 0) {
     close(ends[0]);
     close(ends[1]);
@@ -217,6 +218,20 @@ extern "C" void PortLog_Flush(void) {
     }
   }
   fsync(sFile);
+}
+
+extern "C" int PortLog_OriginalFd(int fd) {
+  if (!sStarted || (fd != 1 && fd != 2)) return -1;
+  const Stream& s = sStreams[fd == 2 && sStreams[1].write >= 0 ? 1 : 0];
+  return s.write >= 0 ? s.original : -1;
+}
+
+extern "C" void PortLog_HandBack(void) {
+  const int out = PortLog_OriginalFd(1), err = PortLog_OriginalFd(2);
+  if (out < 0 && err < 0) return;
+  PortLog_Flush();
+  if (out >= 0) dup2(out, 1);
+  if (err >= 0) dup2(err, 2);
 }
 
 extern "C" const char* PortLog_Path(void) { return sPath->c_str(); }

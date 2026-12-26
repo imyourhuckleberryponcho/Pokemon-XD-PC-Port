@@ -14,6 +14,7 @@ bool PortShot_SavePng(const wchar_t* path, const uint8_t* rgba, uint32_t w, uint
 
 typedef void (*PortShotRgbaDone)(void* ctx, const uint8_t* rgba, uint32_t w, uint32_t h);
 void PortShot_GamePicture(PortShotRgbaDone done, void* ctx);
+void PortShot_GamePictureSmall(PortShotRgbaDone done, void* ctx, uint32_t maxWidth);
 
 bool PortShot_SaveWindow(const wchar_t* path);
 

@@ -62,6 +62,8 @@ BOOL OSGetResetButtonState(void) { return 0; }
 #define OS_RESET_SHUTDOWN 2
 static void (*sResetShutdown)(void);
 void PortOS_SetResetShutdown(void (*fn)(void)) { sResetShutdown = fn; }
+static int (*sOriginalStream)(int);
+void PortOS_SetOriginalStream(int (*fn)(int)) { sOriginalStream = fn; }
 static void reset_exit(void) {
   fflush(stdout);
   fflush(stderr);
@@ -171,7 +173,14 @@ void OSResetSystem(int reset, u32 resetCode, BOOL forceMenu) {
       snprintf(self, sizeof(self), "%lu", (unsigned long)getpid());
       setenv("PORT_RESET_PARENT", self, 1);
     }
-    if (argc == 0 || posix_spawn(&pid, PORT_SELF_EXE, NULL, NULL, argv, environ) != 0) {
+    posix_spawn_file_actions_t streams;
+    int fd;
+    posix_spawn_file_actions_init(&streams);
+    for (fd = 1; fd <= 2 && sOriginalStream != NULL; fd++) {
+      const int original = sOriginalStream(fd);
+      if (original >= 0) posix_spawn_file_actions_adddup2(&streams, original, fd);
+    }
+    if (argc == 0 || posix_spawn(&pid, PORT_SELF_EXE, &streams, NULL, argv, environ) != 0) {
       fprintf(stderr, "[platform/sdk] soft reset: couldn't start the game again\n");
       fflush(stderr);
       abort();

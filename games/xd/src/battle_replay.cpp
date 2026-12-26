@@ -10,6 +10,7 @@
 #include "xd_scripts.h"
 
 #include <battle_replay_file.h>
+#include <port_log.h>
 #include <port_message.h>
 #include <port_photo.h>
 #include <port_speedups.h>
@@ -1118,6 +1119,7 @@ void RestartSelf() {
     std::_Exit(0);
   }
 #elif defined(__APPLE__)
+  PortLog_HandBack();
   char** argv = *_NSGetArgv();
   char self[4096];
   uint32_t selfSize = sizeof self;
@@ -1135,6 +1137,7 @@ void RestartSelf() {
   std::vector<char*> argv;
   for (std::string& a : args) argv.push_back(a.data());
   argv.push_back(nullptr);
+  PortLog_HandBack();
   execv("/proc/self/exe", argv.data());
 #endif
   Log("could not start again");

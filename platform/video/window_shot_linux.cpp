@@ -50,6 +50,11 @@ extern "C" void PortShot_GamePicture(PortShotRgbaDone done, void* ctx) {
   PortShot_LinuxRequest(false, RgbaArrived, new RgbaAsk{done, ctx});
 }
 
+extern "C" { static void AskPicture(bool window, PortShotLinuxDone done, void* ctx, uint32_t maxWidth); }
+extern "C" void PortShot_GamePictureSmall(PortShotRgbaDone done, void* ctx, uint32_t maxWidth) {
+  AskPicture(false, RgbaArrived, new RgbaAsk{done, ctx}, maxWidth);
+}
+
 #include <aurora/aurora.h>
 #include <dolphin/gx.h>
 #include <dolphin/gx/GXAurora.h>
@@ -303,6 +308,7 @@ struct Request {
   PortShotLinuxDone done;
   void* ctx;
   uint32_t freeze;
+  uint32_t maxWidth;
   Overlay overlay;
 };
 std::deque<Request> sRequests;
@@ -312,6 +318,7 @@ uint64_t sColourSince = 0;
 AuroraReadbackStream sStream = 0;
 u64 sKey = 0;
 u32 sGrabW = 0, sGrabH = 0;
+uint32_t sGrabMax = 0;
 constexpr uint64_t kColourTimeoutMs = 5000;
 
 bool sWasFrozen = false;
@@ -371,7 +378,8 @@ bool WriteAndCapture(const uint8_t* frame, size_t size) {
     sStream = AuroraReadbackCreateStream();
   }
   sKey++;
-  const bool accepted = AuroraReadbackCaptureColor(sStream, sKey, &sGrabW, &sGrabH) != GX_FALSE;
+  sGrabMax = sRequests.empty() ? 0 : sRequests.front().maxWidth;
+  const bool accepted = AuroraReadbackCaptureColorSmall(sStream, sKey, sGrabMax, &sGrabW, &sGrabH) != GX_FALSE;
   if (copyLast) {
     PortFreeze_Write(frame + size - 5, 5);
   }
@@ -408,7 +416,7 @@ void CollectColour() {
   sColourLent = sColourFreeze == 0;
   FinishGrab(&rgba, "");
   sColourLent = false;
-  while (!sRequests.empty() && sColourFreeze != 0 && sRequests.front().freeze == sColourFreeze) {
+  while (!sRequests.empty() && sColourFreeze != 0 && sRequests.front().freeze == sColourFreeze && sRequests.front().maxWidth == sGrabMax) {
     FinishGrab(&rgba, "");
   }
 }
@@ -438,9 +446,11 @@ void PortShot_LinuxNoteTexture(uint64_t id, uint32_t w, uint32_t h, const void* 
   sTextures[id] = std::move(t);
 }
 
-void PortShot_LinuxRequest(bool window, PortShotLinuxDone done, void* ctx) {
+void PortShot_LinuxRequest(bool window, PortShotLinuxDone done, void* ctx) { AskPicture(window, done, ctx, 0); }
+
+static void AskPicture(bool window, PortShotLinuxDone done, void* ctx, uint32_t maxWidth) {
   PortFreeze_Capture();
-  Request r{window, done, ctx, FreezeNow(), {}};
+  Request r{window, done, ctx, FreezeNow(), maxWidth, {}};
   if (window) {
     TakeOverlay(r.overlay, "when asked");
   }
