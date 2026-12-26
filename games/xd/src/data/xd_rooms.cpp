@@ -830,7 +830,7 @@ void BuildObjects(em::RowsJob& job) {
           }
         }
         const size_t mine = spec.people.size() + spec.chests.size();
-        if (mine >= 40) {
+        if (mine > (spec.replacePeople ? 44u : 39u)) {
           say(em::Message::Level::Warning, what + ": " + std::to_string(spec.people.size()) + " people + " + std::to_string(spec.chests.size()) +
               " chests: the game has ONE pool of 48 people (the hero, up to 3 party members, the room's own people that load on entry, every chest); the room's own + yours + chests must stay at 44 or fewer or some are silently missing.");
         }

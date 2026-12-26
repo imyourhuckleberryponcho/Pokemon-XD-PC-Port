@@ -68,6 +68,7 @@ uint32_t wazaDataBiosGetName(void* data);
 PokemonData* pokemonDataBiosGetPtr(uint16_t id);
 uint8_t fightIsFight(void);
 int32_t GSfloorGetCurrent(void);
+void fadeSet(int32_t type, float seconds);
 int8_t fadeCheck(bool wait);
 uint32_t fadeGetType(void);
 int32_t PortXD_SaveForced(void);
@@ -1696,6 +1697,18 @@ Value ApiLeaveMode(const std::string& mod, const std::vector<Value>& args, std::
   return Value::Bool(xd::modmode::Leave());
 }
 
+}
+int32_t SaveForcedAndBack() {
+  const bool black = (fadeGetType() & 0xFFFF) == 3;
+  const int32_t r = PortXD_SaveForced();
+  if (!black) {
+    fadeSet(2, 0.5f);
+    fadeCheck(true);
+  }
+  return r;
+}
+namespace {
+
 Value ApiSaveGame(const std::string& mod, const std::vector<Value>& args, std::string& error) {
   if (!args.empty()) { error = "save_game()"; return Value(); }
   Value out = Value::Table();
@@ -1718,7 +1731,7 @@ Value ApiSaveGame(const std::string& mod, const std::vector<Value>& args, std::s
   std::memcpy(savedataGetStatus(nullptr, 0), backup, 0x27FD0);
   memcardMemFreeForSavedata(backup);
   if (other) return say("other_save", "the memory card holds another trainer's save: not written over");
-  const int32_t r = PortXD_SaveForced();
+  const int32_t r = xd::scriptext::SaveForcedAndBack();
   if (r != 4) {
     char line[80];
     std::snprintf(line, sizeof line, "the memory card job ended with %d", r);

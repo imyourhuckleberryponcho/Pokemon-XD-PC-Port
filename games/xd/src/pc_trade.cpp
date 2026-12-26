@@ -1,3 +1,4 @@
+#include "script_ext.h"
 #include "xd_pc_trade.h"
 #include "xd_pc_boxes.h"
 #include "xd_shiny.h"
@@ -259,7 +260,7 @@ bool Evolve(const Place& pl) {
 }
 
 bool ForcedSave(int32_t* resultOut) {
-  const int32_t r = PortXD_SaveForced();
+  const int32_t r = xd::scriptext::SaveForcedAndBack();
   if (resultOut != nullptr) *resultOut = r;
   return r == 4;
 }
