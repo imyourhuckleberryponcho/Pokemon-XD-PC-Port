@@ -108,7 +108,11 @@ All of these are chosen on the **New Game setup screen** and kept with the save.
 | Choose your starter (any Pokemon your playthrough has, or two) | All | | Enhanced |
 | Rule sets: XD, Gen 4, Gen 5, Gen 6, Gen 7; the physical / special split; modern types (Fairy) | All | | Enhanced |
 | Exp. Share for the whole team (Automatic: on with the Gen 6 and Gen 7 rules; or On / Off at any time in Settings) | All | | Enhanced |
+| Short Exp. messages: one line for the Pokemon that did not battle | All | Exp. Share for the whole team | off by default, a setting |
 | Pokedex for all 807 Pokemon (in the P*DA's Strategy Memo) | All | entry texts: Ultra Sun / Ultra Moon dump | Enhanced |
+| Pokedex button on the summary screen: Y opens that Pokemon's Pokedex page, B comes back (follows the Pokedex setting) | All | Pokedex setting on | Enhanced |
+| PC box grid: on the PC's Pokemon Storage screen X shows every box at once with its Pokemon's pictures; pick one and A goes there | All | the Pokedex pictures made on the launcher (without them a Poke Ball stands in) | Enhanced |
+| Physical / special signs after every move in the battle's move menu (a burst, a swirl or a grey disc; follows the rule set and the split) | All | | off by default, a setting |
 
 ## Extra Pokemon and forms
 
@@ -119,6 +123,8 @@ Made once on the launcher's **Extra assets** page, from your own discs. A playth
 | Gen 4 Pokemon (107, Turtwig to Arceus), their moves, abilities and items | All | Battle Revolution disc, or Ultra Sun / Ultra Moon dump | Enhanced |
 | Gen 5, 6 and 7 Pokemon (314, Victini to Zeraora), Alolan forms, Mega Evolution, Primal Groudon / Kyogre, battle forms | All (Android: slow to make; a pack made on a PC can be imported) | Ultra Sun / Ultra Moon dump | Enhanced |
 | Prize desk pages with evolution items, Mega Stones, Plates and Memories | All | the packs | Enhanced |
+| Ability Capsule at the prize desk (9,000 Poke Coupons): swaps a Pokemon to its species' other normal Ability | All | the Gen 4 pack, Gen 4 rules or later | Enhanced |
+| Page dots under the prize desk's title: one per page, the open page's red | All | a desk with more than one page (packs) | Enhanced |
 | Colosseum characters (Wes, Rui and 72 other trainers) as your look on the online trainer card | All | Colosseum disc | every preset |
 | Pokemon XG (the fan game) from your own XG disc, with its own saves; randomizer, challenges and online with other XG players | PC; Android not checked | XG 1.2.1 disc image | every preset |
 
@@ -160,6 +166,7 @@ for the plain USA disc. On Android, mods that build pieces from your disc are no
 | Stream overlay for OBS: your party on your stream ([guide](STREAM_OVERLAY_GUIDE.md)) | PC | OBS | every preset (off by default) |
 | Discord presence: what you are doing, next to your name in Discord (only talks to the Discord app on the same PC) | PC | the Discord app | every preset (on by default) |
 | Updates: the launcher asks first, then updates itself | All | | every preset (off until you say yes) |
+| "Make a shortcut" next to Play: a desktop shortcut that starts the game at once with your disc | Windows, Linux | | every preset |
 | Start options for other launchers, Steam shortcuts and scripts ([COMMAND_LINE.md](COMMAND_LINE.md)) | PC | | every preset |
 | Developer menu (story points, warps, flags, battles) | All | | never in Original |
 

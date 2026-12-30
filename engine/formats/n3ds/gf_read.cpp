@@ -190,6 +190,8 @@ GfModel parse_model(const Bytes& b) {
     r.u32();
     m.frag_shader = r.bstr();
     r.p += 16;
+    r.need(8);
+    for (int k = 0; k < 6; k++) m.assign[k] = r.b[r.p + 1 + k];
     r.p += 8;
     r.need(48);
     for (int k = 0; k < NCOLS; k++)
@@ -694,7 +696,77 @@ bool parse_motion(const Bytes& b, GfMotion& mo) {
         }
     }
   }
+  for (size_t si = 1; si < secs.size(); si++) {
+    if (secs[si].kind != 5) continue;
+    try {
+      r.p = secs[si].addr;
+      int32_t nn = r.i32();
+      uint32_t nl = r.u32();
+      if (nn < 0 || nn > 1024) throw Fail("odd colour section");
+      std::vector<uint32_t> units;
+      for (int32_t i = 0; i < nn; i++) units.push_back(r.u32());
+      size_t st = r.p;
+      std::vector<std::string> names;
+      for (int32_t i = 0; i < nn; i++) names.push_back(r.bstr());
+      r.p = st + nl;
+      for (size_t k = 0; k < names.size(); k++)
+        for (uint32_t u = 0; u < units[k]; u++) {
+          GfColChan cc;
+          cc.name = names[k];
+          cc.index = (int)r.u32();
+          uint32_t fl = r.u32();
+          r.u32();
+          for (int e = 0; e < 4; e++) {
+            const uint32_t kind = fl & 7;
+            if (kind == 1 || kind == 2) cc.ch[e].push_back({0.0, kind == 2 ? 1.0 : 0.0, 0.0});
+            else cc.ch[e] = read_keys(r, fl, frames);
+            fl >>= 3;
+          }
+          mo.cols.push_back(std::move(cc));
+        }
+    } catch (const std::exception&) { mo.cols.clear(); }
+  }
   return true;
+}
+
+void read_combiners(const Bytes& p, GfModel& gm) {
+  static const uint32_t STAGE[6] = {0xc0, 0xc8, 0xd0, 0xd8, 0xf0, 0xf8};
+  auto w32 = [&](size_t at) { return (uint32_t)p[at] | (uint32_t)p[at + 1] << 8 | (uint32_t)p[at + 2] << 16 | (uint32_t)p[at + 3] << 24; };
+  if (p.size() < 8) return;
+  const size_t cnt = p[2] | p[3] << 8;
+  if (4 + 4 * (cnt + 1) > p.size()) return;
+  for (size_t i = 0; i < cnt; i++) {
+    const size_t a = w32(4 + 4 * i), e = w32(4 + 4 * (i + 1));
+    if (e > p.size() || a + 0x60 > e) continue;
+    std::string name;
+    for (size_t k = a + 0x20; k < a + 0x60 && p[k]; k++) name.push_back((char)p[k]);
+    bool wanted = false;
+    for (auto& m : gm.materials) wanted |= !m.has_tev && m.frag_shader == name;
+    if (!wanted) continue;
+    const size_t n = (e - a) / 4;
+    for (size_t start = 0x18; start < std::min<size_t>(120, n); start++) {
+      std::map<uint32_t, uint32_t> reg;
+      for (size_t k = start; k + 1 < n;) {
+        const uint32_t v = w32(a + 4 * k), h = w32(a + 4 * (k + 1));
+        const uint32_t r0 = h & 0xffff, extra = (h >> 20) & 0x7ff;
+        if (r0 > 0x2ff || (((h >> 16) & 15) == 0 && v == 0 && h == 0)) { k += 2; continue; }
+        reg[r0] = v;
+        for (uint32_t j = 0; j < extra && k + 2 + j < n; j++) reg[r0 + ((h >> 31) ? j + 1 : 0)] = w32(a + 4 * (k + 2 + j));
+        k += 2 + extra;
+        k += k & 1;
+      }
+      bool all = true;
+      for (uint32_t s : STAGE) for (uint32_t q = 0; q < 5; q++) all = all && reg.count(s + q);
+      if (!all) continue;
+      for (auto& m : gm.materials) {
+        if (m.has_tev || m.frag_shader != name) continue;
+        m.has_tev = true;
+        for (int s = 0; s < 6; s++) for (uint32_t q = 0; q < 5; q++) m.tev[s][q] = reg[STAGE[s] + q];
+        m.tev_buffer = reg.count(0xe0) ? reg[0xe0] : 0;
+      }
+      break;
+    }
+  }
 }
 
 bool herp(const GfChannel& k, double frame, double* out) {

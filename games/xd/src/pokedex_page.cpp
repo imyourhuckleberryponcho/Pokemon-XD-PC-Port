@@ -223,6 +223,7 @@ struct State {
   bool needFace = false;
   uint16_t wantFace = 0;
   bool done = false;
+  bool single = false;
   std::string note;
   bool yours = false;
   bool ivev = false;
@@ -243,7 +244,14 @@ const uint8_t kDown[4] = {0x78, 0xA8, 0xFF, 0xFF};
 const uint8_t kBlack[4] = {0x08, 0x10, 0x18, 0xFF};
 ImU32 C(const uint8_t* c, uint8_t a = 255) { return IM_COL32(c[0], c[1], c[2], a); }
 
-void Backdrop(ImDrawList*) {}
+void Backdrop(ImDrawList* dl) {
+  if (!S.single) return;
+  static int sLastFrame = -1;
+  if (ImGui::GetFrameCount() == sLastFrame) return;
+  sLastFrame = ImGui::GetFrameCount();
+  ui::Dim(dl, 255);
+  dl->AddRectFilledMultiColor(ui::At(0, 0), ui::At(640, 480), IM_COL32(10, 44, 58, 255), IM_COL32(10, 44, 58, 255), IM_COL32(2, 14, 20, 255), IM_COL32(2, 14, 20, 255));
+}
 
 void Panel(ImDrawList* dl, float x0, float y0, float x1, float y1) { xd::memo::Panel(dl, x0, y0, x1, y1); }
 
@@ -1111,7 +1119,7 @@ void DrawDetail(ImDrawList* dl, const PortMenuInput* in) {
     if (in->pressed & PAD_TRIGGER_L) next(-1);
     if (in->pressed & PAD_TRIGGER_R) next(1);
   }
-  if (in->pressed & PAD_BUTTON_B) S.mode = Mode::List;
+  if (in->pressed & PAD_BUTTON_B) { if (S.single) S.done = true; else S.mode = Mode::List; }
 }
 
 void WrapCheck() {
@@ -1216,11 +1224,11 @@ bool PageFrame(void*, const PortMenuInput* in) {
     case Mode::Detail: DrawDetail(dl, in); break;
   }
   if (S.done || close) return false;
-  if (S.needFace && !sPreloaded) return false;
+  if (S.needFace && !sPreloaded && !S.single) return false;
   return true;
 }
 
-void PageClose(void*) {}
+void PageClose(void*) { S.single = false; }
 
 }
 
@@ -1260,6 +1268,46 @@ bool RunPage() {
   const uint16_t open = S.openGame;
   S.openGame = 0;
   if (open != 0) PortXD_RealMemoList();
+  return true;
+}
+
+bool SmallPicture(ImDrawList* dl, uint16_t species, float cx, float cy, float size, int* loadBudget) {
+  auto pick = [&](uint16_t sp) -> const Picture* {
+    const std::string name = "pokemon_" + std::to_string(sp);
+    const auto it = sPictures.find(name);
+    if (it == sPictures.end()) {
+      if (loadBudget == nullptr || *loadBudget <= 0) return nullptr;
+      --*loadBudget;
+    }
+    const Picture& p = PictureOf(name);
+    return p.ok ? &p : nullptr;
+  };
+  const Picture* p = pick(species);
+  if (p == nullptr) {
+    const ep::Species* s = Find(species);
+    if (s != nullptr && s->formOf != 0) p = pick(s->formOf);
+  }
+  if (p == nullptr) return false;
+  const float k = size / static_cast<float>(std::max(p->bw, p->bh));
+  const float w = p->bw * k, h = p->bh * k;
+  dl->AddImage(p->tex, ui::At(cx - w / 2, cy - h / 2), ui::At(cx + w / 2, cy + h / 2), ImVec2(p->u0, p->v0), ImVec2(p->u1, p->v1));
+  return true;
+}
+
+bool RunSpecies(uint16_t species) {
+  if (!Enabled() || species == 0 || PortMenu_Active() || PortMenu_Pending()) return false;
+  RefreshPlayer();
+  if (!ep::CanOpen(Player(), species, DexSettings())) return false;
+  S = State();
+  Reorder();
+  S.fresh = false;
+  S.single = true;
+  for (size_t i = 0; i < S.order.size(); i++) if (S.order[i] == species) S.cursor = static_cast<int>(i);
+  S.mode = Mode::Detail;
+  S.species = species;
+  S.tab = kTabDetails;
+  PortMenuPage pg{"pokedex", PageOpen, PageFrame, PageClose, nullptr};
+  if (!PortMenu_Open(&pg)) { S.single = false; return false; }
   return true;
 }
 

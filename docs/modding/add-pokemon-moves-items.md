@@ -6,6 +6,37 @@ how many can be added, and how to take a Pokémon out of a mod.
 
 A complete working example is in the repository: `tools/examples/data_mods/add-zorblat`.
 
+## Create a Pokémon in Mod Tools
+
+1. Set up your Pokémon XD disc in the desktop launcher. Open **Mods → Mod Tools → Models → Create Pokémon**.
+2. Enter a name and choose a base species. Set the Pokédex category, height and weight, then choose types, abilities and base stats. The wizard can set up to 20 level-up moves and five evolutions. An empty level-up list keeps the base species’ moves.
+3. In **Appearance and cry**, choose a PNG for the box and party icon, a PNG for the summary portrait and a WAV for the cry. Each optional field uses the base species’ asset when left empty. To add a battle model, follow [Your own Pokémon model](pokemon-model.md) through **Import → Review and convert**, then select **Create Pokémon with this model** to return to the wizard with it attached.
+4. In **Encounters**, optionally set up wild encounters at the Rock, Oasis, and Cave Poké Spots.
+5. In **Review and save**, choose **Test in battle** to play an isolated practice battle with the species in your party. The game runs through an automated opening on a temporary card. Close the trial or choose **Stop test** in Mod Tools to return to editing.
+6. Choose **Save new mod** to create a new mod folder. Choose **Pack for sharing...** to check it and export a ZIP. An attached model is shared as a rebuild recipe. The player’s copy of the game builds the PKX from their own disc.
+
+Enable the saved mod when starting a new playthrough. You can refer to the species by name in other mod data or give it through a story script.
+
+### Assign a wild encounter
+
+1. Choose a Poké Spot in **Encounters**, then choose **Encounter pool** and select the slot to replace. Installed packs add Gen 4, Gen 5, Gen 6, Gen 7 and Alola where available. For those slots you can also pick species from the installed packs. In **Replacement Pokémon**, pick the Pokémon you’re editing, another Pokémon defined in the same mod, or a Pokémon from the disc. Hover over a slot to see its original Pokémon, level range, odds, and bait consumption rate.
+2. Set the minimum and maximum levels from 1 to 100. **Chance in this pool (%)** sets this slot’s share of the selected pool. Leave at least 1% for each active unassigned slot. When you assign every slot, set the chances to a total of 100%. **Steps per Poké Snack** controls how quickly the Pokémon eats the bait after appearing.
+3. Add a different Pokémon to each slot you want to replace. Choose **Test wild encounter** to start a temporary battle using the selected slot. Use **Remove assignment** to restore that slot’s default Pokémon and levels and recalculate the odds. Save the project to keep all the spot’s assignments together.
+
+The game reserves a share for each enabled pool and rounds individual chances to whole percentage points. With all five optional groups enabled, 40% within Gen 5 gives 6% overall. The same setting within Alola gives 4% overall. Keep each species unique across the whole spot, since bait and level lookups use the species number.
+
+The wizard saves optional assignments in `spot-overrides.json` alongside `mod.json`. A disabled or missing group stays dormant and keeps its saved edits. Enable the Pokémon packs, the Poké Spot rule and the required generation for the playthrough. If a replacement species is unavailable, the original slot stays active. The isolated wild test uses the installed packs and a temporary profile.
+
+The standard pool also changes size with your settings. For example, with the Gen 4 encounter set enabled, a 40% chance in the standard pool is about 26% of all regular Pokémon rolls. Assignments from enabled mods combine when they use different slots. If two mods use the same slot, the mod further down the load order wins. If the combined requests exceed the available odds, the game scales them to fit and gives each active slot at least 1%.
+
+## Edit a Pokémon in Mod Tools
+
+In **Create Pokémon**, choose **Open Pokémon…** and search for a Pokémon from a local mod or your disc. Pokémon from local mods open with their saved fields and assets. You can change their displayed name while other mod data continues to refer to their original row name. **Save changes** checks the edited mod and keeps the original folder under `species_backups` next to `mods`. Use **Edit saved Pokémon** to keep working after the first save. Save changes before packaging. Reopen a Pokémon after editing its mod outside the launcher.
+
+Opening a Pokémon from your disc loads its original stats, moves, evolutions, and Pokédex text. **Save override mod** creates a mod for that species. Open the same Pokémon again to update its override. In **Appearance and cry**, choose **Import model…**, pick a compatible disc skeleton, convert the mesh, and choose **Attach to open Pokémon**. Use **Choose WAV…** for a replacement cry. You can also change the icon and portrait. Reopen the override and use **Restore disc model** or **Remove** beside the sound to undo either replacement independently. Shared text stays locked. Enable the override when starting a new playthrough.
+
+Use **Test in battle** on the review step to see the current edits and any custom model in an isolated battle.
+
 ## How it works
 
 A data file may have an `add` block. You name each new row yourself. The port gives it a number after the end of the
@@ -211,23 +242,21 @@ picture of its own (Munchlax's row on the disc is an empty one: it has no face a
 
 - The pictures are read exactly as for a new Pokémon (see above). A name works for `"face"` too (`"face": "Snorlax"`).
 - It replaces what the row had, so give it only to a row that needs it: leave the key out and the Pokémon keeps the picture the game gave it.
-- Only these two keys work on a changed row; a model, a cry and the Pokédex marks are still for new Pokémon.
+- Existing XD species also accept `"model"` and `"cry"`. For example, `{"pokemon":{"#133":{"model":"models/species.pkx","cry":"sounds/custom.wav"}}}` replaces both for Eevee. Each replacement gets its own data so other species sharing the original assets keep them. Pokédex marks are reserved for new species.
 - Not in the Pokémon XG edition (the same limit as for new Pokémon there).
 
 ## Its own model
 ```json
 "Quillfox": {
   "copy": "Eevee",
-  "model": "models/quillfox.pkx"
+  "model": "Umbreon"
 }
 ```
 
-- `"model": "models/quillfox.pkx"` is a **model file of your mod**: a `.pkx` as the game stores them (the game's own Pokémon models are
-  this kind of file; the converted Battle Revolution models are too). The path starts inside the mod and uses `/`. It can also sit under
-  `games/<game>/`.
-- `"model": "Umbreon"` (a species name, `"#197"`, or a species your mod adds earlier) uses that species' model. No file needed.
-- The port makes a small archive of its own out of your file when the game starts and adds one row to the game's model table. The game's own
-  files stay as they are; your mod holds only your file, never a copy of the game's.
+- A species name, a number such as `"#197"`, or a species added earlier reuses a model available on the player's machine.
+- Use `"model": "models/quillfox.pkx"` for the [model recipe](pokemon-model.md) built on the player’s computer. Check and Pack refuse loose PKX files.
+  Converted previews can include a skeleton and animations from the source disc. Keep those files outside anything
+  you distribute. Share only your own mesh, textures and clips with instructions to rebuild locally.
 - The model must be at most 614,400 bytes (the game's model memory). A file that is not a Pokémon model, too big or missing is **not used**:
   the species keeps the copy's model and the game tells you why when it starts (also in `xd_mod_check`, for a missing file).
 - The model animates with the game's own animation slots, so it needs the same layout as the game's models (a converted model from

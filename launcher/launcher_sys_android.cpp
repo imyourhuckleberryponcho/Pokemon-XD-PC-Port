@@ -193,7 +193,7 @@ const char* ProgramsFolderName() { return "home screen"; }
 bool ShortcutsHere() { return false; }
 bool HasIcons() { return false; }
 
-bool MakeShortcut(const fs::path&, const std::string&, const std::string&, const fs::path&, const fs::path&, std::string& message) {
+bool MakeShortcut(const fs::path&, const std::string&, const std::string&, const fs::path&, const fs::path&, std::string& message, const std::vector<std::string>&) {
   message = engine::i18n::Tr("The app is its own shortcut on a phone.");
   return false;
 }

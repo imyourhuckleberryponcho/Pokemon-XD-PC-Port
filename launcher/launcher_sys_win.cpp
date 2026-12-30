@@ -1,4 +1,5 @@
 #include "launcher_sys.h"
+#include "launcher_shortcut.h"
 
 #include "i18n.h"
 
@@ -14,6 +15,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <cwchar>
+#include "../platform/video/room_preview_win.inc"
 
 namespace launcher::sys {
 
@@ -86,26 +88,7 @@ std::vector<FontSet> SystemFonts() {
   return {{windows / L"segoeui.ttf", windows / L"seguisb.ttf", windows / L"segoeuib.ttf"}};
 }
 
-std::wstring QuoteArgument(const std::wstring& arg) {
-  std::wstring out = L"\"";
-  size_t backslashes = 0;
-  for (const wchar_t c : arg) {
-    if (c == L'\\') {
-      backslashes++;
-      continue;
-    }
-    if (c == L'"') {
-      out.append(backslashes * 2 + 1, L'\\');
-    } else {
-      out.append(backslashes, L'\\');
-    }
-    backslashes = 0;
-    out.push_back(c);
-  }
-  out.append(backslashes * 2, L'\\');
-  out.push_back(L'"');
-  return out;
-}
+using shortcut::WindowsArgument;
 
 struct Process {
   HANDLE handle = nullptr;
@@ -115,9 +98,9 @@ struct Process {
 
 Process* StartProgram(const StartRequest& request, std::string& error) {
   const std::wstring program = request.program.wstring();
-  std::wstring command = QuoteArgument(program);
+  std::wstring command = WindowsArgument(program);
   for (const std::string& a : request.arguments) {
-    command += L" " + QuoteArgument(Wide(a));
+    command += L" " + WindowsArgument(Wide(a));
   }
   STARTUPINFOW si{};
   si.cb = sizeof(si);
@@ -305,7 +288,7 @@ const char* UserNameWords() { return "Windows user name"; }
 const char* HomeFolderExample() { return "C:\\Users\\<you>\\..."; }
 
 bool MakeShortcut(const fs::path& folder, const std::string& name, const std::string& description,
-                  const fs::path& target, const fs::path& iconFile, std::string& message) {
+                  const fs::path& target, const fs::path& iconFile, std::string& message, const std::vector<std::string>& arguments) {
   std::error_code ec;
   fs::create_directories(folder, ec);
   const fs::path link = folder / (Wide(name) + L".lnk");
@@ -314,6 +297,13 @@ bool MakeShortcut(const fs::path& folder, const std::string& name, const std::st
   if (SUCCEEDED(hr)) {
     shell->SetPath(target.c_str());
     shell->SetWorkingDirectory(target.parent_path().c_str());
+    std::wstring line;
+    for (const std::string& a : arguments) {
+      line += (line.empty() ? L"" : L" ") + WindowsArgument(Wide(a));
+    }
+    if (!line.empty()) {
+      shell->SetArguments(line.c_str());
+    }
     shell->SetDescription(Wide(description).c_str());
     if (!iconFile.empty() && fs::exists(iconFile, ec)) {
       shell->SetIconLocation(iconFile.c_str(), 0);

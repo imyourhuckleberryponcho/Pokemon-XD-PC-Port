@@ -65,6 +65,7 @@ void GSresFreeGroup(uint32_t);
 int32_t PortXD_TeachWazaIndex(int32_t);
 uint8_t pokemonDB_GetTeachWaza(uint16_t, uint16_t);
 int PortXD_SpeciesEvolvesInto(int id, uint16_t* out, int max);
+int PortXD_SpeciesFamilyInto(int id, uint16_t* out, int max);
 int PortXD_EvolutionItems(uint16_t species, uint16_t* out, int max);
 int PortXD_EvolvesByFriendship(uint16_t species);
 void pokemonBiosSetFriend(void* pokemon, uint16_t value);
@@ -843,7 +844,7 @@ void BuildFrom() {
   sFromRows = rows;
   for (uint32_t id = 1; id < rows && id < 0x2000; id++) {
     uint16_t to[16];
-    const int n = PortXD_SpeciesEvolvesInto(static_cast<int>(id), to, 16);
+    const int n = PortXD_SpeciesFamilyInto(static_cast<int>(id), to, 16);
     for (int i = 0; i < n; i++) sFrom.emplace(to[i], static_cast<uint16_t>(id));
   }
 }

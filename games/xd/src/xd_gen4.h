@@ -5,6 +5,7 @@
 
 #include <mods.h>
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -12,6 +13,7 @@
 
 namespace xd::gen4 {
 
+std::filesystem::path ExtraAssetsFolder();
 std::filesystem::path PackFolder();
 bool PackPresent(std::string* why = nullptr);
 void SetGen57Wanted(bool wanted);
@@ -52,6 +54,9 @@ void SetEeveeSylveon(uint32_t species, uint32_t item);
 void AddExtraEvolution(const ExtraEvolution& e);
 
 int EvolutionSex(uint16_t from, uint16_t to);
+
+void SetRandomEvolutions(const std::vector<std::array<uint16_t, 3>>& list);
+uint16_t RandomEvolution(uint16_t from, uint16_t to);
 
 }
 

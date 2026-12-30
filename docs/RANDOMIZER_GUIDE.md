@@ -150,6 +150,20 @@ percentages. It is not part of the randomizer code, so the code alone does not c
   never handed out.
 - **Same in a family**: a Pokemon keeps its ability when it evolves.
 
+### Evolutions
+
+What each Pokemon evolves into (from 0.10.0; found under "Which Pokemon"). How it evolves stays: a Pokemon that evolved at level 16 still does,
+a stone or a trade is still needed.
+
+- *Off*: as the game.
+- *Random*: into any other Pokemon. A strong one can become a weak one.
+- *Same stage*: a Pokemon that evolved into a last stage evolves into some fully evolved Pokemon, and one that evolved into a middle
+  stage into another middle stage, so nobody ends up weaker.
+
+A Pokemon never evolves into its own family, never in a circle, and the branches of one Pokemon (Eevee's stones) all lead to different ones.
+The new Pokemon then evolves the way that Pokemon does. The Legendaries option and the generations count here too. The spoiler log lists every
+evolution. The story's Eevee offer still shows the usual Pokemon.
+
 ### Legendaries
 
 Whether the options above may hand out legendary Pokemon.

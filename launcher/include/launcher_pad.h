@@ -168,6 +168,7 @@ void EnterCurrentWindow();
 void WarnAboutChildWindows();
 std::string FocusInfo();
 
+bool InputTextMultiline(const char* label, std::string* text);
 bool InputText(const char* label, std::string* text, ImGuiInputTextFlags flags = 0);
 
 }

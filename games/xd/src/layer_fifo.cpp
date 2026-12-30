@@ -1,3 +1,4 @@
+#include "data/xd_room_lib.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -31,6 +32,7 @@ namespace {
 bool sBigModels = false;
 bool sFieldPokemon = false;
 constexpr u32 kFieldOpaque = 0x400000;
+constexpr u32 kRoomEffectXlu = 0x400000;
 constexpr u32 kFieldXlu = 0x100000;
 constexpr u32 kBigOpaque = 0x100000;
 constexpr u32 kBigXlu = 0x80000;
@@ -45,12 +47,18 @@ extern "C" u32 gc_size_note(u32 pc, u32 gc);
 namespace {
 u32 FieldLayerFifoSize(s32 layerId, s32 pass, u32 gcSize) {
   if (layerId != 2 || gcSize == 0) return gcSize;
-  const u32 want = pass == 0 ? kFieldOpaque : kFieldXlu;
+  const bool fx = pass == 1 && xd::rooms::AnyEffectsFloor();
+  if (!fx && !sFieldPokemon) return gcSize;
+  const u32 want = fx ? kRoomEffectXlu : (pass == 0 ? kFieldOpaque : kFieldXlu);
   if (gcSize >= want) return gcSize;
   PortXD_OutsideModeledNext(want);
   gc_size_note(want, gcSize);
   static bool told = false;
-  if (!told) {
+  static bool toldFx = false;
+  if (fx && !toldFx) {
+    toldFx = true;
+    std::fprintf(stderr, "[layers] custom room particles: %u KB translucent buffer\n", want / 1024);
+  } else if (!fx && !told) {
     told = true;
     std::fprintf(stderr, "[layers] field Pokemon in use: the main layer's command buffers are bigger (%u KB opaque, %u KB translucent), in the port's own memory\n", kFieldOpaque / 1024, kFieldXlu / 1024);
   }
@@ -59,6 +67,7 @@ u32 FieldLayerFifoSize(s32 layerId, s32 pass, u32 gcSize) {
 }
 void xd_layers_set_field_pokemon(bool on) {
   sFieldPokemon = on;
+  on = on || xd::rooms::AnyEffectsFloor();
   if (on) PortXD_OutsideSetAllocator([](size_t size) { return PortMem_LowAlloc(size, 32); });
   PortXD_LayerFifoSize = on ? &FieldLayerFifoSize : nullptr;
 }

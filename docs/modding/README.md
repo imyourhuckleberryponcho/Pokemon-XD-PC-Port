@@ -49,6 +49,9 @@ Using an AI helper? It has its own guide: [../modding-ai/README.md](../modding-a
 | Page | What it covers |
 |---|---|
 | [change-data.md](change-data.md) | Change stats, moves, trainers, shops and Battle Sim text |
+| [Your own Pokemon model](pokemon-model.md) | Import a Blender mesh and preview motions (Experimental) |
+| [Room Builder and Script Lab](room-builder.md) | Draw and furnish a new room, place a visitor or chest and test a gift in Mod Tools |
+| [Story camera and paths](story-camera.md) | Trigger an entrance and return to play |
 | [add-pokemon-moves-items.md](add-pokemon-moves-items.md) | Add new Pokémon, moves and items |
 | [labels.md](labels.md) | Stable labels so saves find a mod's rows |
 | [save-extension.md](save-extension.md) | The extra save file and the limits of each list |
@@ -120,3 +123,7 @@ idea was agreed on the Discord or in an issue.
 New hooks come with the port's updates. A mod that uses one names the oldest port version it works with in `mod.json`
 (`"needs_port": "0.9.1"`, see [sharing.md](sharing.md)): an older port then says so in plain words and leaves the mod off. More in
 [roadmap.md](roadmap.md#how-to-ask).
+
+### Keeping a scripted battle replay
+
+For example, use `on_battle_start(function(id) if id == 225 then lend_team({{species=SPECIES.EEVEE, level=50}}) end end)` and let the battle finish in game. The usual replay rules apply to `lend_team` and `set_trainer_team`, including members with `hp`. During testing, `battlewatch 0 600` waits for the real result. Developer commands that force a win, loss or timeout discard the current story recording because the forced result is absent from the recorded actions. Re-record older forced finishes.

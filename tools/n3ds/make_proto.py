@@ -16,7 +16,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, 'tools', 'pbr_survey'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'pbr_convert'))
 
-import ncch, garc, gfpack, gf_read, gf_to_xd, bch_read, bch_model, gf1_motion
+import ncch, garc, gfpack, gf_read, gf_to_xd, usum_fx, bch_read, bch_model, gf1_motion
 
 
 SPECIES = {'machamp': ('kairiky', 68), 'arcanine': ('windie', 59), 'charizard': ('lizardon', 6),
@@ -107,7 +107,10 @@ def load_species(r, pm, group=None):
     if group is None:
         group = find_group(g, pm)
     base = 1 + 9 * group
-    gm = gf_read.parse_model(gfpack.pc_split(garc.maybe(g.read(base)))[0])
+    own = gfpack.pc_split(garc.maybe(g.read(base)))
+    gm = gf_read.parse_model(own[0])
+    if len(own) > 2:
+        gf_read.read_combiners(own[2], gm)
     texs = {}
     for t in gfpack.pc_split(garc.maybe(g.read(base + 1))):
         T = gf_read.parse_texture(t)
@@ -131,6 +134,7 @@ def load_species(r, pm, group=None):
             break
     if 'idle' not in mots:
         raise SystemExit('no idle motion')
+    usum_fx.set_idle_colors(gm, mots['idle'])
 
     for slot in (1, 6, 3, 5, 9, 12):
         if slot < len(subs) and subs[slot]:

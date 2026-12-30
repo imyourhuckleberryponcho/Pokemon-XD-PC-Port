@@ -8,6 +8,7 @@
 namespace xd {
 
 const std::vector<launcher::GameInfo::ExtraSource>& ExtraSources();
+std::vector<launcher::PackGroup> LoadPackCatalog(const std::filesystem::path& assets, bool gen57Wanted);
 
 }
 

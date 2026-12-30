@@ -7,11 +7,14 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 extern "C" {
 uint16_t PortXD_RealEvolutionCheck(void* pokemon, int32_t mode, uint16_t item, uint16_t* extra, void* info);
+int PortXD_ChallengeBlocksEvolution(void* pokemon, uint16_t to);
 uint8_t pokemonCheckValid(void* pokemon);
 uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
 uint16_t pokemonBiosGetItemDataId(void* pokemon);
@@ -50,6 +53,7 @@ constexpr uint16_t kEverstoneEffect = 0x26;
 
 std::vector<xd::gen4::ExtraEvolution> sList;
 int32_t sCord = -1;
+std::map<std::pair<uint16_t, uint16_t>, uint16_t> sRandom;
 
 bool DarkInParty() {
   for (uint16_t slot = 0; slot < 6; slot++) {
@@ -120,6 +124,18 @@ void SetExtraEvolutions(const std::vector<ExtraEvolution>& list, int32_t linking
 }
 
 const std::vector<ExtraEvolution>& ExtraEvolutions() { return sList; }
+
+void SetRandomEvolutions(const std::vector<std::array<uint16_t, 3>>& list) {
+  sRandom.clear();
+  for (const auto& e : list) sRandom[{e[0], e[1]}] = e[2];
+}
+
+uint16_t RandomEvolution(uint16_t from, uint16_t to) {
+  if (sRandom.empty() || to == 0) return to;
+  auto it = sRandom.find({from, to});
+  if (it == sRandom.end()) it = sRandom.find({static_cast<uint16_t>(xd::forms::SpeciesBaseOf(from)), static_cast<uint16_t>(xd::forms::SpeciesBaseOf(to))});
+  return it != sRandom.end() ? it->second : to;
+}
 
 int EvolutionSex(uint16_t from, uint16_t to) { return Gen4On() ? SexRule(from, to) : 2; }
 
@@ -264,6 +280,11 @@ extern "C" int PortXD_EvolvesByFriendship(uint16_t species) {
 
 extern "C" uint16_t pokemonEvolutionCheck(void* pokemon, int32_t mode, uint16_t item, uint16_t* extra, void* infoPtr) {
   uint16_t result = Gen4EvolutionCheck(pokemon, mode, item, extra, infoPtr);
+  if (!sRandom.empty() && (pokemonCheckValid(pokemon) & 0xFF)) {
+    const uint16_t from = pokemonBiosGetPokemonDataId(pokemon);
+    result = xd::gen4::RandomEvolution(from, result);
+    if (extra != nullptr) *extra = xd::gen4::RandomEvolution(from, *extra);
+  }
   if (mode == 1 && result == 0 && !sScriptEvolutions.empty() && (pokemonCheckValid(pokemon) & 0xFF)) {
     const uint16_t held = pokemonGetSoubiItemDataId(pokemon);
     const bool everstone = held != 0 && itemDataBiosGetItemSoubiDataId(itemDataBiosGetPtr(held)) == kEverstoneEffect;
@@ -276,7 +297,14 @@ extern "C" uint16_t pokemonEvolutionCheck(void* pokemon, int32_t mode, uint16_t 
       break;
     }
   }
-  if (result == 0 || !xd::forms::Loaded()) return result;
-  const uint32_t to = xd::forms::AlolaEvolution(pokemonBiosGetPokemonDataId(pokemon), pokemonGetSoubiItemDataId(pokemon), result);
-  return static_cast<uint16_t>(xd::forms::SexLookRow(to, pokemon_GetRnd(pokemon)));
+  if (result == 0) return 0;
+  if (xd::forms::Loaded()) {
+    const uint32_t to = xd::forms::AlolaEvolution(pokemonBiosGetPokemonDataId(pokemon), pokemonGetSoubiItemDataId(pokemon), result);
+    result = static_cast<uint16_t>(xd::forms::SexLookRow(to, pokemon_GetRnd(pokemon)));
+  }
+  if (PortXD_ChallengeBlocksEvolution(pokemon, result) != 0) {
+    if (extra != nullptr) *extra = 0;
+    return 0;
+  }
+  return result;
 }

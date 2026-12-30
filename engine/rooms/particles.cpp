@@ -47,6 +47,16 @@ bool ParticleBankRead(const uint8_t* b, size_t size, ParticleBankInfo& out, std:
     const uint8_t* g = b + cmd + o;
     ParticleGenerator pg;
     pg.id = first + i, pg.texGroup = Be16(g + 2), pg.genLife = Be16(g + 4), pg.life = Be16(g + 6);
+    if (Be16(g) == 8 && pg.genLife == 1 && Be32(g + 40) == 0x80000000u)
+      pg.dormantRate = size_t(g - b) + 40;
+    if (pg.genLife == 1 && Be16(g) == 0 && size - size_t(g - b) >= 90) {
+      const auto* code = g + 60;
+      if (code[0] == 0x40 && code[2] == 0xa0 && code[3] == 0 && code[8] == 0xb1 &&
+          code[9] == 0xcf && code[10] == 0 && code[15] == 0xad && code[16] == 0xdf &&
+          code[17] == 0 && code[22] == 0xcf && code[23] == 3 && code[27] == 0 &&
+          code[28] == 1 && code[29] == 0xff)
+        pg.flashWait = size_t(code - b) + 28;
+    }
     out.generators.push_back(pg);
   }
   if (out.generators.empty()) {

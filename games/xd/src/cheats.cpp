@@ -208,6 +208,8 @@ void DrawWindow() {
   ImGui::SameLine();
   if (ImGui::Button("Open every heart")) Do("purify", false);
   ImGui::SameLine();
+  if (ImGui::Button("Heal team")) Do("healparty", false);
+  ImGui::SameLine();
   if (ImGui::Button("Win this battle")) Do("win", false);
   if (ImGui::Button("+100000 money")) Do("money 100000", false);
   ImGui::SameLine();

@@ -1199,6 +1199,13 @@ bool BootGen57() {
   return false;
 }
 
+bool BootZMoves() {
+  if (EnvIs("XD_REQUIRE_ORIGINAL", "1") || xd::xg::On()) return false;
+  const ep::Setup* setup = sRestarted ? &sRestartSetup : sCardState == CardState::Setup ? &sCardSetup : nullptr;
+  return xd::rulegen::GenOfIds(xd::challenges::TestSwitch()) == 7 ||
+         (setup && xd::rulegen::GenOfIds(setup->challenges) == 7);
+}
+
 int BootRuleGen() {
   if (EnvIs("XD_REQUIRE_ORIGINAL", "1") || xd::xg::On()) return 3;
   int g = xd::rulegen::NumbersOfIds(xd::challenges::TestSwitch());

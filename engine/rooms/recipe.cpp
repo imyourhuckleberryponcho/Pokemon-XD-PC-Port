@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <set>
 
@@ -483,7 +484,6 @@ bool ParseRecipe(const std::string& text, RoomRecipe& r, Problems& problems) {
     }
     r.effects.push_back(e);
   });
-  if (r.effects.size() > 256) c.Bad("more than 256 effects");
   r.cameraGiven = Field(doc, "camera") != nullptr;
   if (r.cameraGiven && r.camera.empty()) c.Bad("\"camera\" is empty: a room needs at least one camera zone (the first is the default)");
   if (r.camera.size() > 32) c.Bad("more than 32 camera zones");
@@ -533,7 +533,7 @@ void ParseSurfaces(const json::Value* sv, std::vector<ShapeSurface>& out, Proble
         const json::Value& o = sv->fields.at(name);
         Ctx ic{problems, what + " surface \"" + name + "\""};
         if (!IsObject(o)) { ic.Bad("must be a { ... } block"); continue; }
-        Known(o, {"from", "model", "joint", "mesh", "uv", "size", "color", "turn", "opaque", "hash", "comment"}, ic);
+        Known(o, {"from", "model", "joint", "mesh", "layer", "uv", "size", "color", "turn", "opaque", "hash", "comment"}, ic);
         ShapeSurface f;
         f.name = name;
         if (!NameOk(name)) ic.Bad("a surface's name must be letters, digits, _ or - (up to 40)");
@@ -542,6 +542,7 @@ void ParseSurfaces(const json::Value* sv, std::vector<ShapeSurface>& out, Proble
         Int(Field(o, "model"), f.model, ic, "model", 0, 63);
         if (!Field(o, "joint")) ic.Bad("\"joint\" is needed");
         Int(Field(o, "joint"), f.joint, ic, "joint", 0, 8191);
+        Int(Field(o, "layer"), f.layer, ic, "layer", 0, 63);
         Int(Field(o, "mesh"), f.mesh, ic, "mesh", 0, 255);
         f.hasUv = Field(o, "uv") != nullptr, f.hasSize = Field(o, "size") != nullptr;
         Nums(Field(o, "uv"), f.uv, 4, ic, "uv");
@@ -568,7 +569,7 @@ void ParseShape(const json::Value& sh, RecipeShape& s, Problems& problems) {
   Ctx c{problems, "shape"};
   s.given = true;
   if (!IsObject(sh)) { c.Bad("must be a { ... } block"); return; }
-  Known(sh, {"surfaces", "outline", "floor", "walls", "doors", "ground", "inlays", "extra_walls", "keep_models", "comment"}, c);
+  Known(sh, {"surfaces", "outline", "floor", "ceiling", "walls", "doors", "ground", "inlays", "extra_walls", "keep_models", "comment"}, c);
   if (const json::Value* km = Field(sh, "keep_models")) {
     if (!IsArray(*km)) c.Bad("\"keep_models\" must be a list of the base room's model numbers [2, ...]");
     else {
@@ -579,6 +580,7 @@ void ParseShape(const json::Value& sh, RecipeShape& s, Problems& problems) {
       }
     }
   }
+  if (Field(sh, "ceiling")) Str(Field(sh, "ceiling"), s.ceilingSurface, c, "ceiling");
   ParseSurfaces(Field(sh, "surfaces"), s.surfaces, problems, c, "shape");
   if (const json::Value* ol = Field(sh, "outline")) {
     if (!IsArray(*ol)) c.Bad("\"outline\" must be a list of corners [[x, z], ...]");
@@ -848,6 +850,7 @@ std::string RecipeToJson(const RoomRecipe& r) {
     for (const ShapeSurface& d : r.solids.surfaces) {
       s += std::string(first ? " " : ", ") + "\"" + d.name + "\": { \"from\": \"" + d.from + "\", \"model\": " + std::to_string(d.model) + ", \"joint\": " +
            std::to_string(d.joint) + ", \"mesh\": " + std::to_string(d.mesh);
+      if (d.layer >= 0) s += ", \"layer\": " + std::to_string(d.layer);
       if (d.hasUv) s += ", \"uv\": [" + f(d.uv[0]) + ", " + f(d.uv[1]) + ", " + f(d.uv[2]) + ", " + f(d.uv[3]) + "]";
       if (d.hasSize) s += ", \"size\": [" + f(d.size[0]) + ", " + f(d.size[1]) + "]";
       if (d.hasColor) s += ", \"color\": [" + f(d.color[0]) + ", " + f(d.color[1]) + ", " + f(d.color[2]) + ", " + f(d.color[3]) + "]";
@@ -895,6 +898,7 @@ std::string RecipeToJson(const RoomRecipe& r) {
     for (const ShapeSurface& sf : h.surfaces) {
       s += first ? "\n      " : ",\n      ", first = false;
       s += "\"" + sf.name + "\": { \"from\": \"" + sf.from + "\", \"model\": " + std::to_string(sf.model) + ", \"joint\": " + std::to_string(sf.joint);
+      if (sf.layer >= 0) s += ", \"layer\": " + std::to_string(sf.layer);
       if (sf.mesh != 0) s += ", \"mesh\": " + std::to_string(sf.mesh);
       if (sf.hasUv) s += ", \"uv\": [" + f(sf.uv[0]) + ", " + f(sf.uv[1]) + ", " + f(sf.uv[2]) + ", " + f(sf.uv[3]) + "]";
       if (sf.hasSize) s += ", \"size\": [" + f(sf.size[0]) + ", " + f(sf.size[1]) + "]";
@@ -907,6 +911,7 @@ std::string RecipeToJson(const RoomRecipe& r) {
     s += "\n    },\n    \"outline\": [";
     for (size_t i = 0; i < h.outline.size(); i++) s += (i ? ", [" : "[") + f(h.outline[i][0]) + ", " + f(h.outline[i][1]) + "]";
     s += "],\n    \"floor\": { \"surface\": \"" + h.floorSurface + "\", \"y\": " + f(h.floorY) + ", \"edge_shade\": " + f(h.edgeShade) + ", \"edge_shade_width\": " + f(h.edgeShadeWidth) + " }";
+    if (!h.ceilingSurface.empty()) s += ",\n    \"ceiling\": \"" + h.ceilingSurface + "\"";
     s += ",\n    \"walls\": { \"height\": " + f(h.wallHeight) + (h.frontHeight >= 0 ? ", \"front_height\": " + f(h.frontHeight) : std::string()) + ", \"thickness\": " + f(h.thickness);
     if (!h.topSurface.empty()) s += ", \"top\": \"" + h.topSurface + "\"";
     if (!h.outsideSurface.empty()) s += ", \"outside\": \"" + h.outsideSurface + "\"";
@@ -1171,7 +1176,22 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
       auto parsed = parsedSources.find(name);
       if (parsed == parsedSources.end()) {
         std::vector<uint8_t> bytes;
-        if (name == r.base) bytes = in.map;
+        if (name.rfind("parts/", 0) == 0 && name.size() > 10 && name.substr(name.size()-4) == ".png") {
+          const auto stem = name.substr(6, name.size()-10);
+          if (stem.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos ||
+              !in.readPart || !in.readPart(name, bytes)) { bad("Missing surface picture " + name); return {}; }
+          MeshModel tile;
+          auto& image = tile.images.emplace_back();
+          std::string why;
+          if (!PngDecode(bytes.data(), bytes.size(), image.width, image.height, image.rgba, why)) { bad(name + ": " + why); return {}; }
+          image.repeat = true;
+          tile.materials.emplace_back().image = 0;
+          auto& quad = tile.prims.emplace_back();
+          quad.pos = {0,0,0, 0,0,10, 10,0,10, 10,0,0};
+          quad.uv = {0,0, 0,1, 1,1, 1,0};
+          quad.idx = {0,1,2, 0,2,3};
+          if (!HsdMakeModelArchive(tile, 1, bytes, why)) { bad(name + ": " + why); return {}; }
+        } else if (name == r.base) bytes = in.map;
         else if (!in.sourceMap || !in.sourceMap(name, bytes)) return {};
         if (hashes.count(name) && in.hashOf && in.hashOf(bytes) != hashes[name]) {
           bad("shape: the room " + name + "'s map is not the one the recipe was made for (a different disc version?)");
@@ -1370,98 +1390,172 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
     std::snprintf(line, sizeof line, "%s: %zu copies in one model, %u bytes", what.c_str(), places.size(), added);
     out.report.push_back(line);
   }
+  if (r.effects.size() > size_t(std::numeric_limits<int>::max())) {
+    bad("the effect count cannot be represented");
+    return false;
+  }
   if (!r.effects.empty()) {
     const auto lower = [](std::string s) {
       for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
       return s;
     };
-    const RecipeEffect& e0 = r.effects[0];
-    bool oneFile = true;
-    for (const RecipeEffect& e : r.effects) oneFile = oneFile && lower(e.bank) == lower(e0.bank) && lower(e.file) == lower(e0.file);
-    std::vector<RoomInputs::NamedFile> files;
-    const RoomInputs::NamedFile* chosen = nullptr;
-    if (!oneFile) {
-      bad("effects: all effects of a room come from ONE particle file (the game gives a room one); these name more than one (\"bank\" / \"file\")");
-    } else if (!in.particleFiles || !in.particleFiles(e0.bank, files)) {
-      bad("effects: \"" + e0.bank + "\" is not a room (archive) of the disc");
-    } else if (files.empty()) {
-      bad("effects: the room " + e0.bank + " has no particle file");
-    } else {
-      std::string names;
-      for (const auto& f : files) names += (names.empty() ? "" : ", ") + f.first;
-      if (!e0.file.empty()) {
-        for (const auto& f : files) if (lower(f.first) == lower(e0.file)) chosen = &f;
-        if (chosen == nullptr) bad("effects: the room " + e0.bank + " has no particle file \"" + e0.file + "\" (it has: " + names + ")");
-      } else {
-        bool allSame = true;
-        for (const auto& f : files) allSame = allSame && f.second == files[0].second;
-        if (allSame) chosen = &files[0];
-        else bad("effects: the room " + e0.bank + " has " + std::to_string(files.size()) + " particle files (" + names + "): say which with \"file\"");
+    struct EffectSource {
+      std::string bank;
+      const RoomInputs::NamedFile* file;
+      ParticleBankInfo info;
+      std::vector<RecipeEffect> effects;
+    };
+    using SourceKey = std::pair<std::string, std::string>;
+    std::map<std::string, std::vector<RoomInputs::NamedFile>> archives;
+    std::map<SourceKey, size_t> requestedSources, resolvedSources;
+    std::vector<EffectSource> effectSources;
+    const size_t missingSource = size_t(-1);
+    for (size_t k = 0; k < r.effects.size(); ++k) {
+      const RecipeEffect& e = r.effects[k];
+      const auto resolve = [&]() -> size_t {
+        auto [archive, inserted] = archives.try_emplace(lower(e.bank));
+        auto& files = archive->second;
+        if (inserted && (!in.particleFiles || !in.particleFiles(e.bank, files))) {
+          bad("effects: \"" + e.bank + "\" is not a room (archive) of the disc");
+          files.clear();
+          return missingSource;
+        }
+        if (files.empty()) {
+          if (inserted) bad("effects: the room " + e.bank + " has no particle file");
+          return missingSource;
+        }
+        const RoomInputs::NamedFile* chosen = nullptr;
+        std::string names;
+        for (const auto& f : files) names += (names.empty() ? "" : ", ") + f.first;
+        if (!e.file.empty()) {
+          for (const auto& f : files) if (lower(f.first) == lower(e.file)) chosen = &f;
+          if (!chosen) bad("effects: the room " + e.bank + " has no particle file \"" + e.file + "\" (it has: " + names + ")");
+        } else {
+          if (std::all_of(files.begin(), files.end(), [&](const auto& f) { return f.second == files.front().second; }))
+            chosen = &files.front();
+          else
+            bad("effects: the room " + e.bank + " has " + std::to_string(files.size()) + " particle files (" + names + "): say which with \"file\"");
+        }
+        if (!chosen) return missingSource;
+        auto [resolved, firstUse] = resolvedSources.try_emplace({archive->first, lower(chosen->first)}, missingSource);
+        if (!firstUse) return resolved->second;
+        ParticleBankInfo info;
+        std::string why;
+        if (!ParticleBankRead(chosen->second.data(), chosen->second.size(), info, why)) {
+          bad("effects: the particle file " + chosen->first + " of " + e.bank + " can not be used (" + why + ")");
+          return missingSource;
+        }
+        resolved->second = effectSources.size();
+        effectSources.push_back({e.bank, chosen, std::move(info), {}});
+        return resolved->second;
+      };
+      auto [requested, firstUse] = requestedSources.try_emplace({lower(e.bank), lower(e.file)}, missingSource);
+      if (firstUse) requested->second = resolve();
+      if (requested->second == missingSource) continue;
+      EffectSource& source = effectSources[requested->second];
+      const std::string what = "effects #" + std::to_string(k);
+      const ParticleGenerator* g = source.info.Find(e.id);
+      if (g == nullptr) {
+        std::string ids;
+        for (const ParticleGenerator& candidate : source.info.generators)
+          ids += (ids.empty() ? "" : ", ") + std::to_string(candidate.id);
+        bad(what + ": the particle file " + source.file->first + " of " + e.bank + " has no effect " + std::to_string(e.id) + " (it has: " + ids + ")");
+        continue;
       }
-    }
-    ParticleBankInfo info;
-    if (chosen != nullptr) {
-      std::string why;
-      if (!ParticleBankRead(chosen->second.data(), chosen->second.size(), info, why)) {
-        bad("effects: the particle file " + chosen->first + " of " + e0.bank + " can not be used (" + why + ")");
-        chosen = nullptr;
+      if (e.loop && g->genLife != 0) {
+        bad(what + ": effect " + std::to_string(e.id) + " of " + source.file->first + " stops by itself after " + std::to_string(g->genLife) +
+            " frames (a one-time effect); with \"loop\": false it is placed anyway and plays once when the room is entered");
+        continue;
       }
+      source.effects.push_back(e);
     }
-    if (chosen != nullptr) {
+    const auto patchBank = [&](const EffectSource& source, std::vector<uint8_t>& bytes) {
+      for (const auto& g : source.info.generators) {
+        if (!g.dormantRate && !g.flashWait) continue;
+        if (!in.previewAllEffects && std::none_of(source.effects.begin(), source.effects.end(), [&](const auto& e) { return e.id == g.id; })) continue;
+        if (bytes.empty()) bytes = source.file->second;
+        if (g.dormantRate) {
+          bytes[g.dormantRate] = 0xbf;
+          bytes[g.dormantRate + 1] = 0x80;
+          out.report.push_back("enabled single emission for dormant particle template " + std::to_string(g.id));
+        }
+        if (g.flashWait) {
+          bytes[g.flashWait] = 3;
+          out.report.push_back("let particle flash finish its three-tick fade " + std::to_string(g.id));
+        }
+      }
+    };
+    constexpr size_t maxBankEmitters = 64;
+    if (problems.size() == before && (effectSources.size() > 1 || r.effects.size() > maxBankEmitters)) {
+      size_t groupCount = 0;
+      uint64_t remainingBytes = in.maxArchiveBytes;
+      if (in.maxArchiveBytes != 0 && in.baseArchiveBytes <= remainingBytes)
+        remainingBytes -= in.baseArchiveBytes;
+      for (const EffectSource& source : effectSources) {
+        const size_t count = 1 + (source.effects.size() - 1) / maxBankEmitters;
+        const size_t bankBytes = source.file->second.size();
+        if (in.maxArchiveBytes != 0 &&
+            (in.baseArchiveBytes > in.maxArchiveBytes || count > remainingBytes / bankBytes)) {
+          bad("effects: the particle banks exceed the room's " + std::to_string(in.maxArchiveBytes) +
+              "-byte archive budget");
+          return false;
+        }
+        if (in.maxArchiveBytes != 0) remainingBytes -= uint64_t(count) * bankBytes;
+        groupCount += count;
+      }
+      out.particleGroups.reserve(groupCount);
+      for (const EffectSource& source : effectSources) {
+        auto bytes = source.file->second;
+        patchBank(source, bytes);
+        for (size_t offset = 0; offset < source.effects.size(); offset += maxBankEmitters) {
+          const size_t end = std::min(offset + maxBankEmitters, source.effects.size());
+          out.particleGroups.push_back({bytes, {source.effects.begin() + offset, source.effects.begin() + end}});
+        }
+      }
+      out.effects = int(r.effects.size());
+      out.report.push_back("placed " + std::to_string(out.effects) + " effects in " +
+                           std::to_string(out.particleGroups.size()) + " runtime particle banks");
+    } else if (problems.size() == before && !effectSources.empty()) {
+      const EffectSource& source = effectSources.front();
+      const auto* chosen = source.file;
       std::vector<HsdParticleJoint> joints;
-      std::string ids;
-      for (const ParticleGenerator& g : info.generators) ids += (ids.empty() ? "" : ", ") + std::to_string(g.id);
-      size_t k = 0;
-      for (const RecipeEffect& e : r.effects) {
-        const std::string what = "effects #" + std::to_string(k++);
-        const ParticleGenerator* g = info.Find(e.id);
-        if (g == nullptr) {
-          bad(what + ": the particle file " + chosen->first + " of " + e0.bank + " has no effect " + std::to_string(e.id) + " (it has: " + ids + ")");
-          continue;
-        }
-        if (e.loop && g->genLife != 0) {
-          bad(what + ": effect " + std::to_string(e.id) + " of " + chosen->first + " stops by itself after " + std::to_string(g->genLife) +
-              " frames (a one-time effect); with \"loop\": false it is placed anyway and plays once when the room is entered");
-          continue;
-        }
-        joints.push_back({e.id, e.at[0], e.at[1], e.at[2], e.turn});
-      }
+      for (const RecipeEffect& e : source.effects) joints.push_back({e.id, e.at[0], e.at[1], e.at[2], e.turn});
       bool baseHasIt = false;
       std::string baseNames;
       for (const auto& f : in.baseParticleFiles) {
         baseNames += (baseNames.empty() ? "" : ", ") + f.first;
         baseHasIt = f.second == chosen->second;
       }
-      if (problems.size() == before) {
-        std::string problem;
-        uint32_t added = 0;
-        if (!in.baseParticleFiles.empty() && !baseHasIt) {
-          int emptied = 0;
-          for (const ModelInfo& m : scene.models) {
-            for (const JointInfo& j : m.joints) {
-              if (!(j.flags & 0x20) || map.U32(j.offset + 0x10) == 0) continue;
-              map.SetU32(j.offset + 0x10, 0);
-              map.RemoveSlot(j.offset + 0x10);
-              emptied++;
-            }
+      std::string problem;
+      uint32_t added = 0;
+      if (!in.baseParticleFiles.empty() && !baseHasIt) {
+        int emptied = 0;
+        for (const ModelInfo& m : scene.models) {
+          for (const JointInfo& j : m.joints) {
+            if (!(j.flags & 0x20) || map.U32(j.offset + 0x10) == 0) continue;
+            map.SetU32(j.offset + 0x10, 0);
+            map.RemoveSlot(j.offset + 0x10);
+            emptied++;
           }
-          std::snprintf(line, sizeof line, "the base room's own particle file (%s) is replaced by %s: its %d effect joint(s) are emptied", baseNames.c_str(), chosen->first.c_str(), emptied);
-          out.report.push_back(line);
         }
-        int host = -1;
-        if (!HsdAddParticleModel(map, joints, problem, &added, &host)) {
-          bad("effects: " + problem);
-        } else {
-          out.effects = int(joints.size());
-          if (!baseHasIt) out.particleBank = chosen->second, out.particleBankName = chosen->first;
-          std::snprintf(line, sizeof line, "placed %zu effect(s) of the particle file %s of %s (joints after the last of model %d of the map, %u bytes)%s", joints.size(), chosen->first.c_str(),
-                        e0.bank.c_str(), host, added, baseHasIt ? "; the base room's own copy of that file is used" : "");
+        std::snprintf(line, sizeof line, "the base room's own particle file (%s) is replaced by %s: its %d effect joint(s) are emptied", baseNames.c_str(), chosen->first.c_str(), emptied);
+        out.report.push_back(line);
+      }
+      int host = -1;
+      if (!HsdAddParticleModel(map, joints, problem, &added, &host)) {
+        bad("effects: " + problem);
+      } else {
+        out.effects = int(joints.size());
+        if (!baseHasIt) out.particleBank = chosen->second, out.particleBankName = chosen->first;
+        patchBank(source, out.particleBank);
+        if (!out.particleBank.empty()) out.particleBankName = chosen->first;
+        std::snprintf(line, sizeof line, "placed %zu effect(s) of the particle file %s of %s (joints after the last of model %d of the map, %u bytes)%s", joints.size(), chosen->first.c_str(),
+                      source.bank.c_str(), host, added, baseHasIt ? "; the base room's own copy of that file is used" : "");
+        out.report.push_back(line);
+        if (!baseHasIt) {
+          std::snprintf(line, sizeof line, "  the room's archive gets the particle file %s (%zu bytes)%s", chosen->first.c_str(), chosen->second.size(),
+                        in.baseParticleFiles.empty() ? "" : " in place of the base room's last one");
           out.report.push_back(line);
-          if (!baseHasIt) {
-            std::snprintf(line, sizeof line, "  the room's archive gets the particle file %s (%zu bytes)%s", chosen->first.c_str(), chosen->second.size(),
-                          in.baseParticleFiles.empty() ? "" : " in place of the base room's last one");
-            out.report.push_back(line);
-          }
         }
       }
     }
@@ -1472,6 +1566,7 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
   std::vector<RecipeBox> allBoxes = r.boxes;
   allBoxes.insert(allBoxes.end(), pendingBoxes.begin(), pendingBoxes.end());
   if (!noCollision && (!r.wallsAdd.empty() || !allBoxes.empty() || !pendingTris.empty())) {
+    out.collisionBoxes = allBoxes;
     size_t best = 0, bestN = 0;
     bool found = false;
     for (size_t i = 0; i < ccd.records.size(); i++) {
@@ -1501,8 +1596,9 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
     return false;
   }
   out.mapBytes = uint32_t(out.map.size()), out.collisionBytes = uint32_t(out.collision.size());
-  if (in.maxArchiveBytes != 0 && in.baseArchiveBytes != 0) {
-    const uint64_t total = uint64_t(in.baseArchiveBytes) + out.map.size() + out.collision.size() + out.particleBank.size();
+  if (in.maxArchiveBytes != 0) {
+    uint64_t total = uint64_t(in.baseArchiveBytes) + out.map.size() + out.collision.size() + out.particleBank.size();
+    for (const RoomParticleGroup& group : out.particleGroups) total += group.bytes.size();
     if (total > in.maxArchiveBytes) {
       bad("the room would be " + std::to_string(total) + " bytes; the largest room of the game is " + std::to_string(in.maxArchiveBytes) + " (too much for the game's memory)");
       return false;

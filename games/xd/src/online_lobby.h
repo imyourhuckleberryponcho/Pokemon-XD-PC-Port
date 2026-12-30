@@ -16,6 +16,7 @@ struct PcInfo {
   bool gen4Loaded = false;
   bool gen57Loaded = false;
   std::string gen57Why = "This game has no Gen 5-7 Pokemon loaded.";
+  bool zMoves = false;
   struct FormatChoice { std::string id, name; bool enabled = true; std::string why; };
   std::vector<FormatChoice> formats;
   bool (*applyFormat)(RoomRules& room) = nullptr;

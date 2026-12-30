@@ -456,6 +456,10 @@ def make_images(gm, texs, log, max_side=256, opts=None):
         if nm is None or nm not in texs:
             out.append((None, 'opa'))
             continue
+
+        idle_add = None if opts and opts.get('fx') else usum_fx.idle_light(gm, mt, texs, co[0], texs[nm][0], texs[nm][1])
+        if idle_add is not None:
+            key += ('idle', idle_add.tobytes())
         if key not in name_to_img:
             w, h, rgba = texs[nm]
             if patch:
@@ -518,7 +522,10 @@ def make_images(gm, texs, log, max_side=256, opts=None):
                     rgba = steel_tint(rgba, steel_k)
                 if opts.get('cheeks') and 'Neon' in mt['shader']:
                     rgba = cheek_boost(rgba, opts['cheeks'])
-                if inc:
+                if idle_add is not None:
+                    rgba = rgba.copy()
+                    rgba[..., :3] = np.clip(rgba[..., :3].astype(float) + idle_add, 0, 255).astype(np.uint8)
+                elif inc:
                     inc_t, mask_t = texs[inc], (texs[incmask] if incmask else None)
                     if incmask:
                         ci, cm, c0_ = usum_fx.coord_of(mt, inc), usum_fx.coord_of(mt, incmask), colour_coord(mt)
@@ -900,6 +907,9 @@ def convert(gm, texs, mots, xd_bytes, mode='native', log=print, step=0.1, size_f
     if baked_iris:
         log('INFO: iris plates painted into the eye picture: %s' % sorted(baked_iris))
     m.images = images
+    own_light, tints = (False, {}) if opts.get('fx') else usum_fx.glow_look(gm, texs, colour_coord)
+    if own_light:
+        log('INFO: a body made of light: drawn unlit')
     for mi, mt in enumerate(gm['materials']):
         ma = Material()
         ma.name = mt['name']
@@ -918,6 +928,13 @@ def convert(gm, texs, mots, xd_bytes, mode='native', log=print, step=0.1, size_f
             elif cls == 'xlu':
                 tx.flags = 0x00230010
                 ma.rendermode = 0x60002015
+
+            if mt['name'] in tints:
+                ma.rendermode = ma.rendermode & ~3 | 2
+
+            if own_light:
+                ma.rendermode &= ~4
+                tx.flags = tx.flags & ~0x000F0000 | 0x00040000
             ma.textures.append(tx)
         else:
             ma.rendermode = 0x2005
@@ -1015,6 +1032,8 @@ def convert(gm, texs, mots, xd_bytes, mode='native', log=print, step=0.1, size_f
             tris = gf_read.triangles(sm)
             used = np.unique(tris) if len(tris) else np.array([], dtype=np.int64)
             remap = {int(v): k for k, v in enumerate(used)}
+            tint = tints.get(mt['name'])
+            fixed_a = [f[3] for a, f in sm['fixed'] if a == 'col'] or [1.0]
             verts = []
             for v in used:
                 v = int(v)
@@ -1044,7 +1063,11 @@ def convert(gm, texs, mots, xd_bytes, mode='native', log=print, step=0.1, size_f
                     q_ = float(opts['quant'])
                     nv = tuple(round(x * q_) / q_ for x in nv)
                     uvv = tuple(round(x * 512) / 512 for x in uvv) if uvv is not None else None
-                verts.append(Vertex(tuple(x * (size_factor if bake else 1.0) for x in pv), nv, uvv, None, wq, None))
+                colour = None
+                if tint:
+                    al = min(1.0, max(0.0, float(V['col'][v][3]) if 'col' in V else fixed_a[0]))
+                    colour = tuple(int(round(255.0 * (1.0 - al * (1.0 - t)))) for t in tint) + (255,)
+                verts.append(Vertex(tuple(x * (size_factor if bake else 1.0) for x in pv), nv, uvv, colour, wq, None))
             keep = []
             pos = V['pos']
             nrm = V['nrm'] if 'nrm' in V else None

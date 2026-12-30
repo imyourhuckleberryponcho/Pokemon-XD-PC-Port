@@ -89,6 +89,7 @@ struct Picture {
   bool overlay = false;
 };
 using PictureDone = std::function<void(std::shared_ptr<Picture>)>;
+unsigned sScriptedScreenshotsPending = 0;
 
 void PictureArrived(void* ctx, const uint8_t* rgba, uint32_t w, uint32_t h, bool overlay) {
   std::unique_ptr<PictureDone> done(static_cast<PictureDone*>(ctx));
@@ -451,8 +452,13 @@ void PortXD_GamePictureFrame(void) { PortShot_LinuxFrame(); }
 void* PortXD_CaptureWindow(void*, int*, int*) { return nullptr; }
 bool PortXD_SavePng(void*, const wchar_t*) { return false; }
 
+bool PortXD_ScriptedScreenshotsPending(void) { return sScriptedScreenshotsPending != 0; }
+
 void PortXD_ScreenshotTo(void*, const char* folder, uint32_t field, uint32_t gameFrame) {
   const fs::path dir(folder);
+  const char* setting = std::getenv("XD_SHOT_WINDOW");
+  const bool window = setting && setting[0] == '1' && setting[1] == '\0';
+  ++sScriptedScreenshotsPending;
   RequestPicture([dir, field, gameFrame](std::shared_ptr<Picture> picture) {
     std::error_code ec;
     fs::create_directories(dir, ec);
@@ -465,7 +471,8 @@ void PortXD_ScreenshotTo(void*, const char* folder, uint32_t field, uint32_t gam
     }
     std::fprintf(stderr, "[screenshot] %s: %s (field %u, game frame %u)\n", saved ? "saved" : "FAILED",
                  png.string().c_str(), field, gameFrame);
-  }, false);
+    --sScriptedScreenshotsPending;
+  }, window);
 }
 
 void PortXD_Screenshot(void*, uint32_t field, uint32_t gameFrame) {

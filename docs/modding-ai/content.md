@@ -1,5 +1,16 @@
 # Music, battle effects and models
 
+## Custom Pokemon models (experimental)
+
+See [Your own Pokemon model](../modding/pokemon-model.md). Keep the manifest in mod.json. Put
+`"model": "models/name.pkx"` inside the species entry in data/*.json. Use the player's matching
+local base. The launcher takes an embedded GLB with the complete exported skeleton, four or fewer
+weights per vertex and optional named actions. Slots are zero-based and specific to the base.
+The 614400-byte limit is per converted PKX. A mod with borrowed data is local only.
+Generate the example with tools/examples/pebble_pet.py. Never include local PKX files or
+extracted rigs in a package. See [model recipes](pokemon-model.md) for the native converter and make script.
+
+
 Own music and sound, new move effects and abilities, and own character models. Back to the [front page](README.md).
 
 ## Music and sound (0.7.0)
@@ -42,6 +53,7 @@ Full page: [battle-effects.md](../modding/battle-effects.md). Battle form change
   fails (`xd_data_mods <disc> --names type`).
 - A move effect is a list of blocks: `stat`, `status`, `heal`, `hurt`, `recoil`, `drain`, `switch_out`, `weather`, `remove_item`, `set_type`, `field`, `message`.
   Tests are `"when"` texts (`target_has_status`, `weather:rain`, ...). `power_rules` / `accuracy_rules` change a move's power / accuracy by a test.
+  A damaging row with accuracy 0 never misses, with an effect of its own too (0.10.0; online rooms without Z-Moves keep the old always-miss for that case).
 - An ability is the same blocks under an event key (`switch_in`, `end_of_turn`, `ko`, `contact`, `switch_out`, `before_move`) plus `damage_dealt`, `damage_taken`,
   `stat_mods`, `absorb`, `stat_drop_block`, `status_block`, `priority`, `reflect_status`, `remove_secondary`. `"id"` is 124 to 255 (0 = next free from 124).
 - Rule sets: `level_cap`, `level_all`, `banned_items`, `inverse`, `weather`; started by the Luau call `battle_rules("name")`.

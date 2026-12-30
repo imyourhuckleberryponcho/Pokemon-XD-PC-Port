@@ -30,7 +30,7 @@ story function (a thread that may wait), not a hook. Check that a call exists be
 | `purify_party_pokemon(slot)` | `{status = "purified"\|"not_shadow"\|"already"\|"refused", level_from, level, exp, learned, wanted, moves}` | What the Relic Stone does to one Shadow Pokémon, without its scene: full heal, record purified, stored experience given with the game's level steps. `wanted` = moves it could not learn (four known). The `exp_rules` level cap holds. No evolution, ribbon or nickname question |
 | `reset_shadow_row(row)` | boolean | A Shadow row's record back to "never met"; refused while a party or box Pokémon holds the row |
 | `shadow_species(row)` / `shadow_moves(row)` | species number / list of move numbers | Read only. `shadow_moves` is the disc's list for that row (empty when none) |
-| `evolutions(species)` / `first_evolution(species)` | list / species number | What it evolves into; the earliest species of its line (itself when nothing evolves into it) |
+| `evolutions(species)` / `first_evolution(species)` | list / species number | What it evolves into (in this playthrough, also with randomized evolutions); the earliest species of its original line (itself when nothing evolves into it) |
 | `learnset(species)` | `{level = {{move, level}...}, machines = {move...}, egg = {move...}}` | Read only. `machines` are machines 0-49 (HMs left out) |
 | `species_moves(species)` | `{{move, how = "level"\|"machine"\|"tutor", level}...}` or nil | Every move the species can learn in this playthrough, as the Pokédex lists them. Read only |
 | `item_count(item)` | number | How many of the item the bag holds, all slots together. Read only (`have_item` only says 1 or 0) |
@@ -116,7 +116,7 @@ start at 256 in the mods' order; a mail page does not wrap lines (write `{00}` f
 
 ## Field Pokémon and the picture
 
-- `field_pokemon_clear()` gives every field model back (call it before a battle). `field_pokemon_hide(slot)`, `field_pokemon_release(slot)`, `field_pokemon_capacity()` and `field_pokemon_memory()` are in [story.md](story.md).
+- `field_pokemon_clear()` gives every field model back (call it before a battle). `field_pokemon_hide(slot)`, `field_pokemon_release(slot)`, `field_pokemon_capacity()` and `field_pokemon_memory()` are in [story.md](story.md). `field_pokemon_limit()` (0.10.0; slots usable now, at most the capacity) and `field_pokemon_budget()` (0.10.0; 100 / 75 / 50 = share of decorative field Pokemon to keep drawing, 100 when the PC copes) are in [story.md](story.md).
 - `field_walk(x, z, nx, nz, y, radius)` -> `{x, z, hit}`. All whole numbers in hundredths of a unit except `y` (units; the tested body sits 8.5 above it). Asks the map's collision (the one that holds the hero and the people) whether a ball of `radius` can go from (x, z) to (nx, nz): `x, z` is where it ends up (pushed clear of a wall) and `hit` is 1 when something was in the way. Start = end asks whether the spot is free. Read only (script_hooks.cpp `ApiFieldWalk`).
 - `field_in_view(x, z [, y [, margin]])` -> boolean-like: true when the point is in the picture now (`margin` in degrees, may be negative; `y` left out = the hero's height).
 - `camera_arena(on [, snap])` -> "ok". While on, the C stick turns the field camera around the hero (draw only); off eases it back, `snap = true` puts it back at once.

@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 extern "C" int PortXD_SharpTextOn;
+extern "C" float PortXD_TextNarrow;
 extern "C" void PortXD_SharpGlyphQuad(float u0, float v0, float u1, float v1);
 
 namespace port_sharp {
@@ -31,9 +32,15 @@ inline void Note(Kind k, float f = 0.0f) {
   if (k == kS16) w.step = (w.step % 5 == 2) ? 2 : 1;
   else w.step = 0;
 }
+inline uint16_t Narrow(uint16_t v) {
+  static bool isX = true;
+  const bool x = isX;
+  isX = !isX;
+  return x ? static_cast<uint16_t>(static_cast<int16_t>(static_cast<int16_t>(v) * PortXD_TextNarrow + 0.5f)) : v;
+}
 struct WGPipe {
   struct P8 { void operator=(uint8_t v) const { PortGX_PipeU8(v); if (PortXD_SharpTextOn) Note(kOther); } };
-  struct P16 { void operator=(uint16_t v) const { PortGX_PipeU16(v); if (PortXD_SharpTextOn) Note(kS16); } };
+  struct P16 { void operator=(uint16_t v) const { if (PortXD_TextNarrow != 1.0f) v = Narrow(v); PortGX_PipeU16(v); if (PortXD_SharpTextOn) Note(kS16); } };
   struct P32 { void operator=(uint32_t v) const { PortGX_PipeU32(v); if (PortXD_SharpTextOn) Note(kU32); } };
   struct P64 { void operator=(uint64_t v) const { PortGX_PipeU64(v); if (PortXD_SharpTextOn) Note(kOther); } };
   struct PF32 { void operator=(float v) const { PortGX_PipeF32(v); if (PortXD_SharpTextOn) Note(kF32, v); } };

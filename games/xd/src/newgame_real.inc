@@ -222,6 +222,12 @@ std::string ChallengesLine() {
   if (faint || area) on.push_back(faint && area ? Tr("Nuzlocke") : faint ? Tr("Fainted is lost") : Tr("One catch per area"));
   if (RuleOn("level_cap")) on.push_back(Tr("Level caps"));
   if (RuleOn("no_battle_items")) on.push_back(Tr("No items"));
+  if (RuleOn("no_shadow_party")) on.push_back(Tr("No Shadow party"));
+  if (RuleOn("no_exp")) on.push_back(Tr("No experience"));
+  if (RuleOn("no_evolution")) on.push_back(Tr("No evolutions"));
+  for (int k = 0; k < 9; k++) {
+    if (RuleOn(("bst_cap_" + std::to_string(300 + 50 * k)).c_str())) on.push_back(Fmt(Tr("Base stat cap %d"), 300 + 50 * k));
+  }
   if (RuleOn(xd::xg::kMoveFixesRule)) on.push_back(Tr("XG move effects"));
   if (on.empty()) return Tr("None");
   std::string t;
@@ -262,7 +268,7 @@ const char* GroupInfo(int gi) {
   case 4: return Tr("TM moves, who learns them, the tutor's moves and abilities. A: open.");
   case 5: return Tr("Your starter instead of Eevee. A: open.");
   case 6: return Tr("The teams of Mt. Battle and the Orre Colosseum. A: open.");
-  default: return Tr("Which Pokemon the randomizer may hand out: legendaries and generations. A: open.");
+  default: return Tr("Which Pokemon the randomizer may hand out (legendaries, generations) and what Pokemon evolve into. A: open.");
   }
 }
 int GroupOf(const std::string& id) {
@@ -270,7 +276,7 @@ int GroupOf(const std::string& id) {
   if (in({"wild", "wild.similar", "wild.scope", "wild.types", "wild_levels"})) return 0;
   if (in({"trainers", "trainers.similar", "trainers.moves", "trainers.no_dupes", "trainer_levels", "trainer_items", "trainer_natures"})) return 1;
   if (in({"shadow", "shadow.similar", "shadow.keep_lugia"})) return 2;
-  if (in({"items.ground", "items.named", "shops"})) return 3;
+  if (in({"items.ground", "items.named", "shops", "shops.balls", "shops.vending", "items.tm_places"})) return 3;
   if (in({"tm_moves", "tm_compat", "tutor_moves", "abilities", "abilities.family", "abilities.all"})) return 4;
   if (id.rfind("starter", 0) == 0) return 5;
   if (in({"battles_mt", "battles_colosseum", "battle_similar", "battle_moves"})) return 6;
@@ -637,9 +643,36 @@ std::vector<NR> RowsOf(int page) {
       v.push_back(Link(Tr("Level caps"), val, kCaps, Tr("Your Pokemon can't grow past the next story boss's strongest Pokemon. A: more (Poke Spot Pokemon too).")));
       if (const std::string why = RuleBlockedWhy("level_cap"); !why.empty()) v.back().grey = true, v.back().why = why;
     }
+    {
+      NR n;
+      n.label = Tr("Base stat cap");
+      n.desc = Tr("Pokemon whose base stats add up to more than the number you choose can't be evolved into, and a Poke Ball can't be used on them (Shadow Pokemon can still be snagged, the story needs them). A: choose.");
+      n.choices.push_back(Tr("Off"));
+      n.at = 0;
+      for (int k = 0; k < 9; k++) {
+        n.choices.push_back(std::to_string(300 + 50 * k));
+        if (RuleOn(("bst_cap_" + std::to_string(300 + 50 * k)).c_str())) n.at = k + 1;
+      }
+      n.value = n.choices[static_cast<size_t>(n.at)];
+      n.arrows = true;
+      n.pick = [](int to) {
+        for (int k = 0; k < 9; k++) {
+          const int i = RuleIndex(("bst_cap_" + std::to_string(300 + 50 * k)).c_str());
+          if (i >= 0) SetRule(i, k + 1 == to);
+        }
+      };
+      const auto pick = n.pick;
+      const int at = n.at;
+      n.act = [pick, at](bool l, bool r, bool) {
+        if (!l && !r) return 0;
+        pick((at + (r ? 1 : 9)) % 10);
+        return static_cast<int>(kSoundMove);
+      };
+      v.push_back(n);
+    }
     for (int i = 0; i < static_cast<int>(xd::challenges::Rules().size()); i++) {
       const std::string id = xd::challenges::Rules()[static_cast<size_t>(i)].id;
-      if (xd::rulesets::IsOwnedId(id) || id.rfind("nuzlocke_", 0) == 0 || id.rfind("level_cap", 0) == 0) continue;
+      if (xd::rulesets::IsOwnedId(id) || id.rfind("nuzlocke_", 0) == 0 || id.rfind("level_cap", 0) == 0 || id.rfind("bst_cap_", 0) == 0) continue;
       if (id == xd::xg::kMoveFixesRule && !xd::xg::On()) continue;
       v.push_back(RuleRow(i));
     }
@@ -1053,6 +1086,12 @@ void FillList() {
     const int y = kTop + kPitch * k, mid = y + kBarH / 2;
     const bool here = at < listed;
     const NR* r = here ? &sRows[static_cast<size_t>(at)] : nullptr;
+    NR one;
+    if (here && r->set >= 0 && std::max(pw::TextWidth(pw::SetText(kSLeft + k, r->left)), pw::TextWidth(pw::SetText(kSRight + k, r->right))) > 121) {
+      one = *r;
+      one.value = r->set == 0 ? r->left : r->right, one.set = -1, one.arrows = true;
+      r = &one;
+    }
     const bool sel = here && at == g.w.cursor;
     const bool grey = here && r->grey;
     Show(L.bar[k], sel);

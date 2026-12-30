@@ -415,6 +415,24 @@ int main() {
     CHECK(SplitLine("L1 GGO ABCDEF 1 3", verb, args) && verb == "GGO" && args.size() == 3 && args[2] == "3" && !SplitLine("K 1 2", verb, args));
     CHECK(CleanName("   ") == "Player" && CleanName("ABCDEFGHIJKLMN") == "ABCDEFGHIJ");
   }
+  {
+    PcInfo pc;
+    pc.gen4PackPresent = pc.gen4Loaded = pc.gen57Loaded = pc.zMoves = true;
+    const auto row = [&](const RoomRules& r) { for (const Row& x : SettingRows(r, pc)) if (x.id == "zmoves") return x.Current().value; return std::string("none"); };
+    RoomRules r;
+    std::string why;
+    CHECK(ParseRules("rules=gen4pokemon;rs=gen6;gens=3,4,5,6,7;team=save", r, &why) && row(r) == "none");
+    CHECK(Cycle(r, "rules", 1, pc) && RoomRuleSetId(r) == "gen7" && r.zmoves && row(r) == "on");
+    CHECK(RulesToText(r).find(";z=on") != std::string::npos);
+    CHECK(Cycle(r, "zmoves", 1, pc) && !r.zmoves && RulesToText(r).find(";z=off") != std::string::npos);
+    CHECK(Cycle(r, "zmoves", 1, pc) && r.zmoves);
+    PcInfo old = pc;
+    old.zMoves = false;
+    CHECK(!Sanitized(r, old).zmoves);
+    RoomRules t = r;
+    CHECK(Cycle(t, "team", 1, pc) && t.team != "save" && !t.zmoves && row(t) == "off");
+    CHECK(Cycle(t, "team", -1, pc) && t.team == "save" && t.zmoves);
+  }
   std::printf("%d checks, %d failed\n", sChecks, sFailed);
   return sFailed ? 1 : 0;
 }

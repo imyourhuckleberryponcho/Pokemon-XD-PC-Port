@@ -1234,6 +1234,115 @@ struct ExtraRowCopy {
 std::vector<ExtraRowCopy> sExtraRows;
 std::vector<ExtraRowCopy> sLateRows;
 std::map<std::string, uint32_t> sLateSpotShare;
+std::map<std::string, std::vector<uint32_t>> sWizardSpotOdds;
+struct PackSpotSlot {
+  uint32_t row;
+  uint32_t species = 0, minLevel = 0, maxLevel = 0, chance = 0, rate = 0;
+};
+std::map<std::string, std::map<std::string, std::map<uint32_t, PackSpotSlot>>> sPackSpots;
+
+void DistributeSpotOdds(EsaEntry* entries, const std::vector<uint32_t>& slots, uint32_t budget, bool explicitShares = false) {
+  if (slots.empty()) return;
+  uint64_t weight = 0;
+  for (uint32_t i : slots) weight += entries[i].prob;
+  if (weight == budget) return;
+  const uint32_t minimum = explicitShares && std::all_of(slots.begin(), slots.end(), [&](uint32_t i) {
+    return static_cast<uint64_t>(entries[i].prob) * budget >= weight;
+  }) ? 0 : 1;
+  const uint32_t extra = budget - minimum * static_cast<uint32_t>(slots.size());
+  std::vector<std::pair<uint64_t, uint32_t>> remainders;
+  uint32_t assigned = 0;
+  for (uint32_t i : slots) {
+    const uint64_t share = entries[i].prob * static_cast<uint64_t>(extra);
+    entries[i].prob = minimum + static_cast<uint32_t>(share / weight);
+    assigned += entries[i].prob;
+    remainders.emplace_back(share % weight, i);
+  }
+  std::stable_sort(remainders.begin(), remainders.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+  for (uint32_t i = 0; i < budget - assigned; ++i) ++entries[remainders[i].second].prob;
+}
+
+bool AssignSpotOdds(EsaEntry* entries, uint32_t budget, const std::vector<uint32_t>& assigned,
+                    const std::vector<uint32_t>& other, const std::vector<uint32_t>& requests) {
+  if (assigned.empty() || assigned.size() + other.size() > budget) return false;
+  uint32_t requested = 0;
+  for (size_t i = 0; i < assigned.size(); ++i) {
+    entries[assigned[i]].prob = requests[i];
+    requested += requests[i];
+  }
+  const uint32_t assignedBudget = other.empty() ? budget :
+      std::clamp((requested * budget + 50) / 100, static_cast<uint32_t>(assigned.size()), budget - static_cast<uint32_t>(other.size()));
+  DistributeSpotOdds(entries, assigned, assignedBudget, true);
+  DistributeSpotOdds(entries, other, budget - assignedBudget);
+  return true;
+}
+
+void ApplyWizardSpotOdds(XDCommonTables* out) {
+  for (const auto& [spot, requests] : sWizardSpotOdds) {
+    const auto* list = global_named(out, spot.c_str());
+    const auto* number = global_named(out, (spot + "_number").c_str());
+    if (!list || !number) continue;
+    auto* entries = static_cast<EsaEntry*>(list->value);
+    const uint32_t count = *static_cast<const uint32_t*>(number->value);
+    if (count < requests.size()) continue;
+    uint64_t appended = 0;
+    for (size_t i = requests.size(); i < count; ++i) appended += entries[i].prob;
+    if (appended >= 100) continue;
+    const uint32_t budget = 100 - static_cast<uint32_t>(appended);
+    std::vector<uint32_t> assigned, other;
+    std::vector<uint32_t> shares;
+    for (uint32_t i = 0; i < requests.size(); ++i) {
+      if (requests[i] != 0) {
+        assigned.push_back(i);
+        shares.push_back(requests[i]);
+      } else if (entries[i].prob != 0) {
+        other.push_back(i);
+      }
+    }
+    if (!AssignSpotOdds(entries, budget, assigned, other, shares)) continue;
+    std::string odds;
+    for (size_t i = 0; i < requests.size(); ++i) odds += " " + std::to_string(entries[i].prob);
+    std::fprintf(stderr, "[spot encounters] %s standard odds:%s (extra rows: %llu%%)\n", spot.c_str(), odds.c_str(),
+                 static_cast<unsigned long long>(appended));
+  }
+}
+
+void ApplyPackSpots(XDCommonTables* out) {
+  for (const auto& [spot, groups] : sPackSpots) {
+    const auto* list = global_named(out, spot.c_str());
+    const auto* number = global_named(out, (spot + "_number").c_str());
+    if (!list || !number) continue;
+    auto* entries = static_cast<EsaEntry*>(list->value);
+    const uint32_t count = *static_cast<const uint32_t*>(number->value);
+    for (const auto& [group, slots] : groups) {
+      uint32_t budget = 0;
+      std::vector<uint32_t> assigned, other, shares;
+      for (const auto& [slot, edit] : slots) {
+        if (edit.row >= count) continue;
+        const uint32_t chance = entries[edit.row].prob;
+        budget += chance;
+        if (edit.chance != 0 && edit.species < out->pokemon_data_number) {
+          assigned.push_back(edit.row);
+          shares.push_back(edit.chance);
+        } else if (chance != 0) {
+          other.push_back(edit.row);
+        }
+      }
+      if (!AssignSpotOdds(entries, budget, assigned, other, shares)) continue;
+      for (const auto& [slot, edit] : slots) {
+        if (edit.row >= count || edit.chance == 0 || edit.species >= out->pokemon_data_number) continue;
+        auto& entry = entries[edit.row];
+        entry.id = static_cast<uint16_t>(edit.species);
+        entry.minLevel = static_cast<uint8_t>(edit.minLevel);
+        entry.maxLevel = static_cast<uint8_t>(edit.maxLevel);
+        entry.rate = edit.rate;
+        std::fprintf(stderr, "[spot encounters] %s %s #%u species %u level %u-%u odds %u rate %u\n",
+                     spot.c_str(), group.c_str(), slot, edit.species, edit.minLevel, edit.maxLevel, entry.prob, entry.rate);
+      }
+    }
+  }
+}
+
 struct ModernTypeRow {
   bool on = false;
   uint32_t kind = 0, sprite = 0, smallSprite = 0, name = 0;
@@ -1453,6 +1562,33 @@ extern "C" void PortXD_SetLateExtraRows(const XDExtraRow* rows, size_t count) {
 extern "C" void PortXD_SetLateSpotShare(const char* table, uint32_t percent) {
   if (percent == 0) sLateSpotShare.erase(table);
   else sLateSpotShare[table] = percent;
+}
+
+extern "C" void PortXD_SetWizardSpotOdds(const char* table, const uint32_t* requests, size_t count) {
+  if (count == 0 || std::none_of(requests, requests + count, [](uint32_t p) { return p != 0; })) sWizardSpotOdds.erase(table);
+  else sWizardSpotOdds[table].assign(requests, requests + count);
+}
+
+extern "C" void PortXD_ClearPackSpots(void) { sPackSpots.clear(); }
+
+extern "C" void PortXD_RegisterPackSpot(const char* table, const char* group, uint32_t slot, uint32_t row) {
+  sPackSpots[table][group].insert_or_assign(slot, PackSpotSlot{row});
+}
+
+extern "C" uint32_t PortXD_PackSpotRow(const char* table, const char* group, uint32_t slot) {
+  const auto spot = sPackSpots.find(table);
+  if (spot == sPackSpots.end()) return UINT32_MAX;
+  const auto slots = spot->second.find(group);
+  if (slots == spot->second.end()) return UINT32_MAX;
+  const auto entry = slots->second.find(slot);
+  return entry == slots->second.end() ? UINT32_MAX : entry->second.row;
+}
+
+extern "C" void PortXD_SetPackSpot(const char* table, const char* group, uint32_t slot, uint32_t species,
+                                    uint32_t minLevel, uint32_t maxLevel, uint32_t chance, uint32_t rate) {
+  const uint32_t row = PortXD_PackSpotRow(table, group, slot);
+  if (row == UINT32_MAX) return;
+  sPackSpots.at(table).at(group).at(slot) = {row, species, minLevel, maxLevel, chance, rate};
 }
 
 extern "C" void PortXD_SetModernType(bool on, uint32_t kind, uint32_t sprite, uint32_t smallSprite, uint32_t name) {
@@ -1711,6 +1847,7 @@ extern "C" bool PortXD_ConvertCommonRel(const uint8_t* relFile, size_t relSize, 
     std::fprintf(stderr, "[xg restore] %s: its last row gets %u of 100 (the %u rows before it: %u of 100, was %u)\n", spot.c_str(), e[count - 1].prob,
                  count - 1, kept, sum);
   }
+  if (!sPristine) ApplyWizardSpotOdds(out);
   if (!sAddedRows.empty() && !sPristine) {
     std::string problem;
     if (!apply_added_rows(l, out, stores, n, problem)) {
@@ -1726,6 +1863,7 @@ extern "C" bool PortXD_ConvertCommonRel(const uint8_t* relFile, size_t relSize, 
     }
     if (out->pokemon_data != nullptr && sSpeciesRowsHook != nullptr) sSpeciesRowsHook(out->pokemon_data, out->pokemon_data_number);
   }
+  if (!sPristine) ApplyPackSpots(out);
   out->tablesFound = (uint32_t)n;
   {
     const auto count = [&](const char* name) -> uint32_t {

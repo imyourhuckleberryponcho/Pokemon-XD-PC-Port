@@ -15,6 +15,7 @@
 #include "xd_forms.h"
 #include "xd_critical_capture.h"
 #include "xd_trap_message.h"
+#include "xd_exp_share.h"
 #include "xd_trap_message.h"
 #include "xd_modern_types.h"
 #include "xd_pc_trade.h"
@@ -136,6 +137,7 @@ extern "C" void* PortXD_MsgOpen(void* bank) {
   xd::catching::AppendTexts(extra);
   xd::trap::AppendTexts(extra);
   xd::trap::AppendTexts(extra);
+  xd::expshare::AppendTexts(extra);
   xd::modern::AppendTexts(extra);
   xd::scriptext::AppendNameEntryTexts(extra);
   xd::worldmap::AppendTexts(extra);

@@ -68,6 +68,7 @@ public:
   bool AddMod(const std::string& modId, const std::vector<Source>& sources, std::string& error);
 
   void SetApi(const std::string& name, ApiFunction function);
+  void SetApiLineObserver(std::function<void(int)> observer);
 
   bool HasFunction(const std::string& name) const;
   bool CallFunction(const std::string& name, const std::vector<Value>& args, int64_t& result, std::string& error);

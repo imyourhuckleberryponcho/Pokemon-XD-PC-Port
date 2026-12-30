@@ -401,12 +401,12 @@ void Build() {
     }
     for (const Sinka& e : d.sinka) {
       if (e.kind == 0 || e.pokemonDataId == 0) continue;
-      s.evolutions.push_back(MakeEvolution(e.kind, e.buff, e.pokemonDataId));
+      s.evolutions.push_back(MakeEvolution(e.kind, e.buff, xd::gen4::RandomEvolution(static_cast<uint16_t>(id), e.pokemonDataId)));
       const int sex = xd::gen4::EvolutionSex(static_cast<uint16_t>(id), e.pokemonDataId);
       if (sex != 2 && (e.kind == 4 || e.kind == 11 || e.kind == 12)) s.evolutions.back().text += sex == 1 ? Tr(" (FEMALE)") : Tr(" (MALE)");
     }
     for (const xd::gen4::ExtraEvolution& e : extra) {
-      if (e.species == id) s.evolutions.push_back(MakeEvolution(e.kind, e.param, e.target));
+      if (e.species == id) s.evolutions.push_back(MakeEvolution(e.kind, e.param, xd::gen4::RandomEvolution(static_cast<uint16_t>(id), e.target)));
     }
     if (!sEntriesTried) LoadEntries();
     if (const auto en = sEntries.find(s.national); s.national != 0 && en != sEntries.end()) s.entry = en->second;
@@ -750,7 +750,7 @@ extern "C" void PortXD_LogTypesTable() {
                  static_cast<unsigned>(pokemon_data[i].zokuseiDataId[0]), static_cast<unsigned>(pokemon_data[i].zokuseiDataId[1]));
 }
 
-extern "C" int PortXD_SpeciesEvolvesInto(int id, uint16_t* out, int max) {
+extern "C" int PortXD_SpeciesFamilyInto(int id, uint16_t* out, int max) {
   if (pokemon_data == nullptr || pokemon_data_number == nullptr || id <= 0 || static_cast<u32>(id) >= *pokemon_data_number) return 0;
   int n = 0;
   for (const Sinka& e : pokemon_data[id].sinka) {
@@ -759,5 +759,10 @@ extern "C" int PortXD_SpeciesEvolvesInto(int id, uint16_t* out, int max) {
   for (const xd::gen4::ExtraEvolution& e : xd::gen4::ExtraEvolutions()) {
     if (e.species == id && e.target != 0 && n < max) out[n++] = static_cast<uint16_t>(e.target);
   }
+  return n;
+}
+extern "C" int PortXD_SpeciesEvolvesInto(int id, uint16_t* out, int max) {
+  const int n = PortXD_SpeciesFamilyInto(id, out, max);
+  for (int i = 0; i < n; i++) out[i] = xd::gen4::RandomEvolution(static_cast<uint16_t>(id), out[i]);
   return n;
 }

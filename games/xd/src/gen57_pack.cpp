@@ -8,6 +8,7 @@
 
 #include "i18n.h"
 #include "pack_match.h"
+#include "pack_spot_defaults.h"
 #include "pack_tables.h"
 #include "xd_gen4.h"
 #include "xd_gen4_abilities.h"
@@ -339,33 +340,9 @@ void ReadEvolutions(const engine::mods::LoadResult& result) {
   std::fprintf(stderr, "[gen57] evolutions.txt: %zu in the list (%zu left out), %zu items for the prize desk:%s\n", added, refused, sEvoShop.size(), shop.c_str());
 }
 
-struct SpotEntry { int nat; const char* form; };
-struct SpotList {
-  const char* table;
-  SpotEntry gen[3][5];
-  SpotEntry alola[3];
-  int alolas;
-};
-const SpotList kSpotLists[3] = {
-    {"esabapokemondata_E1",
-     {{{524, nullptr}, {529, nullptr}, {551, nullptr}, {610, nullptr}, {498, nullptr}},
-      {{659, nullptr}, {667, nullptr}, {688, nullptr}, {696, nullptr}, {653, nullptr}},
-      {{744, nullptr}, {749, nullptr}, {757, nullptr}, {782, nullptr}, {725, nullptr}}},
-     {{0, "Geodude (Alola)"}, {0, "Diglett (Alola)"}, {0, "Sandshrew (Alola)"}},
-     3},
-    {"esabapokemondata_E2",
-     {{{540, nullptr}, {548, nullptr}, {506, nullptr}, {636, nullptr}, {495, nullptr}},
-      {{664, nullptr}, {661, nullptr}, {669, nullptr}, {705, nullptr}, {650, nullptr}},
-      {{742, nullptr}, {753, nullptr}, {751, nullptr}, {759, nullptr}, {722, nullptr}}},
-     {{0, "Vulpix (Alola)"}, {0, "Meowth (Alola)"}, {0, nullptr}},
-     2},
-    {"esabapokemondata_E3",
-     {{{527, nullptr}, {532, nullptr}, {595, nullptr}, {633, nullptr}, {501, nullptr}},
-      {{679, nullptr}, {708, nullptr}, {703, nullptr}, {714, nullptr}, {656, nullptr}},
-      {{739, nullptr}, {755, nullptr}, {767, nullptr}, {778, nullptr}, {728, nullptr}}},
-     {{0, "Rattata (Alola)"}, {0, "Grimer (Alola)"}, {0, nullptr}},
-     2},
-};
+using xd::packspots::SpotEntry;
+using xd::packspots::SpotList;
+using xd::packspots::kSpotLists;
 
 struct SpotPlan {
   bool on = false;
@@ -461,21 +438,21 @@ void AppendSpotRows(const engine::mods::LoadResult& result) {
   };
   for (int t = 0; t < 3; t++) {
     const SpotList& list = kSpotLists[t];
-    struct Row { uint32_t id; int prob; int rateOf; };
+    struct Row { uint32_t id; int prob; int rateOf; const char* group; uint32_t slot; };
     std::vector<Row> rows;
     int toGen4 = 0;
-    const auto block = [&](const SpotEntry* entries, const int* probs, int n, const char* what) {
+    const auto block = [&](const SpotEntry* entries, const int* probs, int n, const char* group) {
       std::vector<Row> mine;
       int left = 0;
       for (int i = 0; i < n; i++) {
         const uint32_t id = find(entries[i]);
         if (id == 0) {
-          std::fprintf(stderr, "[gen57] Poke Spots: %s entry %d of %s is not in this run (%s %d): its share goes to the block's first\n", what, i + 1, list.table,
+          std::fprintf(stderr, "[gen57] Poke Spots: %s entry %d of %s is not in this run (%s %d): its share goes to the block's first\n", group, i + 1, list.table,
                        entries[i].form ? entries[i].form : "species", entries[i].nat);
           left += probs[i];
           continue;
         }
-        mine.push_back({id, probs[i], i < 3 ? i : 2});
+        mine.push_back({id, probs[i], i < 3 ? i : 2, group, static_cast<uint32_t>(i)});
       }
       if (left != 0) {
         if (mine.empty()) toGen4 += left;
@@ -483,11 +460,12 @@ void AppendSpotRows(const engine::mods::LoadResult& result) {
       }
       for (const Row& r : mine) rows.push_back(r);
     };
-    for (int g = 0; g < p.maxGen - 4; g++) block(list.gen[g], p.later[g], 5, g == 0 ? "Gen 5" : g == 1 ? "Gen 6" : "Gen 7");
+    const char* groups[] = {"gen5", "gen6", "gen7"};
+    for (int g = 0; g < p.maxGen - 4; g++) block(list.gen[g], p.later[g], 5, groups[g]);
     if (p.alola) {
       int probs[3] = {0, 0, 0};
       if (list.alolas == 3) { probs[0] = 4; probs[1] = 3; probs[2] = 3; } else { probs[0] = 5; probs[1] = 5; }
-      block(list.alola, probs, list.alolas, "Alolan");
+      block(list.alola, probs, list.alolas, "alola");
     }
     if (toGen4 != 0) {
       uint32_t top = 0, rate = 0;
@@ -495,7 +473,9 @@ void AppendSpotRows(const engine::mods::LoadResult& result) {
       xd::gen4::SetSpotRow(list.table, 3, static_cast<uint32_t>(p.gen4[0] + toGen4), rate);
     }
     std::string log;
+    uint32_t nextRow = 3 + xd::gen4::ExtraRowCount(list.table);
     for (const Row& r : rows) {
+      PortXD_RegisterPackSpot(list.table, r.group, r.slot, nextRow++);
       sRowsAll.push_back({list.table, 0xFFFFFFFFu, 1, r.rateOf, {0, 1, 10, 1, 1, p.top[t], 2, 2, r.id, 4, 4, static_cast<uint32_t>(r.prob), 8, 4, p.rate[t][r.rateOf]}});
       log += " " + std::to_string(r.id) + ":" + std::to_string(r.prob);
     }
@@ -528,7 +508,7 @@ namespace xd::gen57 {
 const std::vector<uint16_t>& EvolutionShopItems() { return sEvoShop; }
 uint32_t PrismScaleItem() { return sLoaded ? sPrismScale : 0; }
 
-std::filesystem::path PackFolder() { return xd::SettingsFolder() / L"extra_assets" / L"usum_gen57"; }
+std::filesystem::path PackFolder() { return xd::gen4::ExtraAssetsFolder() / L"usum_gen57"; }
 
 bool PackPresent(std::string* why) {
   std::string text;
@@ -544,7 +524,7 @@ bool PackPresent(std::string* why) {
     if (why) *why = std::string(Tr("the Gen 5-7 files were made by another version, make them again"));
     return false;
   }
-  switch (xd::packmatch::CheckGen57(xd::SettingsFolder() / L"extra_assets")) {
+  switch (xd::packmatch::CheckGen57(xd::gen4::ExtraAssetsFolder())) {
     case xd::packmatch::Problem::LegacyGen4Gone:
       if (why) *why = std::string(Tr("the Gen 5-7 files were made together with Gen 4 files that are not installed any more, make the Ultra Sun / Ultra Moon files again"));
       return false;

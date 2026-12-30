@@ -4,20 +4,21 @@ using bag::kArrows;
 const uint8_t kWhite[4] = {0xF0, 0xF0, 0xF0, 0xFF};
 const uint8_t kGrey[4] = {0x80, 0x80, 0x84, 0xFF};
 
-enum class Kind { Toggle, Choice, Picker, Candy, Purify };
+enum class Kind { Toggle, Choice, Picker, Candy, Purify, FillGen, FillLevel, Heal, Spot };
 struct CRow {
   const char* setting;
   const char* (*label)();
   Kind kind;
   int group;
 };
-constexpr int kGroups = 4;
+constexpr int kGroups = 5;
 const char* GroupName(int g) {
   switch (g) {
   case 0: return Tr("CATCHING");
   case 1: return Tr("EXP");
   case 2: return Tr("ITEMS");
-  default: return Tr("BATTLE");
+  case 3: return Tr("BATTLE");
+  default: return Tr("POK\xC3\xA9MON");
   }
 }
 const CRow kCheatRows[] = {
@@ -36,6 +37,10 @@ const CRow kCheatRows[] = {
     {"cheats.no_damage", [] { return Tr("No damage taken"); }, Kind::Toggle, 3},
     {"cheats.win_battles", [] { return Tr("Win every battle"); }, Kind::Toggle, 3},
     {nullptr, [] { return Tr("Purify at once"); }, Kind::Purify, 3},
+    {nullptr, [] { return Tr("Fill the PC"); }, Kind::FillGen, 4},
+    {nullptr, [] { return Tr("Their level"); }, Kind::FillLevel, 4},
+    {nullptr, [] { return Tr("Heal your team"); }, Kind::Heal, 4},
+    {nullptr, [] { return Tr("Warp to a POK\xC3\xA9 SPOT"); }, Kind::Spot, 4},
 };
 constexpr int kRowCount = static_cast<int>(sizeof kCheatRows / sizeof kCheatRows[0]);
 
@@ -192,8 +197,11 @@ const char* RowLabel(const CRow& r) {
 
 struct State {
   int group = 0;
-  int cursor[kGroups] = {0, 0, 0, 0};
+  int cursor[kGroups] = {0, 0, 0, 0, 0};
   int candy = 10;
+  int fillGen = 3;
+  int fillLevel = 5;
+  int spot = 0;
   bool picker = false;
   int pocket = 1;
   int item[kPockets] = {0, 0, 0, 0, 0}, first[kPockets] = {0, 0, 0, 0, 0};
@@ -207,6 +215,10 @@ struct State {
   ImVec2 lastMouse{-1.f, -1.f};
 } S;
 constexpr int kCandySteps[] = {1, 5, 10, 25, 50, 99};
+constexpr int kFillLevels[] = {1, 5, 10, 20, 30, 50, 70, 100};
+constexpr int kFillGens = 8;
+const char* SpotName(int i) { return i == 0 ? Tr("Rock") : i == 1 ? Tr("Oasis") : Tr("Cave"); }
+std::string FillGenText(int g) { return g >= 7 ? std::string(Tr("All")) : Fmt(Tr("Gen %d"), g + 1); }
 
 std::vector<int> RowsOf(int g) {
   std::vector<int> v;
@@ -221,6 +233,9 @@ std::string ValueTextOf(const CRow& r) {
   case Kind::Toggle: return ValueOf(r) != 0 ? Tr("On") : Tr("Off");
   case Kind::Choice: return ChoiceText(r, ValueOf(r));
   case Kind::Candy: return Fmt(Tr("\xC3\x97%d"), S.candy);
+  case Kind::FillGen: return FillGenText(S.fillGen);
+  case Kind::FillLevel: return Fmt(Tr("Lv. %d"), kFillLevels[S.fillLevel]);
+  case Kind::Spot: return SpotName(S.spot);
   default: return "";
   }
 }
@@ -228,6 +243,10 @@ std::string ValueTextOf(const CRow& r) {
 std::string DescriptionOf(const CRow& r) {
   if (r.kind == Kind::Picker) return Tr("Pick any item and how many: they go into your BAG.");
   if (r.kind == Kind::Purify) return Tr("A opens the heart of every Shadow POKéMON in your party: purify them at the next chance.");
+  if (r.kind == Kind::FillGen) return Tr("Left / right: which generation. A puts one of each of its POK\xC3\xA9MON into your PC, at the level below. Free places only: nothing in the PC is replaced, and it stops when the boxes are full.");
+  if (r.kind == Kind::FillLevel) return Tr("The level of the POK\xC3\xA9MON that \"Fill the PC\" makes.");
+  if (r.kind == Kind::Heal) return Tr("A heals every POK\xC3\xA9MON in your party: HP, status and PP, as a POK\xC3\xA9MON CENTER does.");
+  if (r.kind == Kind::Spot) return Tr("Left / right: which POK\xC3\xA9 SPOT. A takes you there. The menu closes; it only works on a map, not in a battle or a menu.");
   if (RowMissing(r)) return Tr("Not in this version yet: the game has no safe switch for this.");
   if (r.kind == Kind::Candy) return Fmt(Tr("Left / right: how many. A puts them into your BAG (%s)."), CandyLabel().c_str());
   const std::string id = r.setting;
@@ -314,7 +333,7 @@ float RowTop(int i) { return bag::kRowTop + bag::kPitch * static_cast<float>(i);
 void DrawCheatRow(ImDrawList* dl, const Screen& sc, float top, const CRow& r, bool sel) {
   const bool grey = RowGrey(r);
   const std::string v = ValueTextOf(r);
-  if (r.kind == Kind::Picker || r.kind == Kind::Purify) {
+  if (r.kind == Kind::Picker || r.kind == Kind::Purify || r.kind == Kind::Heal) {
     bag::DrawRow(dl, sc, top, RowLabel(r), "", "", sel, false, grey ? kGrey : nullptr);
     fit::Art(321.f, top + 3.f, 22.f, 22.f, "A button");
     if (!fit::sFit.noDraw) kit::Key(dl, sc, 331.f, top + 14.f, "A", 1.1f);
@@ -433,9 +452,9 @@ void Open(void*) {
   const int group = S.group;
   int cursor[kGroups];
   std::copy(std::begin(S.cursor), std::end(S.cursor), cursor);
-  const int candy = S.candy, pocket = S.pocket;
+  const int candy = S.candy, pocket = S.pocket, fillGen = S.fillGen, fillLevel = S.fillLevel, spot = S.spot;
   S = State();
-  S.group = group, S.candy = candy, S.pocket = pocket;
+  S.group = group, S.candy = candy, S.pocket = pocket, S.fillGen = fillGen, S.fillLevel = fillLevel, S.spot = spot;
   std::copy(std::begin(cursor), std::end(cursor), S.cursor);
   S.age.Reset();
   sChanged = false;
@@ -596,6 +615,29 @@ bool Frame(void*, const PortMenuInput* in) {
         if (a) {
           const bool done = PortXD_CheatDo("purify") != 0;
           Say(done ? Tr("Every heart in your party will be open.") : Tr("Not possible now."));
+          sound = done ? kSoundChoose : kSoundBack;
+        }
+      } else if (r.kind == Kind::FillGen || r.kind == Kind::FillLevel || r.kind == Kind::Spot) {
+        const int count = r.kind == Kind::FillGen ? kFillGens : r.kind == Kind::FillLevel ? static_cast<int>(std::size(kFillLevels)) : 3;
+        int& v = r.kind == Kind::FillGen ? S.fillGen : r.kind == Kind::FillLevel ? S.fillLevel : S.spot;
+        if (r.kind == Kind::FillLevel && a && dir == 0) dir = +1;
+        if (dir != 0 && (!click || r.kind == Kind::FillLevel)) {
+          v = (v + dir + count) % count;
+          S.descAge = 0.f, S.note.clear(), sound = kSoundMove;
+        } else if (a && r.kind == Kind::FillGen) {
+          const bool done = PortXD_CheatDo(("fillboxes " + std::to_string(S.fillGen >= 7 ? 0 : S.fillGen + 1) + " " + std::to_string(kFillLevels[S.fillLevel])).c_str()) != 0;
+          Say(done ? Tr("The POK\xC3\xA9MON will be in your PC.") : Tr("Not possible now."));
+          sound = done ? kSoundChoose : kSoundBack;
+        } else if (a && r.kind == Kind::Spot) {
+          const bool done = PortXD_CheatDo(("spotwarp " + std::to_string(S.spot + 1)).c_str()) != 0;
+          if (done) return false;
+          Say(Tr("Not possible now."));
+          sound = kSoundBack;
+        }
+      } else if (r.kind == Kind::Heal) {
+        if (a) {
+          const bool done = PortXD_CheatDo("healparty") != 0;
+          Say(done ? Tr("Your team will be healed.") : Tr("Not possible now."));
           sound = done ? kSoundChoose : kSoundBack;
         }
       } else if (r.kind == Kind::Candy) {

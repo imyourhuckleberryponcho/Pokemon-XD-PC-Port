@@ -55,6 +55,12 @@ typedef struct {
 void PortXD_SetExtraRows(const XDExtraRow* rows, size_t count);
 void PortXD_SetLateExtraRows(const XDExtraRow* rows, size_t count);
 void PortXD_SetLateSpotShare(const char* table, uint32_t percent);
+void PortXD_SetWizardSpotOdds(const char* table, const uint32_t* requests, size_t count);
+void PortXD_ClearPackSpots(void);
+void PortXD_RegisterPackSpot(const char* table, const char* group, uint32_t slot, uint32_t row);
+uint32_t PortXD_PackSpotRow(const char* table, const char* group, uint32_t slot);
+void PortXD_SetPackSpot(const char* table, const char* group, uint32_t slot, uint32_t species,
+                       uint32_t minLevel, uint32_t maxLevel, uint32_t chance, uint32_t rate);
 void PortXD_SetModernType(bool on, uint32_t kind, uint32_t sprite, uint32_t smallSprite, uint32_t name);
 bool PortXD_CommonTableCounts(uint32_t* species, uint32_t* moves, uint32_t* items);
 const XDCommonTables* PortXD_LiveCommonTables(void);

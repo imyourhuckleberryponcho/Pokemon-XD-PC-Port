@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <dolphin/types.h>
 #include <game/pcret.h>
 #include <game/gcdata.h>
@@ -202,6 +203,8 @@ void PortXD_WildPokemonCreate(void* pokemon, u16 id, u8 level, u32 trainer) {
         }
     }
     pokemonCreate(pokemon, id, level, trainer);
+    if (sSpotNext && std::getenv("XD_EDITOR_SPOT"))
+        std::fprintf(stderr, "[editor wild] species %u level %u\n", unsigned(id), unsigned(level));
     if (shiny >= 0 && pokemon != nullptr) {
         Pokemon* pk = static_cast<Pokemon*>(pokemon);
         const u32 tr = static_cast<u32>(heroGetStatus(nullptr, 2, 0)), was = pk->getRnd();

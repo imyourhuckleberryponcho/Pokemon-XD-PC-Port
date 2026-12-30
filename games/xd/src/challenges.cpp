@@ -26,6 +26,14 @@
 #include <cstring>
 
 extern "C" {
+u16 pokemonDB_GetBasisMaxHp(u16 id);
+u16 pokemonDB_GetBasisPhyAtk(u16 id);
+u16 pokemonDB_GetBasisPhyDef(u16 id);
+u16 pokemonDB_GetBasisSpeAtk(u16 id);
+u16 pokemonDB_GetBasisSpeDef(u16 id);
+u16 pokemonDB_GetBasisNimbleness(u16 id);
+void* fightTargetGetPtrAsNowFightType(u32 kind, u32 arg);
+void* fightPokemonGetPokemonPtr(void* fightPokemon);
 u16 menuPocket2Open(s32 mode, s32* slot, void* trainer);
 void* windowSearchID(s32 id);
 void fightOutPokemonKizetuEffect(void* fightOutPokemon, u8 mode);
@@ -156,6 +164,7 @@ bool sCapInStory = false;
 extern "C" int PortXD_CheatIgnoresLevelCap(void);
 extern "C" int PortXD_ModLevelCap(void);
 void SetLimit(int level, const char* why) {
+  if (Active("no_exp")) level = 0;
   if (PortXD_CheatIgnoresLevelCap() != 0) level = 100;
   level = std::min(level, PortXD_ModLevelCap());
   if (xdExpLevelLimit == level) return;
@@ -235,9 +244,9 @@ bool IsLost(void* record) {
   return false;
 }
 
-bool MoveToPc(int slot) {
+bool MoveToPc(int slot, bool lastBoxFirst = true) {
   void* p = PartyRecord(slot);
-  if (pcboxAddPokemon(nullptr, p, GraveyardBoxNow()) != 1 && pcboxAddPokemon(nullptr, p, -1) != 1) return false;
+  if ((!lastBoxFirst || pcboxAddPokemon(nullptr, p, GraveyardBoxNow()) != 1) && pcboxAddPokemon(nullptr, p, -1) != 1) return false;
   const int n = PartyCount();
   for (int s = slot; s + 1 < n; s++) std::memcpy(PartyRecord(s), PartyRecord(s + 1), kPokemonBytes);
   pokemonInit(PartyRecord(n - 1));
@@ -431,8 +440,30 @@ const char* PcActionName(u32 msg) {
   default: return "?";
   }
 }
+u32 BstCap() {
+  for (const std::string& id : sActive) {
+    if (id.rfind("bst_cap_", 0) == 0) return static_cast<u32>(std::atoi(id.c_str() + 8));
+  }
+  return 0;
+}
+u32 BaseStatTotal(u16 species) {
+  return static_cast<u32>(pokemonDB_GetBasisMaxHp(species)) + pokemonDB_GetBasisPhyAtk(species) + pokemonDB_GetBasisPhyDef(species) + pokemonDB_GetBasisSpeAtk(species) +
+         pokemonDB_GetBasisSpeDef(species) + pokemonDB_GetBasisNimbleness(species);
+}
+
+bool IsShadowRecord(void* p) { return p != nullptr && pokemonBiosGetPokemonDataId(p) != 0 && pokemonIsDarkPokemon(p) != 0; }
+int ShadowPcAction(u32 msg, int place, void* under, void* held) {
+  const bool party = place >= kPcFirstPartyPlace && place < kPcFirstBoxPlace;
+  void* current = held != nullptr ? held : under;
+  const bool refuse = (msg == kPcWithdraw && IsShadowRecord(current)) || ((msg == kPcPutDown || msg == kPcSwap) && party && IsShadowRecord(held));
+  if (!refuse) return 0;
+  std::fprintf(stderr, "[challenge] no_shadow_party: PC %s of a Shadow Pokemon (species %u) refused\n", PcActionName(msg), pokemonBiosGetPokemonDataId(current));
+  Say(Tr("No Shadow Pokemon in the party: purify this Pokemon first."));
+  return 1;
+}
 int PcAction(u32 msg, int box, int place, void* under, void* held) {
   ReleaseCheck(true);
+  if (Active("no_shadow_party") && ShadowPcAction(msg, place, under, held) != 0) return 1;
   if (!Active("nuzlocke_faint") || sLost.empty()) return 0;
   const bool heldLost = IsLost(held), underLost = IsLost(under);
   if (!heldLost && !underLost) return 0;
@@ -510,9 +541,32 @@ void GraveyardCheck() {
   if (moved + stayed > 0) Say(Fmt(Tr("Nuzlocke: the graveyard is now PC box %d. The lost Pokemon were moved there."), target + 1));
 }
 
+void ShadowPartyCheck(bool announce) {
+  if (!Active("no_shadow_party") || GSfloorGetCurrent() == 0) return;
+  const int count = PartyCount();
+  std::vector<int> shadows;
+  for (int s = count - 1; s >= 0; s--) {
+    if (IsShadowRecord(PartyRecord(s))) shadows.push_back(s);
+  }
+  if (shadows.empty()) return;
+  const bool onlyShadows = static_cast<int>(shadows.size()) >= count;
+  if (onlyShadows) shadows.pop_back();
+  int moved = 0;
+  for (int slot : shadows) {
+    const u32 species = pokemonBiosGetPokemonDataId(PartyRecord(slot));
+    if (!MoveToPc(slot, false)) continue;
+    moved++;
+    sRuleLog.push_back("Shadow Pokemon (species " + std::to_string(species) + ") was in the party: moved to the PC");
+    std::fprintf(stderr, "[challenge] no_shadow_party: Shadow species %u was in the party (slot %d): moved to the PC; party now %d\n", species, slot + 1, PartyCount());
+  }
+  if (moved != 0) Say(moved == 1 ? Tr("No Shadow Pokemon in the party: it was moved to the PC. Purify it first.") : Tr("No Shadow Pokemon in the party: they were moved to the PC. Purify them first."));
+  else if (onlyShadows && announce) Say(Tr("No Shadow Pokemon in the party: your party holds only Shadow Pokemon. Please withdraw another Pokemon."));
+}
+
 void CheckParty(bool announce) {
   ReleaseCheck(true);
   GraveyardCheck();
+  ShadowPartyCheck(announce);
   if (!Active("nuzlocke_faint") || sLost.empty() || GSfloorGetCurrent() == 0) return;
   const int count = PartyCount();
   std::vector<int> lost;
@@ -627,7 +681,8 @@ bool BattleOver() {
 }
 
 const std::vector<Rule>& Rules() {
-  static const std::vector<Rule> rules = {
+  static const std::vector<Rule> rules = [] {
+    std::vector<Rule> rules = {
       {"models_br", [] { return Tr("Models: Battle Revolution"); },
        [] { return Tr("Pokemon Battle Revolution's models for the Pokemon of this playthrough, from the models you made with your own "
        "Battle Revolution disc. Only how they look changes."); }},
@@ -693,7 +748,20 @@ const std::vector<Rule>& Rules() {
        "strong after a failed move, Knock Off is stronger against a held item, Hurricane and Thunder are less accurate in sun), the Battle CD "
        "machine works, and the Battle CD Pokemon XG left unchanged get XG's moves of the same name. Numbers and the rest of XG stay "
        "as XG made them. Kept with this playthrough."); }},
+      {"no_shadow_party", [] { return Tr("No Shadow Pokemon"); },
+       [] { return Tr("A Shadow Pokemon you snag goes straight to the PC and can't be withdrawn until it is purified. Purified Pokemon may join your party."); }},
+      {"no_exp", [] { return Tr("No experience"); },
+       [] { return Tr("Your Pokemon gain no experience: not from battles, the Day-Care or Rare Candy. Their levels stay as they are."); }},
+      {"no_evolution", [] { return Tr("No evolutions"); },
+       [] { return Tr("Your Pokemon never evolve: not by level, by stone or by trade. (Eevee's own evolution in the story scene is not stopped.)"); }},
   };
+  static const char* const kBstIds[] = {"bst_cap_300", "bst_cap_350", "bst_cap_400", "bst_cap_450", "bst_cap_500", "bst_cap_550", "bst_cap_600", "bst_cap_650", "bst_cap_700"};
+  for (const char* id : kBstIds) {
+    rules.push_back({id, [] { return Tr("Base stat cap"); },
+                     [] { return Tr("Pokemon whose base stats add up to more than the number you choose can't be evolved into, and a Poke Ball can't be used on them (Shadow Pokemon can still be snagged, the story needs them)."); }});
+  }
+  return rules;
+  }();
   return rules;
 }
 
@@ -755,9 +823,10 @@ void SetActive(const std::vector<std::string>& ids, const char* why) {
   sCapTold = -1;
   sCapStory = 0xFFFFFFFFu;
   sCapInStory = false;
-  if (sCapWrote && std::find(known.begin(), known.end(), "level_cap") == known.end()) SetLimit(100, "the rule is off");
   const bool changed = known != sActive;
   sActive = known;
+  if (Active("no_exp")) SetLimit(100, "no experience");
+  else if (sCapWrote && !Active("level_cap")) SetLimit(100, "the rule is off");
   xd::gen4::SyncSpeciesAbilities();
   xd::gen4::SyncAbilityDescriptions();
   xd::gen57::SyncAbilityDescriptions();
@@ -765,7 +834,7 @@ void SetActive(const std::vector<std::string>& ids, const char* why) {
     const char* e = std::getenv("XD_CHALLENGE_PC_REFUSAL");
     return e != nullptr && std::strcmp(e, "0") == 0;
   }();
-  menuPcBoxActionFilter = Active("nuzlocke_faint") && !pcOff ? &PcAction : nullptr;
+  menuPcBoxActionFilter = (Active("nuzlocke_faint") || Active("no_shadow_party")) && !pcOff ? &PcAction : nullptr;
   if (!changed) return;
   std::string list;
   for (const std::string& id : sActive) list += (list.empty() ? "" : ", ") + id;
@@ -893,6 +962,21 @@ bool RefusePress(const void* activeWindow, unsigned newButtons, std::string& mes
       return true;
     }
   }
+  if (sBattleBag && BstCap() > 0 && (newButtons & PAD_BUTTON_A) != 0 && w->menuID == kActionMenu && w->state == 2 && CursorOnUse(w) && fightIsFight() != 0 &&
+      fightFloor_GetFightKindBackSaveDataFlag(nullptr) != 0) {
+    const auto* bag = static_cast<const WinWorkLayout*>(windowSearchID(kPocketMenu));
+    void* foe = fightTargetGetPtrAsNowFightType(0x12, 0);
+    void* fightPokemon = foe != nullptr ? fightOutPokemon_GetMotoFightPokemonPtr(foe) : nullptr;
+    void* record = fightPokemon != nullptr ? fightPokemonGetPokemonPtr(fightPokemon) : nullptr;
+    if (bag != nullptr && bag->cursor == kBallPocket && record != nullptr && pokemonIsDarkPokemon(record) == 0) {
+      const u32 species = pokemonBiosGetPokemonDataId(record), total = BaseStatTotal(static_cast<u16>(species));
+      if (total > BstCap()) {
+        message = Fmt(Tr("Base stat cap: this Pokemon's base stats add up to %d, above the cap of %d. A Poke Ball can't be used."), static_cast<int>(total), static_cast<int>(BstCap()));
+        std::fprintf(stderr, "[challenge] bst_cap: a Poke Ball at species %u (base stat total %u, cap %u) refused\n", species, total, static_cast<unsigned>(BstCap()));
+        return true;
+      }
+    }
+  }
   if (sBattleBag && Active("nuzlocke_one_per_area") && (newButtons & PAD_BUTTON_A) != 0 && w->menuID == kActionMenu &&
       w->state == 2 && CursorOnUse(w) && fightIsFight() != 0 && fightFloor_GetFightKindBackSaveDataFlag(nullptr) != 0) {
     const auto* bag = static_cast<const WinWorkLayout*>(windowSearchID(kPocketMenu));
@@ -955,6 +1039,7 @@ void Frame() {
   if (!sMessages.empty() && PortXD_ShowRuleMessage(sMessages.front())) sMessages.erase(sMessages.begin());
   ReleaseCheck(false);
   if (Active("level_cap")) LevelCapFrame();
+  else if (Active("no_exp") && floordata != nullptr) SetLimit(100, "no experience");
   if (fightIsFight() != 0) {
     if (!sInFight) BattleBegins();
     sInFight = sWasFight = true;
@@ -1024,4 +1109,19 @@ extern "C" u16 PortXD_FightPocketOpen(s32 mode, s32* slot, void* trainer) {
   PortXD_OnlineBagNote(1, mode, slot ? *slot : -1, item);
   xd::challenges::sBattleBag = false;
   return item;
+}
+
+extern "C" int PortXD_ChallengeBlocksEvolution(void* pokemon, uint16_t to) {
+  using namespace xd::challenges;
+  if (to == 0 || !AnyActive()) return 0;
+  const bool none = Active("no_evolution"), capped = BstCap() > 0 && BaseStatTotal(to) > BstCap();
+  if (!none && !capped) return 0;
+  static uint32_t lastRnd = 0, lastTo = 0;
+  const uint32_t rnd = pokemon != nullptr ? pokemon_GetRnd(pokemon) : 0;
+  if (rnd != lastRnd || to != lastTo) {
+    lastRnd = rnd, lastTo = to;
+    std::fprintf(stderr, "[challenge] %s: the evolution of species %u into %u is stopped%s\n", none ? "no_evolution" : "bst_cap", pokemon != nullptr ? pokemonBiosGetPokemonDataId(pokemon) : 0u,
+                 static_cast<unsigned>(to), none ? "" : " (base stat total above the cap)");
+  }
+  return 1;
 }

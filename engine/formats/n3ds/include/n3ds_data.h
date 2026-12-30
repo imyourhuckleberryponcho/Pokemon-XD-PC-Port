@@ -33,6 +33,7 @@ struct Personal {
   int bst() const { return hp + atk + defn + spe + spa + spd; }
 };
 struct MoveRec {
+  int z_base = 0, z_power = 0, z_status = 0;
   int id = 0, type = 0, quality = 0, category = 0, power = 0, accuracy = 0, pp = 0, priority = 0, hits = 0, inflict = 0, inflict_percent = 0;
   int turn_min = 0, turn_max = 0, crit = 0, flinch = 0, effect_seq = 0, recoil = 0, heal = 0, target = 0, flags = 0;
   int stats[3][3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}};

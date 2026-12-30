@@ -5,6 +5,7 @@
 #include "../src/data/xd_data_mods.h"
 
 #include <modcheck.h>
+#include <modpack.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -77,6 +78,75 @@ int main() {
   fs::remove_all(d);
 
   {
+    fs::create_directories(d / "data");
+    std::ofstream(d / "mod.json") << R"({"id":"t","name":"T","version":"1.0","game":"GXXE01","applies":"new_playthrough"})";
+    std::ofstream(d / "data" / "override.json") << R"({"pokemon":{"#133":{"model":"models/replacement.pkx","cry":"sounds/replacement.wav"}}})";
+    const auto missing = run(d);
+    check(missing.Has("model-missing") && missing.Has("cry-missing"), "species override: Check reports missing model and cry files");
+    fs::remove_all(d);
+  }
+
+  {
+    const auto project = d / "mods" / "hub";
+    const auto data = project / "data" / "story_rooms.json";
+    const auto mainRoom = project / "rooms" / "hub" / "room.json";
+    const auto otherRoom = project / "rooms" / "hub_room_2" / "room.json";
+    fs::create_directories(data.parent_path());
+    fs::create_directories(mainRoom.parent_path());
+    fs::create_directories(otherRoom.parent_path());
+    std::ofstream(project / "mod.json") << R"({"id":"hub","name":"hub","version":"1.0","game":"GXXE01","applies":"new_playthrough"})";
+    std::ofstream(data) << R"({"add":{"floors":{"hub":{"copy":"M3_houseA_1F"},"hub_room_2":{"copy":"M3_houseA_1F"}}}})";
+    std::ofstream(mainRoom) << R"({"version":1,"name":"hub","base":"M3_houseA_1F","exits":[{"exit":0,"to":"hub_room_2","entrance":1}]})";
+    std::ofstream(otherRoom) << R"({"version":1,"name":"hub_room_2","base":"M3_houseA_1F","entrances":[{"x":0,"y":0,"z":0}],"pieces":[{"gltf":"parts/missing.glb"}]})";
+    const auto report = run(project);
+    check(report.Has("room-link-entrance") && report.Has("room-part-missing"), "project check finds a missing linked entrance and a missing import in a second room");
+    mc::PackOptions pack;
+    pack.check.folder = project;
+    pack.check.rules = &rules;
+    pack.outDir = d / "out";
+    const auto broken = mc::PackMod(pack);
+    check(!broken.ok && broken.report.Has("room-part-missing") && !fs::exists(pack.outDir), "packing a broken project creates no ZIP");
+    std::ofstream(mainRoom) << R"({"version":1,"name":"hub","base":"M3_houseA_1F","exits":[{"exit":0,"to":"hub_room_2"}]})";
+    std::ofstream(otherRoom) << R"({
+      "version":1,"name":"hub_room_2","base":"M3_houseA_1F",
+      "entrances":[{"x":0,"y":0,"z":0}],
+      "walls":{"boxes":[{"cx":0,"cz":0,"y":12,"height":8}]}
+    })";
+    check(!run(project).Has("room-link-collision"), "an elevated box leaves the linked arrival clear");
+    std::ofstream(otherRoom) << R"({
+      "version":1,"name":"hub_room_2","base":"M3_houseA_1F",
+      "entrances":[{"x":0,"y":0,"z":0}],
+      "walls":{"boxes":[{"cx":0,"cz":0,"y":0,"height":8}]}
+    })";
+    check(run(project).Has("room-link-collision"), "a box at floor height blocks the linked arrival");
+    const auto writeShapedRoom = [&](int clearance) {
+      std::ofstream(otherRoom) << R"({
+        "version":1,"name":"hub_room_2","base":"M3_houseA_1F",
+        "entrances":[{"x":0,"y":0,"z":0}],
+        "shape":{
+          "surfaces":{"floor":{"from":"M3_houseA_1F","model":1,"joint":3}},
+          "outline":[[-40,-33],[40,-33],[40,33],[-40,33]],
+          "floor":{"surface":"floor"},
+          "doors":[{"at":[0,12],"width":14},{"at":[)" << clearance << R"(,33],"width":14}]
+        }
+      })";
+    };
+    writeShapedRoom(34);
+    const auto badDoors = run(project);
+    check(badDoors.Has("room-door-wall") && badDoors.Has("room-door-clearance"),
+          "door validation catches an off-wall opening and a corner without enough clearance");
+    writeShapedRoom(30);
+    check(!run(project).Has("room-door-clearance"), "a door with room for both sides fits on the wall");
+    std::ofstream(otherRoom) << R"({"version":1,"name":"hub_room_2","base":"M3_houseA_1F","entrances":[{"x":0,"y":0,"z":0}]})";
+    check(mc::PackMod(pack).ok, "a complete linked project packs without local source metadata");
+    const auto records = d / "room_builder_links";
+    fs::create_directories(records);
+    std::ofstream(records / "hub.hub_room_2.link") << "source 0 -1 " << std::string(40, '0') << "\n";
+    check(!mc::PackMod(pack).ok && run(project).Has("room-source-conflict"), "packing detects and blocks edits to a generated linked copy");
+    fs::remove_all(d);
+  }
+
+  {
     fs::create_directories(d / "objects");
     std::ofstream(d / "mod.json") << "{ \"id\": \"t\", \"name\": \"T\", \"version\": \"1.0\", \"author\": \"x\", \"description\": \"x\", \"game\": \"GXXE01\" }";
     std::ofstream(d / "objects/D1_labo_1F.json") << "{ \"people\": [ { \"name\": \"guide\", \"model\": 2, \"x\": 1, \"y\": 0, \"z\": 2, \"talk\": \"guide_talk\" } ] }";
@@ -132,8 +202,12 @@ int main() {
     check(run(d).Has("battle-effects"), "...but a mega entry with a limit is told");
     std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"mega\", \"result\": \"Rayquaza (Mega)\" } ]";
     check(!run(d).Has("battle-effects"), "...a right mega entry is fine");
+    std::ofstream(d / "battle" / "special_actions.json") << R"([{"kind":"upgrade","species":"Torchling","item":"Flame Gem","move":"Ember","result":"Flame Wave","power":150}])";
+    check(!run(d).Has("battle-effects"), "a move upgrade with a power override is accepted");
+    std::ofstream(d / "battle" / "special_actions.json") << R"([{"kind":"upgrade","species":"Torchling","item":"Flame Gem","move":"Ember","result":"Flame Wave","power":256}])";
+    check(run(d).Has("battle-effects"), "out-of-range upgrade power is rejected");
     std::ofstream(d / "battle" / "special_actions.json") << "[ { \"species\": \"Rayquaza\", \"item\": \"Meteorite\", \"kind\": \"dance\", \"result\": \"Rayquaza (Form)\", \"limit\": \"form\" } ]";
-    check(run(d).Has("battle-effects"), "...but a kind other than form or mega is told");
+    check(run(d).Has("battle-effects"), "an unknown action kind is rejected");
     std::ofstream(d / "battle" / "special_actions.json") << "{ \"species\": \"Rayquaza\" }";
     check(run(d).Has("battle-effects"), "...and a { } object instead of a list is told");
     fs::remove_all(d);

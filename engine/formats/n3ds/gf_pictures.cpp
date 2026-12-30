@@ -537,6 +537,7 @@ MadeImages make_images(const GfModel& gm, const std::map<std::string, pbr::Rgba>
   MadeImages out;
   std::map<std::string, int> name_to_img;
   std::map<int, std::string> cls;
+  std::map<std::string, std::vector<std::vector<double>>> idle_seen;
   auto plan_ = iris_plan(gm, texs, opts);
   std::set<std::string> baked_;
   for (auto& e : plan_) for (auto& n : e.second) baked_.insert(n);
@@ -583,6 +584,15 @@ MadeImages make_images(const GfModel& gm, const std::map<std::string, pbr::Rgba>
     snprintf(kb, sizeof kb, "%s|%d|%d|%d|%d|%s|%s|%d|%s|%s|%d|%d|%s", nm.c_str(), (int)tra, (int)ghost, (int)cell, (int)patch, fx.c_str(), hr.c_str(),
              flat ? (((*flat)[0] << 16) | ((*flat)[1] << 8) | (*flat)[2]) : -1, inc.c_str(), incmask.c_str(), (int)do_match, (int)plate, pl.c_str());
     std::string key = kb;
+    std::vector<double> idle_add;
+    if (!opts.fx) idle_add = idle_light(gm, mt, texs, *co, it->second.w, it->second.h);
+    if (!idle_add.empty()) {
+      auto& known = idle_seen[key];
+      size_t k = 0;
+      while (k < known.size() && known[k] != idle_add) k++;
+      if (k == known.size()) known.push_back(idle_add);
+      key += "|idle " + std::to_string(k);
+    }
     if (!name_to_img.count(key)) {
       pbr::Rgba rgba = it->second;
       int w = rgba.w, h = rgba.h;
@@ -663,7 +673,10 @@ MadeImages make_images(const GfModel& gm, const std::map<std::string, pbr::Rgba>
                                 ((nat == 304 || nat == 305 || nat == 306) && !contains(mt.name, "Eye") && !contains(mt.name, "Iris") && !contains(mt.name, "Mouth"))))
           rgba = steel_tint(rgba, opts.steel);
         if (opts.cheeks != 0 && contains(mt.shader, "Neon")) rgba = cheek_boost(rgba, opts.cheeks);
-        if (!inc.empty()) {
+        if (!idle_add.empty()) {
+          for (size_t i = 0; i < rgba.px.size() / 4; i++)
+            for (int k = 0; k < 3; k++) rgba.px[i * 4 + k] = u8(clip((double)rgba.px[i * 4 + k] + idle_add[i * 3 + k], 0, 255));
+        } else if (!inc.empty()) {
           pbr::Rgba inc_reg, mask_reg;
           const pbr::Rgba* incp = &texs.at(inc);
           const pbr::Rgba* maskp = nullptr;

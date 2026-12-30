@@ -298,13 +298,20 @@ std::string FocusInfo() {
   return buf;
 }
 
-bool InputText(const char* label, std::string* text, ImGuiInputTextFlags flags) {
+static void FocusText(const char* label, ImGuiInputTextFlags flags) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
   const ImGuiID id = ImGui::GetID(label);
   if (g.NavId == id && g.ActiveId != id && !(flags & ImGuiInputTextFlags_ReadOnly) &&
       ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false)) {
     ImGui::SetKeyboardFocusHere();
   }
+}
+bool InputTextMultiline(const char* label, std::string* text) {
+  FocusText(label, 0);
+  return ImGui::InputTextMultiline(label, text, ImVec2(-1, -1));
+}
+bool InputText(const char* label, std::string* text, ImGuiInputTextFlags flags) {
+  FocusText(label, flags);
   return ImGui::InputText(label, text, flags);
 }
 

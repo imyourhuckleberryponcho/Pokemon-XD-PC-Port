@@ -11,22 +11,30 @@
 #include <audio_codec.h>
 #include <gs_formats.h>
 #include <mod_layout.h>
+#include <modsafety.h>
 #include "json.h"
 #include <mods_disc.h>
 #include <port_disc.h>
+#include <room_recipe.h>
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <cstring>
 #include <fstream>
+#include <iterator>
+#include <map>
 #include <set>
 #include <sstream>
+#include <tuple>
 
 namespace xd::modrules {
 
 namespace mc = engine::modcheck;
+
+#include "xd_mod_room_checks.inc"
 
 mc::GameRules Rules() {
   mc::GameRules r;
@@ -34,12 +42,13 @@ mc::GameRules Rules() {
   r.gameIds = {"GXXE01", "GXXP01", "GXXJ01"};
   r.scriptHooks = {"battle.start", "battle.damage", "battle.damage_predict", "battle.move_used", "battle.turn_start", "battle.turn_end", "battle.end",
                   "field.room_ready", "field.battle_start", "field.battle_end", "field.item_use", "field.step", "field.flag_changed", "field.money_changed", "field.pokemon_caught",
-                  "field.menu_open", "battle.ability", "battle.ai_switch", "battle.ai_item", "battle.ai_move", "field.replay_kept", "battle.controller", "field.foe_team", "input.device_changed"};
+                  "field.menu_open", "battle.ability", "battle.ai_switch", "battle.ai_item", "battle.ai_select", "battle.ai_move", "field.replay_kept", "battle.controller", "field.foe_team", "input.device_changed"};
   r.gameOnlyLua = {"story_function", "position", "room", "in_zone", "FLAG", "STORY", "set_trainer_team", "foe_phases", "lend_team", "battle_tables", "edit_foe_member", "model_looks"};
   r.checkMessageText = [](const std::string& text, std::string& why) { return xd::data::CheckMessageText(text, why); };
   xd::scripteffects::Install();
   r.looksOrSound = xd::playthrough::LooksOrSound;
   r.extraFolders = {{"rooms", "entry"}, {"objects", "json"}, {"texts", "json"}, {"common_script", "entry"}, {"battle", "json"}};
+  r.extra.push_back({"room projects", CheckRoomProject});
   r.checkEntryFile = [](const std::string& path, const std::vector<uint8_t>& data, mc::Report& report) {
     if (data.size() >= 4 && data[0] == 'T' && data[1] == 'C' && data[2] == 'O' && data[3] == 'D') {
       char why[160] = "";
@@ -61,7 +70,7 @@ mc::GameRules Rules() {
       report.Problem("model-invalid", path, 0, "the header of this model says its archive is " + std::to_string(be32(0)) + " bytes, but the file is only " + std::to_string(data.size()) + ": it is damaged or cut short");
     }
   };
-  r.extra.push_back({"species faces", [](const mc::GameRules::Context& context, mc::Report& report) {
+  r.extra.push_back({"species assets", [](const mc::GameRules::Context& context, mc::Report& report) {
     for (const engine::mods::LayoutFile& f : engine::mods::LayoutFiles(context.folder, std::string_view(), "data", true)) {
       if ((!f.from.empty() && f.from.rfind("GXX", 0) != 0) || std::filesystem::path(f.rel).extension() != ".json") continue;
       std::ifstream in(f.path, std::ios::binary);
@@ -72,30 +81,38 @@ mc::GameRules Rules() {
       engine::mods::json::Reader reader(body);
       if (!reader.Document(root) || root.kind != engine::mods::json::Value::Kind::Object) continue;
       const auto add = root.fields.find("add");
-      if (add == root.fields.end() || add->second.kind != engine::mods::json::Value::Kind::Object) continue;
-      for (const char* table : {"pokemon", "pokemon_data"}) {
-        const auto rows = add->second.fields.find(table);
-        if (rows == add->second.fields.end() || rows->second.kind != engine::mods::json::Value::Kind::Object) continue;
-        for (const auto& [name, row] : rows->second.fields) {
-          static const struct { const char* key; const char* ext; const char* code; const char* what; const char* example; } kFiles[] = {
-              {"face", ".png", "face-missing", "picture", "textures/faces/x.png"}, {"model", ".pkx", "model-missing", "model file", "models/x.pkx"},
-              {"shiny_model", ".pkx", "model-missing", "model file", "models/x_shiny.pkx"},
-              {"cry", ".wav", "cry-missing", "sound file", "sounds/x.wav"}};
-          for (const auto& k : kFiles) {
-            const auto face = row.kind == engine::mods::json::Value::Kind::Object ? row.fields.find(k.key) : row.fields.end();
-            if (face == row.fields.end() || face->second.kind != engine::mods::json::Value::Kind::String) continue;
-            std::string lower = face->second.text;
-            for (char& c : lower) c = c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-            const size_t n = std::strlen(k.ext);
-            if (lower.size() < n || lower.compare(lower.size() - n, n, k.ext) != 0) continue;
-            bool there = false;
-            for (const std::filesystem::path& root2 : engine::mods::ContentRoots(context.folder, std::string_view())) {
-              std::error_code ec;
-              there = there || (std::filesystem::is_regular_file(root2 / face->second.text, ec) && face->second.text.find("..") == std::string::npos);
-            }
-            if (!there) {
-              report.Problem(k.code, (f.from.empty() ? std::string() : "games/" + f.from + "/") + "data/" + f.rel, static_cast<int>(face->second.line),
-                             std::string("the ") + k.key + " of \"" + name + "\" is " + face->second.text + ", but the mod has no such " + k.what + " (the path starts inside the mod, like " + k.example + ")");
+      const engine::mods::json::Value* blocks[] = {&root, add == root.fields.end() ? nullptr : &add->second};
+      for (const auto* block : blocks) {
+        if (block == nullptr || block->kind != engine::mods::json::Value::Kind::Object) continue;
+        for (const char* table : {"pokemon", "pokemon_data"}) {
+          const auto rows = block->fields.find(table);
+          if (rows == block->fields.end() || rows->second.kind != engine::mods::json::Value::Kind::Object) continue;
+          for (const auto& [name, row] : rows->second.fields) {
+            if (row.kind != engine::mods::json::Value::Kind::Object) continue;
+            static const struct { const char* key; const char* ext; const char* code; const char* what; const char* example; } kFiles[] = {
+                {"face", ".png", "face-missing", "picture", "textures/faces/x.png"}, {"model", ".pkx", "model-missing", "model file", "models/x.pkx"},
+                {"shiny_model", ".pkx", "model-missing", "model file", "models/x_shiny.pkx"},
+                {"cry", ".wav", "cry-missing", "sound file", "sounds/x.wav"}};
+            for (const auto& k : kFiles) {
+              const auto asset = row.fields.find(k.key);
+              if (asset == row.fields.end() || asset->second.kind != engine::mods::json::Value::Kind::String) continue;
+              const std::string& path = asset->second.text;
+              std::string lower = path;
+              for (char& c : lower) c = c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+              const size_t n = std::strlen(k.ext);
+              if (lower.size() < n || lower.compare(lower.size() - n, n, k.ext) != 0) continue;
+              std::filesystem::path resolved;
+              bool there = engine::mods::ResolveLayoutFile(context.folder, f.from, path, resolved);
+              if (!there && context.manifest.make.script == "make/model.luau" && lower.starts_with("models/") &&
+                  lower.ends_with(".pkx") && lower.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_-",7) == lower.size()-4) {
+                std::error_code ec;
+                there = std::filesystem::is_regular_file(context.folder / "make" /
+                    (path.substr(7, lower.size()-11) + ".skin"), ec);
+              }
+              if (!there) {
+                report.Problem(k.code, (f.from.empty() ? std::string() : "games/" + f.from + "/") + "data/" + f.rel, static_cast<int>(asset->second.line),
+                               std::string("the ") + k.key + " of \"" + name + "\" is " + path + ", but the mod has no such " + k.what + " (the path starts inside the mod, like " + k.example + ")");
+              }
             }
           }
         }
@@ -115,23 +132,34 @@ mc::GameRules Rules() {
         js::Reader reader(body);
         if (!reader.Document(root)) { report.Problem("battle-effects", "battle/" + f.rel, 0, reader.Error()); continue; }
         if (root.kind != js::Value::Kind::Array || root.items.empty()) { report.Problem("battle-effects", "battle/" + f.rel, root.line, "expected a [ ] list of actions"); continue; }
-        std::map<std::string, std::string> seen;
+        std::map<std::string, std::set<std::string>> seen;
         std::set<std::string> groups;
         for (const js::Value& entry : root.items) {
           auto text_of = [&](const char* key) {
             const auto i = entry.fields.find(key);
             return i != entry.fields.end() && i->second.kind == js::Value::Kind::String ? i->second.text : std::string();
           };
+          const auto key = text_of("species") + "\n" + text_of("item");
           const char* why = nullptr;
           if (entry.kind != js::Value::Kind::Object) why = "each action is a { } object";
           else if (text_of("species").empty() || text_of("item").empty()) why = "unknown species or held item";
-          else if (text_of("kind") != "form" && text_of("kind") != "mega") why = "kind must be form or mega";
+          else if (text_of("kind") == "upgrade") {
+            const auto move = text_of("move"), result = text_of("result");
+            const auto power = entry.fields.find("power");
+            if (move.empty() || result.empty() || move == result) why = "expected two different moves";
+            else if (power != entry.fields.end() && (power->second.kind != js::Value::Kind::Number ||
+                     !(power->second.number >= 1 && power->second.number <= 255) ||
+                     int(power->second.number) != power->second.number)) why = "power must be a whole number from 1 to 255";
+            else if (entry.fields.size() != 5 + entry.fields.count("power")) why = "unexpected upgrade field";
+            else if (seen[key].count("") || !seen[key].insert(move).second) why = "conflicting battle choices";
+          }
+          else if (text_of("kind") != "form" && text_of("kind") != "mega") why = "kind must be form, mega or upgrade";
           else if (text_of("kind") == "mega") {
             if (text_of("result").empty() || entry.fields.size() != 4) why = "a mega entry has kind, species, item and result, nothing else";
-            else if (!seen.emplace("mega\n" + text_of("species") + "\n" + text_of("item"), "").second) why = "conflicting battle choices";
+            else if (!seen["mega\n" + key].insert("").second) why = "conflicting battle choices";
           }
           else if (text_of("result").empty() || text_of("limit").empty() || entry.fields.size() != 5) why = "expected a result species and a named limit";
-          else if (!seen.emplace(text_of("species") + "\n" + text_of("item"), "").second) why = "conflicting battle choices";
+          else if (!seen[key].empty() || !seen[key].insert("").second) why = "conflicting battle choices";
           else { groups.insert(text_of("limit")); if (groups.size() > 31) why = "too many separate form limits"; }
           if (why) report.Problem("battle-effects", "battle/" + f.rel, entry.line, why);
         }

@@ -1,3 +1,5 @@
+#include "battle_replay.h"
+#include "data/common_rel.h"
 #include "xd_hidden_ability.h"
 #include "xd_pc_trade.h"
 #include "xd_xg.h"
@@ -5,6 +7,7 @@
 #include "xd_forms.h"
 #include "xd_challenges.h"
 #include "xd_pc_boxes.h"
+#include "xd_starter.h"
 #include "xd_pokedex.h"
 #include "xd_added_rows.h"
 #include "xd_worldmap_places.h"
@@ -27,6 +30,7 @@ extern "C" uint32_t pokemon_tokusei_data_number;
 
 #include <game/pxdvs/GSAPI/GSflag/flagData.h>
 #include <game/pxdvs/app/floor/floorData.h>
+#include <game/pxdvs/app/esaba/esabaData.h>
 
 struct GSthread;
 struct FightEncountData;
@@ -45,6 +49,12 @@ void GSflagSet(u32 id, u32 value);
 u16* GSmsgGetGSchar(u32 key);
 u8 fightIsFight(void);
 void PortXD_ScriptRunPending(void);
+extern void* esabadata;
+extern u32* esabadata_number;
+extern u32* pokemon_data_number;
+u32 PortXD_WildRowOfSpot(s32 spot);
+u16 esabaGetPokemonID(s32 place);
+u32 scriptEncount(u16 id, u8 fade, s32 noFade);
 s32 menuScriptTutorial(void);
 s32 PortXD_ScriptLuaCall(const char* name, s32 a, s32 b, s32 c, s32* out);
 void PortXD_RunPendingBattle(void);
@@ -374,6 +384,27 @@ void Perform(const std::string& action) {
       const u32 id = static_cast<u32>(Num(w, i));
       std::fprintf(stderr, "[dev menu] flag %u = %u\n", id, GSflagGet(id));
     }
+  } else if (k == "editorspot") {
+    const long spot = Num(w, 1, -1), slot = Num(w, 2, -1);
+    if (!std::getenv("XD_EDITOR_SPOT") || fightIsFight() || GSfloorGetCurrent() == kWorldMapFloor ||
+        spot < 0 || spot > 2 || slot < 0 || !esabadata || !esabadata_number || spot >= *esabadata_number) return;
+    const auto& place = static_cast<const EsaData*>(esabadata)[spot];
+    const auto* table = place.table ? *place.table : nullptr;
+    const std::string group = w.size() > 3 ? w[3] : "";
+    const auto name = "esabapokemondata_E" + std::to_string(spot + 1);
+    const auto index = group.empty() ? uint32_t(slot) : PortXD_PackSpotRow(name.c_str(), group.c_str(), uint32_t(slot));
+    if (!table || !table->head || !table->entries || index >= table->head->count) return;
+    const auto& row = table->entries[index];
+    const auto battle = PortXD_WildRowOfSpot(static_cast<s32>(spot + 1));
+    if (!battle || !pokemon_data_number || !row.id || row.id >= *pokemon_data_number ||
+        row.minLevel < 1 || row.minLevel > row.maxLevel || row.maxLevel > 100 || !row.prob) return;
+    GSflagSet(place.flagID, row.id);
+    GSflagSet(place.flagRnd, 0);
+    if (esabaGetPokemonID(static_cast<s32>(spot)) != row.id) return;
+    std::fprintf(stderr, "[editor spot] %ld %ld species %u levels %u-%u chance %u rate %u%s%s\n",
+                 spot, slot, unsigned(row.id), unsigned(row.minLevel), unsigned(row.maxLevel), unsigned(row.prob), unsigned(row.rate),
+                 group.empty() ? "" : " group ", group.c_str());
+    scriptEncount(static_cast<u16>(battle), 1, 0);
   } else if (k == "battle") {
     if (fightIsFight() != 0) {
       sStatus = "already in a battle";
@@ -381,6 +412,10 @@ void Perform(const std::string& action) {
     }
     if (GSfloorGetCurrent() == kWorldMapFloor) {
       sStatus = "can't start a battle on the world map";
+      return;
+    }
+    if (GSfloorGetCurrent() == 0x384) {
+      sStatus = "can't start a battle on the title screen: load a save first";
       return;
     }
     dbgMenuFightEncount(static_cast<u16>(Num(w, 1)));
@@ -393,6 +428,10 @@ void Perform(const std::string& action) {
       sStatus = "can't start a battle on the world map";
       return;
     }
+    if (GSfloorGetCurrent() == 0x384) {
+      sStatus = "can't start a battle on the title screen: load a save first";
+      return;
+    }
     fightEncountDataBiosSetDiskId(fightEncountDataBiosGetPtr(0xE), static_cast<u16>(Num(w, 1)));
     dbgMenuFightEncount(0xE);
   } else if (k == "fight") {
@@ -403,6 +442,7 @@ void Perform(const std::string& action) {
       sStatus = "not in a battle";
       return;
     }
+    xd::replay::DiscardForcedFinish();
   } else if (k == "money") {
     heroAddPokedoru(nullptr, static_cast<u32>(Num(w, 1)));
   } else if (k == "coupons") {
@@ -887,8 +927,54 @@ void Perform(const std::string& action) {
       }
     }
     sStatus = "purify: " + std::to_string(n) + " heart(s) opened";
+  } else if (k == "healparty") {
+    int n = 0;
+    for (u16 slot = 0; slot < 6; slot++) {
+      void* p = reinterpret_cast<void*>(heroGetStatus(nullptr, 3, slot));
+      if (p == nullptr || pokemonBiosGetPokemonDataId(p) == 0) continue;
+      pokemonAllKaihuku(p);
+      n++;
+    }
+    sStatus = "healparty: " + std::to_string(n) + " Pokemon";
+    std::fprintf(stderr, "[devmenu] healparty: %d Pokemon healed\n", n);
+  } else if (k == "spotwarp") {
+    const long which = Num(w, 1, 0);
+    if (which < 1 || which > 3) {
+      sStatus = "spotwarp: <1 Rock, 2 Oasis, 3 Cave>";
+      return;
+    }
+    if (GSfloorIsFloorPushed()) {
+      sStatus = "can't warp from this place (the game refuses: floor pushed)";
+      return;
+    }
+    std::fprintf(stderr, "[devmenu] spotwarp: Poke Spot %ld, floor 0x%X\n", which, static_cast<unsigned>(0x5A + which - 1));
+    floorLink(static_cast<u32>(0x5A + which - 1), 0);
+    sStatus = "spotwarp: Poke Spot " + std::to_string(which);
+  } else if (k == "fillboxes") {
+    const long gen = Num(w, 1, 0), level = Num(w, 2, 5);
+    if (gen < 0 || gen > 7 || level < 1 || level > 100) {
+      sStatus = "fillboxes: <generation 1-7, 0 = all> <level 1..100>";
+      return;
+    }
+    int put = 0, left = 0;
+    bool full = false;
+    for (const xd::starter::Candidate& c : xd::starter::Candidates()) {
+      if (gen != 0 && c.gen != gen) continue;
+      if (full) {
+        left++;
+        continue;
+      }
+      alignas(16) static uint8_t pokemon[1024];
+      std::memset(pokemon, 0, sizeof pokemon);
+      pokemonCreate(pokemon, c.index, static_cast<u8>(level), reinterpret_cast<void*>(gamedataGetStatus(nullptr, 1)));
+      if (pcboxAddPokemon(nullptr, pokemon, -1) == 1) put++;
+      else full = true, left++;
+    }
+    sStatus = "fillboxes: " + std::to_string(put) + " put in the PC, " + std::to_string(left) + " left out (the boxes were full)";
+    std::fprintf(stderr, "[devmenu] fillboxes gen %ld level %ld: %d put, %d left out\n", gen, level, put, left);
   } else if (k == "win") {
     if (dbgMenuFightStopHostWin() < 0) sStatus = "not in a battle";
+    else xd::replay::DiscardForcedFinish();
   } else if (k == "save") {
     if (!xd::speedrun::FieldMapUp()) {
       sStatus = "save: not in the field (nothing done)";
@@ -956,8 +1042,8 @@ void Perform(const std::string& action) {
     struct { uint8_t kind, reserved; uint16_t parameter; } info = {0, 0, 0};
     uint16_t extra = 0;
     const uint16_t answer = pokemonEvolutionCheck(pokemon, mode, item, &extra, &info);
-    std::fprintf(stderr, "[dev menu] evolvetable: species %ld level %ld mode %d item %u -> species row %u (sex %u, kind %u)\n", species, level, static_cast<int>(mode),
-                 static_cast<unsigned>(item), static_cast<unsigned>(answer), sex, static_cast<unsigned>(info.kind));
+    std::fprintf(stderr, "[dev menu] evolvetable: species %ld level %ld mode %d item %u -> species row %u (sex %u, kind %u, extra %u)\n", species, level, static_cast<int>(mode),
+                 static_cast<unsigned>(item), static_cast<unsigned>(answer), sex, static_cast<unsigned>(info.kind), static_cast<unsigned>(extra));
   } else if (k == "evolvecheck") {
     const int slot = w.size() > 1 ? std::atoi(w[1].c_str()) : 0;
     const int32_t mode = static_cast<int32_t>(Num(w, 2, 0));

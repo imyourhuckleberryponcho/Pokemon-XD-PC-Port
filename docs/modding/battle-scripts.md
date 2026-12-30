@@ -69,10 +69,19 @@ Working examples are in the repository, in `tools/examples/script_mods`: `halve-
 | `battle.ability` | **Every time the game asks what ability a battler has**: all the ability checks (Intimidate on switch-in, Static on contact, Levitate against Ground moves...) ask the same question, and so does the trainer AI. Asked a lot, so keep the handler short (see "The budget" below). | `species`, `level`, `hp`, `max_hp` of the battler, `game_ability` (the game's own number) | An **ability number** (`ABILITY.INTIMIDATE`) the game should use for this battler for this question. Return nothing = the game's own. Return 0 = no ability at all. Only what the game *sees* changes: the Pokémon's real ability in the save is never touched, and the ability names on screen stay the game's |
 | `battle.ai_switch` | The trainer AI asks "shall I swap this Pokémon out?" (it asks once for every Pokémon that has not got an action yet, when it may switch at all) | `species`, `level`, `hp`, `max_hp` of that Pokémon | `AI.VETO` (1): the AI does **not** pick a switch for this Pokémon this turn (it goes on to choose a move). Nothing or 0 (`AI.ALLOW`): the game's own choice |
 | `battle.controller` | (0.9.0, early) A Pokémon of YOUR side starts choosing its command. Not for the AI's side, not online, not in the two-controller Battle Now battles. | `slot` (0 left, 1 right), `species`, `level`, `hp`, `max_hp`, `side`, `double`, `turn`, `online` | `CONTROLLER.TWO` (2): controller 2 answers for this Pokémon (every menu of it); `CONTROLLER.ONE` (1) or nothing: controller 1. Without a handler: controller 1, except in a double battle while Player 2 walks with you (0.9.6 co-op rule: the right Pokémon = controller 2). Only who presses changes: no number of the battle. See [story-scripts.md](story-scripts.md) "Two players, first steps" |
+| `battle.ai_select` | Offline foe AI choosing a move without a fixed order | `species`, `level`, `hp`, `max_hp`, `turn`, `moves` (list of usable move IDs), `choice` (previous answer, initially 0) | Return a move ID from `moves`. Zero or an unavailable ID leaves normal selection intact. The game chooses the target. |
 | `battle.ai_item` | The trainer AI asks "shall I use an item (Full Restore, X Speed...) on this Pokémon?", when the battle allows items | the same | `AI.VETO`: no item for this Pokémon this turn. Nothing or 0: the game's own choice |
 | `battle.ai_move` | (0.9.21) The trainer AI has chosen a move for one of its Pokémon | `species`, `level`, `hp`, `max_hp`, `status` (`""`, `"sleep"`, `"poison"`, `"bad_poison"`, `"burn"`, `"freeze"`, `"paralysis"`), `moves` (a list of `{id, pp, usable}`), `game_move` (the AI's choice), `target` (`species`, `level`, `hp`, `max_hp`, `status`; missing when the move has no single target), `turn`, `side`, `slot` (1 or 2) | The number of another move this Pokémon knows and can use now. Nothing or 0: the AI's own choice |
 
-Two examples of the new hooks:
+Ask the opposing trainer to choose Rest below one third HP. The game ignores the request if Rest is unavailable. The switch and item decisions happen first.
+
+```lua
+on("battle.ai_move", function(e)
+  if e.max_hp and e.hp * 3 < e.max_hp then return MOVE.REST end
+end)
+```
+
+Two more examples:
 
 ```lua
 -- Every Pikachu fights as if it had Intimidate (the game's checks see it; the save does not change)

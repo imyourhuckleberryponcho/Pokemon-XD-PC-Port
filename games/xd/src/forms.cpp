@@ -1,4 +1,5 @@
 #include "xd_forms.h"
+#include "xd_zmoves.h"
 
 #include "xd_gen57.h"
 #include "xd_pc_boxes.h"
@@ -81,6 +82,7 @@ xd::forms::Kind KindOf(const std::string& k) {
 namespace xd::forms {
 
 void Load(const engine::mods::LoadResult& result) {
+  z::ResetPack();
   sForms.clear();
   sBase.clear();
   sCharm = 0;
@@ -117,6 +119,10 @@ void Load(const engine::mods::LoadResult& result) {
   std::map<std::string, uint32_t> baseRowOfName;
   while (std::getline(in, line)) {
     while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
+    if (line.rfind("zitem ", 0) == 0 || line.rfind("zmove ", 0) == 0) {
+      z::Read(line, items);
+      continue;
+    }
     if (line.rfind("spawnbase ", 0) == 0) {
       const std::vector<std::string> f = Split(line.substr(10), '|');
       if (f.size() == 2) baseWeight[f[0]] = static_cast<uint32_t>(std::atoi(f[1].c_str()));

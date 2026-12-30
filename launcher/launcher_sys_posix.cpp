@@ -1,4 +1,8 @@
 #include "launcher_sys.h"
+#include "launcher_shortcut.h"
+#ifndef __ANDROID__
+#include "../platform/video/room_preview_posix.inc"
+#endif
 
 #include "i18n.h"
 
@@ -466,31 +470,23 @@ bool ShortcutsHere() { return true; }
 bool HasIcons() { return false; }
 
 bool MakeShortcut(const fs::path& folder, const std::string& name, const std::string& description,
-                  const fs::path& target, const fs::path& iconFile, std::string& message) {
+                  const fs::path& target, const fs::path& iconFile, std::string& message, const std::vector<std::string>& arguments) {
 #if defined(__APPLE__)
-  (void)folder, (void)name, (void)description, (void)target, (void)iconFile;
+  (void)folder, (void)name, (void)description, (void)target, (void)iconFile, (void)arguments;
   message = Tr("On the Mac the app is its own shortcut: drag Pokemon XD to the Dock or into Applications.");
   return false;
 #else
   std::error_code ec;
   fs::create_directories(folder, ec);
   const fs::path link = folder / (name + ".desktop");
-  std::string exec = "\"";
-  for (const char c : Utf8(target)) {
-    if (c == '"' || c == '`' || c == '$' || c == '\\') {
-      exec += '\\';
-    }
-    exec += c;
-  }
-  exec += '"';
   fs::path picture = iconFile;
   if (picture.extension() != ".png" || !fs::exists(picture, ec)) {
     picture = ProgramFolder() / "icon.png";
   }
   std::string text = "[Desktop Entry]\nType=Application\nName=" + name + "\nComment=" + description + "\nExec=" +
-                     exec + "\nPath=" + Utf8(target.parent_path()) + "\nTerminal=false\nCategories=Game;\n";
+                     shortcut::DesktopExec(Utf8(target), arguments) + "\nPath=" + shortcut::DesktopValue(Utf8(target.parent_path())) + "\nTerminal=false\nCategories=Game;\n";
   if (fs::exists(picture, ec)) {
-    text += "Icon=" + Utf8(picture) + "\n";
+    text += "Icon=" + shortcut::DesktopValue(Utf8(picture)) + "\n";
   }
   std::FILE* f = std::fopen(link.c_str(), "wb");
   const bool ok = f != nullptr && std::fwrite(text.data(), 1, text.size(), f) == text.size();

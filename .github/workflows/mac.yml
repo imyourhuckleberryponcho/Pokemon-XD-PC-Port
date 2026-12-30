@@ -41,9 +41,9 @@ on:
         required: true
         default: "imyourhuckleberryponcho/Pokemon-XD-Decomp"
       decomp_commit:
-        description: "Its commit to build: it must match this release's snapshot (0.8.8: c2c2dcae7c, public copy b577ade49051e72a61263095946a1a91c9e6410d); empty = the newest, which may not build the same game"
+        description: "Its commit to build: it must match this release's snapshot (0.10.0: 13971bf59c, public copy 62d2f3049b47d2c71206571cadf7329dacf8d152); empty = the newest, which may not build the same game"
         required: false
-        default: "b577ade49051e72a61263095946a1a91c9e6410d"
+        default: "62d2f3049b47d2c71206571cadf7329dacf8d152"
       keep_going:
         description: "Go on after compile errors and list them all (1) or stop at the first (0)"
         required: false
@@ -774,6 +774,9 @@ jobs:
           export SDL_RENDER_DRIVER=software SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy XD_NO_MESSAGE_BOXES=1
           PROBLEMS=""
           mkdir -p logs/pad_shots logs/modupdate_shots
+          (clang++ -std=c++20 platform/tests/editor_preview_posix.cpp -o "$RUNNER_TEMP/editor_preview" &&
+            "$RUNNER_TEMP/editor_preview") > logs/editor_preview.log 2>&1 || PROBLEMS="$PROBLEMS editor-preview"
+          cat logs/editor_preview.log
           perl -e 'alarm 1800; exec @ARGV' python3 tools/test_launcher_pad.py --build "$PWD/$BIN" --work "$RUNNER_TEMP/pad_test" > logs/launcher_pad_test.log 2>&1
           RC=$?
           echo "pad test exit $RC"; grep -E "^(FAIL|==|ALL PASSED|FAILED)" logs/launcher_pad_test.log | head -n 60

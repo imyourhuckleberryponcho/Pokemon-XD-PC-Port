@@ -826,7 +826,7 @@ std::string Closest(const std::string& word, const std::vector<std::string>& cho
   return best;
 }
 
-Report CheckMod(const Options& given) {
+static Report InspectMod(const Options& given, bool enabling) {
   Options o = given;
   while (!o.folder.empty() && !o.folder.has_filename() && o.folder.has_relative_path()) o.folder = o.folder.parent_path();
   Report report;
@@ -891,6 +891,13 @@ Report CheckMod(const Options& given) {
     fileCount++;
     totalBytes += f.size;
     const std::string lowerRel = LowerAscii(f.rel);
+    const bool localBuild = enabling && lowerRel.rfind("made/models/", 0) == 0 && report.manifestOk &&
+                            report.manifest.make.Present() && !em::MadeVersion(o.folder, report.manifest).empty();
+    if (!localBuild && lowerRel.size() >= 4 && lowerRel.compare(lowerRel.size() - 4, 4, ".pkx") == 0) {
+      report.Problem("private-model", f.rel, 0,
+                     "Keep the .pkx preview outside the mod. It can contain the original skeleton and animations from the disc. "
+                     "Share your own mesh, textures and clips with instructions for rebuilding locally.");
+    }
     const auto dup = lowerSeen.emplace(lowerRel, f.rel);
     if (!dup.second) {
       report.Problem("case-duplicate", f.rel, 0, "the same name as \"" + dup.first->second + "\" except for letter case: Windows and Mac can't keep both");
@@ -1031,6 +1038,8 @@ Report CheckMod(const Options& given) {
       break;
     case Kind::Unknown:
       if (top == "made" && report.manifestOk && report.manifest.make.Present()) break;
+      if (top == "make" && report.manifestOk && report.manifest.make.Present() &&
+          lowerRel.size() >= 5 && lowerRel.compare(lowerRel.size()-5, 5, ".skin") == 0) break;
       if (f.rel.find('.') != std::string::npos && NamedByData(o.folder, f.rel)) break;
       report.Warn("unknown-kind", f.rel, 0, "the port does not read this kind of file here; it is ignored");
       break;
@@ -1254,5 +1263,8 @@ Report CheckMod(const Options& given) {
   }
   return report;
 }
+
+Report CheckMod(const Options& o) { return InspectMod(o, false); }
+Report CheckBeforeOn(const Options& o) { return InspectMod(o, true); }
 
 }

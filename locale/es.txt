@@ -822,6 +822,9 @@
 = story flag
 > indicador de la historia
 
+= room
+> sala
+
 = entry
 > entrada
 
@@ -959,6 +962,12 @@
 
 = A key (Photo mode key, F8 at first) pauses the game and lets you move the camera freely, hide the menus and text, and save pictures (PNG, in the photos folder) at full or higher resolution. The game carries on as if no time had passed.
 > Una tecla (Tecla del modo foto, al principio F8) pausa el juego y te permite mover la cámara libremente, ocultar los menús y el texto, y guardar fotos (PNG, en la carpeta photos) a resolución completa o superior. El juego sigue como si no hubiera pasado el tiempo.
+
+= Free camera without pause
+> Cámara libre sin pausa
+
+= With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen changes: the game does not notice the camera. It is not available in online battles or while a replay plays.
+> Con el modo foto activado, la tecla de foto (al principio F8) enciende una cámara libre mientras el juego sigue, en vez de pausarlo; la misma tecla, o Esc, la apaga. Mira con el ratón (mantén el botón derecho) y muévete con W, A, S, D, Q y E; juega con un mando mientras tanto. Solo cambia la imagen de tu pantalla: el juego no nota la cámara. No está disponible en combates en línea ni mientras se reproduce una repetición.
 
 = Mega Evolution light show
 > Espectáculo de luz de la Megaevolución
@@ -1314,6 +1323,18 @@
 = The Pokédex entry texts come from the Ultra Sun or Ultra Moon you added on the Extra assets page. With both added it uses Ultra Sun's; turn this on for Ultra Moon's.
 > Los textos de la Pokédex vienen del Ultrasol o Ultraluna que añadiste en la página Extra assets. Con ambos usa los de Ultrasol; activa esto para los de Ultraluna.
 
+= PC box grid
+> Cuadrícula de cajas del PC
+
+= On the PC's Pokemon Storage screen the X button shows every box at once, each as a small copy of the box with its Pokemon's pictures. Pick one with the d-pad and press A to go to that box, B to stay where you are. With more than eight boxes (the More PC boxes option or a mod) the boxes are shown smaller. It only moves the screen between boxes and never changes a box. The game's own use of X on that screen (switching quick mode) is taken over while it is on; Y still switches it.
+> En la pantalla Almacenamiento POKéMON del PC, el botón X muestra todas las cajas a la vez, cada una como una copia pequeña de la caja con las imágenes de sus Pokémon. Elige una con la cruceta y pulsa A para ir a esa caja, o B para quedarte donde estás. Con más de ocho cajas (la opción Más cajas del PC o un mod) las cajas se muestran más pequeñas. Solo cambia la caja que se ve y nunca modifica una caja. El uso normal de X en esa pantalla (cambiar el modo rápido) se sustituye mientras la opción esté activa; Y sigue cambiándolo.
+
+= Physical / special signs
+> Signos físico / especial
+
+= In the battle's move menu a small sign follows every move's name: a red-orange burst for a physical move, a blue swirl for a special move and a grey disc for a move that does no damage. The sign shows what the battle will really use, so it follows the Physical/special split and the rule set of your playthrough. Only a drawing: nothing in the battle changes.
+> En el menú de movimientos del combate, un pequeño signo sigue al nombre de cada movimiento: una explosión rojo anaranjada para un movimiento físico, un remolino azul para un movimiento especial y un disco gris para un movimiento que no hace daño. El signo muestra lo que el combate usará de verdad, así que sigue la división físico/especial y las reglas de tu partida. Es solo un dibujo: en el combate no cambia nada.
+
 = Fast-forward key
 > Tecla de avance rápido
 
@@ -1337,6 +1358,30 @@
 
 = How many times faster the game runs while fast-forwarding (the key, and Fast battle animations).
 > Cuántas veces más rápido va el juego durante el avance rápido (la tecla y las Animaciones de combate rápidas).
+
+= Slow-motion key
+> Tecla de cámara lenta
+
+= While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when both are held.
+> Mientras se mantiene la tecla de cámara lenta (configúrala en la página Controles), todo el juego va más despacio (Velocidad de cámara lenta) y su sonido se reproduce ralentizado, estirado con su propio tono. El juego en sí transcurre exactamente igual, solo que más lento. No en combates en línea ni mientras se reproduce una repetición; la tecla de avance rápido tiene prioridad si se mantienen las dos.
+
+= Slow-motion key works
+> La tecla de cámara lenta funciona
+
+= Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.
+> Mantener: lento mientras se mantiene la tecla. Alternar: una pulsación activa la cámara lenta y la siguiente la desactiva.
+
+= Slow-motion speed
+> Velocidad de cámara lenta
+
+= How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.
+> Qué tan lento va el juego en cámara lenta: un cuarto, la mitad o tres cuartos de la velocidad normal.
+
+= Full faint animation
+> Animación de debilitamiento completa
+
+= A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
+> Un Pokémon que se debilita reproduce toda su animación antes de volver a su Ball, en vez de ser retirado a mitad. El combate dura un poco más. Nunca en combates en línea ni en repeticiones de combate (ambos lados deben seguir sincronizados).
 
 = Keep battle replays
 > Guardar repeticiones de combate
@@ -2520,6 +2565,9 @@
 = (in the folder %s)
 > (en la carpeta %s)
 
+= RecompLauncher installs the updates for this copy.
+> RecompLauncher instala las actualizaciones de esta copia.
+
 = Check for updates when the launcher starts
 > Buscar actualizaciones al iniciar el lanzador
 
@@ -3504,6 +3552,12 @@
 = The New Game screen starts with these. Each playthrough keeps its own choices; only pictures change with Looks.
 > La pantalla Partida nueva empieza con estos valores. Cada partida guarda los suyos; el Aspecto solo cambia las imágenes.
 
+= Battle rules
+> Reglas de combate
+
+= XG rules. Choose Mega Evolution in New Game with Gen 5-7 Pokemon.
+> Reglas XG. Elige Megaevolución en Nueva partida con Pokémon de Gen 5-7.
+
 = Preset: %s. Changing a game setting switches to Custom; volumes, window and controls never do.
 > Preajuste: %s. Cambiar un ajuste del juego pasa a Personalizado; los volúmenes, la ventana y los controles nunca lo hacen.
 
@@ -3701,6 +3755,12 @@
 
 = Browse
 > Explorar
+
+= Mod Tools open
+> Herramientas de mods abiertas
+
+= Mod Tools
+> Herramientas de mods
 
 = Mods change the game's files (on top of your disc; the disc itself is never changed). A mod is only used when it is switched on here. Further down the list wins when two mods change the same thing.
 > Los mods cambian los archivos del juego (encima de tu disco; el disco en sí nunca se cambia). Un mod solo se usa cuando está activado aquí. Más abajo en la lista gana cuando dos mods cambian lo mismo.
@@ -4098,6 +4158,57 @@
 = Delete it
 > Eliminarla
 
+= Move one Pokemon between this save and a save of a Nintendo DS game (Diamond to White 2) or a 3DS game (X, Y, Omega Ruby, Alpha Sapphire). From Sun, Moon, Ultra Sun and Ultra Moon a Pokemon can only come here. The save you choose never changes: a Pokemon you send goes into a new copy of it. Pick a Pokemon to see what changes before you confirm.
+> Mueve un Pokémon entre esta partida y la de un juego de Nintendo DS (de Diamante a Blanco 2) o de 3DS (X, Y, Rubí Omega, Zafiro Alfa). Desde Sol, Luna, Ultrasol y Ultraluna un Pokémon solo puede venir aquí. La partida que eliges nunca cambia: un Pokémon enviado va a una copia nueva. Elige un Pokémon para ver qué cambia antes de confirmar.
+
+= Choose the DS / 3DS save...
+> Elegir la partida de DS / 3DS...
+
+= Bring into this save
+> Traer a esta partida
+
+= Send to the DS / 3DS save
+> Enviar a la partida de DS / 3DS
+
+= only read, never changed
+> solo se lee, nunca se modifica
+
+= Trainer in that save: %s
+> Entrenador de esa partida: %s
+
+= There are no Pokemon in that save.
+> No hay Pokémon en esa partida.
+
+= In this XD save (party and PC boxes)
+> En esta partida de XD (equipo y cajas del PC)
+
+= In that save (party and boxes)
+> En esa partida (equipo y cajas)
+
+= can't go: %s
+> no puede ir: %s
+
+= can't come: %s
+> no puede venir: %s
+
+= %s - what changes
+> %s - qué cambia
+
+= Kept: %s.
+> Se conserva: %s.
+
+= Pick a Pokemon on the left.
+> Elige un Pokémon a la izquierda.
+
+= Goes to: %s
+> Va a: %s
+
+= Send %s to a new copy of the DS / 3DS save
+> Enviar %s a una copia nueva de la partida de DS / 3DS
+
+= Bring %s into this save
+> Traer a %s a esta partida
+
 = The game does not load this save (its circle is not ticked).
 > El juego no carga esta partida guardada (su círculo no está marcado).
 
@@ -4121,6 +4232,9 @@
 
 = Change Pokemon, the trainer and the bag of this save, while the game is closed. A backup is made first.
 > Cambia los Pokémon, el entrenador y la mochila de esta partida con el juego cerrado. Antes se hace una copia de seguridad.
+
+= Move a Pokemon between this save and the save of a Nintendo DS or 3DS game. The save you choose is never changed.
+> Mover un Pokémon entre esta partida y la de un juego de Nintendo DS o 3DS. La partida elegida nunca se modifica.
 
 = Export...
 > Exportar...
@@ -4548,6 +4662,9 @@
 = Keep this window open
 > Mantener abierta esta ventana
 
+= Make a shortcut
+> Crear acceso directo
+
 = none chosen
 > ninguno elegido
 
@@ -4599,6 +4716,9 @@
 = Game text needs the European disc pack; menus added by this port are translated.
 > El texto del juego necesita el paquete del disco europeo; los menús añadidos por este port están traducidos.
 
+= Puts a shortcut on your desktop that starts the game at once with this disc, without this window.
+> Pone en tu escritorio un acceso directo que inicia el juego al momento con este disco, sin esta ventana.
+
 = Getting the game ready for your PC (once, about a minute): %d%%
 > Preparando el juego para tu PC (una sola vez, aproximadamente un minuto): %d%%
 
@@ -4616,6 +4736,15 @@
 
 = Don't start
 > No iniciar
+
+= Finish the current import first.
+> Termina primero la importación actual.
+
+= Use Open PKX to replace your current edits.
+> Usa Abrir PKX para reemplazar tus cambios actuales.
+
+= Select a base model before dropping a mesh.
+> Elige un modelo base antes de soltar una malla.
 
 = just now
 > justo ahora
@@ -5007,6 +5136,267 @@
 = See it in your mods
 > Verlo en tus mods
 
+= Back to assets
+> Volver a recursos
+
+= Select / move
+> Elegir / mover
+
+= Reading room archives...
+> Leyendo archivos de salas...
+
+= No room particle files found on the disc.
+> No hay archivos de partículas de salas en el disco.
+
+= Loop
+> Repetir
+
+= One shot
+> Una vez
+
+= Approximate preview
+> Vista previa aproximada
+
+= This effect can skip a burst at random. Try Replay.
+> A veces este efecto no se activa por azar. Vuelve a reproducirlo.
+
+= Place effect
+> Colocar efecto
+
+= Replay
+> Repetir
+
+= End preview
+> Finalizar vista previa
+
+= Preview in room
+> Ver en la sala
+
+= Preview only. End preview to restore placed effects.
+> Solo vista previa. Ciérrala para restaurar los efectos colocados.
+
+= Clear search
+> Borrar búsqueda
+
+= Search effects or rooms
+> Buscar efectos o salas
+
+= No matches
+> Sin resultados
+
+= Particle effects
+> Efectos de partículas
+
+= Converting prop in Blender...
+> Convirtiendo el objeto en Blender...
+
+= Room changed. Drop the model again in this room.
+> La sala ha cambiado. Vuelve a soltar el modelo en esta sala.
+
+= Import asset...
+> Importar recurso...
+
+= Drop GLB or PNG here. Blender can convert .blend, FBX, OBJ and glTF.
+> Suelta aquí un GLB o PNG. Blender puede convertir .blend, FBX, OBJ y glTF.
+
+= Import failed.
+> Error de importación.
+
+= Props
+> Objetos
+
+= Textures
+> Texturas
+
+= Favorites
+> Favoritos
+
+= Recent
+> Recientes
+
+= All rooms
+> Todas las salas
+
+= Imported
+> Importados
+
+= All categories
+> Todas las categorías
+
+= Clear filters
+> Borrar filtros
+
+= Floor
+> Suelo
+
+= Wall
+> Pared
+
+= Trim
+> Moldura
+
+= Exterior
+> Exterior
+
+= Ceiling
+> Techo
+
+= Doorstep
+> Umbral
+
+= Starter picks
+> Selección inicial
+
+= Turn off to see every piece. Search always includes the full library.
+> Desmarca para ver todo. La búsqueda siempre incluye la biblioteca completa.
+
+= Full images
+> Imágenes completas
+
+= Copy current surface
+> Copiar superficie actual
+
+= Copy this surface's crop, size, tint and orientation to another slot.
+> Copia el recorte, el tamaño, el tinte y la orientación de esta superficie a otro hueco.
+
+= Copy to
+> Copiar a
+
+= Surface copied
+> Superficie copiada
+
+= Preview unavailable
+> Vista previa no disponible
+
+= Drag onto the plan. Right-click to favorite.
+> Arrastra al plano. Clic derecho para marcar como favorito.
+
+= Drag to crop. Double-click to reset.
+> Arrastra para recortar. Doble clic para restablecer.
+
+= Reset
+> Restablecer
+
+= Save failed. Check the file for outside changes.
+> Error al guardar. Revisa los cambios externos.
+
+= Unfavorite
+> Quitar de favoritos
+
+= Favorite
+> Favorito
+
+= Browse source room
+> Ver sala de origen
+
+= Show other assets from this room.
+> Muestra otros recursos de esta sala.
+
+= Find similar
+> Buscar similares
+
+= Search all rooms using this asset's catalog name.
+> Busca en todas las salas por el nombre de catálogo de este recurso.
+
+= Browse effects
+> Ver efectos
+
+= Reset crop
+> Quitar recorte
+
+= Apply texture
+> Aplicar textura
+
+= Place
+> Colocar
+
+= Collision preview needs a valid room.
+> La vista de colisiones necesita una sala válida.
+
+= Walkable
+> Transitable
+
+= Blockers
+> Bloqueos
+
+= Exits
+> Salidas
+
+= Skeleton fit
+> Ajuste del esqueleto
+
+= Compare motions
+> Comparar movimientos
+
+= Find similar bases
+> Buscar bases similares
+
+= Closest proportions first
+> Primero las proporciones más parecidas
+
+= Clear motion and weight edits before switching bases.
+> Borra los cambios de movimientos y pesos antes de cambiar de base.
+
+= Idle
+> Reposo
+
+= Physical attack
+> Ataque físico
+
+= Special attack
+> Ataque especial
+
+= Faint
+> Debilitado
+
+= Previous
+> Anterior
+
+= Current
+> Actual
+
+= Unavailable
+> No disponible
+
+= Motions play in sync. Try another base and compare again to see both versions.
+> Los movimientos se reproducen a la vez. Prueba otra base y compara de nuevo para ver ambas versiones.
+
+= Back to import
+> Volver a importar
+
+= Item
+> Objeto
+
+= Last battle won?
+> ¿Último combate ganado?
+
+= Add a step to begin.
+> Añade un paso para empezar.
+
+= Select a step to edit its actions and connections.
+> Selecciona un paso para editar sus acciones y conexiones.
+
+= Player message
+> Mensaje para el jugador
+
+= A queued battle begins when this story function returns.
+> Un combate en cola empieza cuando esta función de historia termina.
+
+= Checks the most recent battle. Run this event after the battle ends.
+> Comprueba el combate más reciente. Ejecuta este evento al acabar el combate.
+
+= Connections
+> Conexiones
+
+= End event
+> Fin del evento
+
+= Set as start
+> Fijar como inicio
+
+= Remove step
+> Quitar paso
+
 = Making the Gen 4 pack needs the plain Pokemon XD disc once. Choose it on the Disc page, press Make, then choose your Pokemon XG disc again: you can play XG afterwards
 > Para crear el paquete de 4.ª generación hace falta una vez el disco de Pokemon XD normal. Elígelo en la página Disco, pulsa Crear y luego vuelve a elegir tu disco de Pokemon XG: después podrás jugar a XG
 
@@ -5112,6 +5502,774 @@
 = The converter stopped without saying why (exit code %d).
 > El conversor se detuvo sin decir por qué (código de salida %d).
 
+= Connected. Save the destination room to update this link.
+> Conectado. Guarda la sala de destino para actualizar este enlace.
+
+= Room graph
+> Grafo de salas
+
+= Original Agate exit
+> Salida original de Villa Ágata
+
+= Orre world map
+> Mapa del mundo de Orre
+
+= Departure room
+> Sala de salida
+
+= Drag a door to a destination, or select both.
+> Arrastra una puerta hasta un destino o selecciona ambas.
+
+= Filter saved rooms
+> Filtrar salas guardadas
+
+= Connected both ways
+> Conectado en ambos sentidos
+
+= One-way connection
+> Conexión de un sentido
+
+= Incoming only
+> Solo entrada
+
+= In this project
+> En este proyecto
+
+= Existing exit
+> Salida existente
+
+= Saved room
+> Sala guardada
+
+= Current room
+> Sala actual
+
+= Destinations
+> Destinos
+
+= doors
+> puertas
+
+= Player start
+> Inicio del jugador
+
+= This door has no walkable exit.
+> Esta puerta no tiene una salida transitable.
+
+= No destinations
+> Sin destinos
+
+= Connect rooms
+> Conectar salas
+
+= Save a second standalone room in Room Builder to add a destination.
+> Guarda una segunda sala independiente en el Editor de salas para añadir un destino.
+
+= No saved rooms match the filter.
+> Ninguna sala guardada coincide con el filtro.
+
+= Choose a source door
+> Elige una puerta de origen
+
+= Choose a room
+> Elige una sala
+
+= Choose a door
+> Elige una puerta
+
+= Arrival door
+> Puerta de llegada
+
+= Return through this door
+> Volver por esta puerta
+
+= A new project keeps the connected rooms together. The current project stays unchanged.
+> Un proyecto nuevo mantiene juntas las salas conectadas. El proyecto actual no cambia.
+
+= The return route replaces the arrival door's existing exit.
+> La ruta de vuelta reemplaza la salida actual de la puerta de llegada.
+
+= The selected door's exit changes in the linked project.
+> La salida de la puerta elegida cambia en el proyecto vinculado.
+
+= Create linked project
+> Crear proyecto vinculado
+
+= Finish the room layout before connecting doors.
+> Termina el plano de la sala antes de conectar puertas.
+
+= Connect in room graph...
+> Conectar en el grafo de salas...
+
+= Test failed.
+> Error en la prueba.
+
+= Refresh
+> Actualizar
+
+= Check and pack
+> Comprobar y empaquetar
+
+= Edit
+> Editar
+
+= Undo
+> Deshacer
+
+= Redo
+> Rehacer
+
+= Run all
+> Probar todo
+
+= Models
+> Modelos
+
+= Room Builder
+> Editor de salas
+
+= Script Lab
+> Laboratorio de scripts
+
+= Help
+> Ayuda
+
+= Getting started
+> Primeros pasos
+
+= Switch tabs
+> Cambiar pestaña
+
+= Focus tabs
+> Ir a las pestañas
+
+= Local mod
+> Mod local
+
+= Create Pokémon
+> Crear Pokémon
+
+= Stop test
+> Detener prueba
+
+= Project validation
+> Validación del proyecto
+
+= Check room connections, imports and mod conflicts. Open the report to review unused and duplicate imports. Packing runs the checks again and stops if there are problems.
+> Comprueba las conexiones de salas, las importaciones y los conflictos entre mods. Abre el informe para revisar importaciones sin usar o duplicadas. Al empaquetar se repiten las comprobaciones y se detiene si hay problemas.
+
+= Filter projects
+> Filtrar proyectos
+
+= Project
+> Proyecto
+
+= Last result
+> Último resultado
+
+= Actions
+> Acciones
+
+= ZIP saved
+> ZIP guardado
+
+= No recent result
+> Sin resultado reciente
+
+= No matching projects.
+> Ningún proyecto coincide.
+
+= Could not create a private model preview folder.
+> No se pudo crear la carpeta privada de vista previa.
+
+= Cannot start %s. %s
+> No se pudo iniciar %s. %s
+
+= Cannot save weight corrections.
+> No se pueden guardar las correcciones de pesos.
+
+= Cannot save painted weights.
+> No se pueden guardar los pesos pintados.
+
+= Cannot save the bone mapping.
+> No se puede guardar la asignación de huesos.
+
+= Cannot save motion keys.
+> No se pueden guardar las claves.
+
+= Conversion failed. See %s
+> Error de conversión. Consulta %s
+
+= No compatible bases found.
+> No se encontraron bases compatibles.
+
+= Blender guide saved to %s
+> Guía de Blender guardada en %s
+
+= Could not read bone mapping suggestions.
+> No se pudieron leer las sugerencias de asignación de huesos.
+
+= Could not read the preview.
+> No se pudo leer la vista previa.
+
+= Converting model in Blender...
+> Convirtiendo el modelo en Blender...
+
+= Base changed. Drop the mesh again on the intended model.
+> La base ha cambiado. Vuelve a soltar la malla en el modelo deseado.
+
+= Import
+> Importar
+
+= Animations
+> Animaciones
+
+= Test in battle
+> Probar en combate
+
+= Working...
+> Procesando…
+
+= Choose a model to enable animation tools.
+> Elige un modelo para activar las herramientas de animación.
+
+= Base model
+> Modelo base
+
+= Mesh and rig
+> Malla y esqueleto
+
+= Fit and materials
+> Ajuste y materiales
+
+= Review and convert
+> Revisar y convertir
+
+= Saved. Set the species model to models/%s.pkx.
+> Guardado. Asigna models/%s.pkx como modelo de la especie.
+
+= Backup saved to %s
+> Copia guardada en %s
+
+= Choose a writable mod without another make script.
+> Elige un mod con permiso de escritura y sin otro script de creación.
+
+= Build a preview to inspect textures.
+> Genera una vista previa para ver las texturas.
+
+= Solid colors
+> Colores lisos
+
+= No image textures. For textured materials, embed the images and UVs in the GLB.
+> Sin texturas de imagen. Para materiales con textura, incluye las imágenes y los UV en el GLB.
+
+= Deformation check
+> Revisión de deformación
+
+= No large stretches or collapses in the 16 sampled poses of slot %d.
+> Sin estiramientos ni colapsos grandes en las 16 poses probadas del hueco %d.
+
+= Slot %d, frame %.0f. Stretched faces: %u. Collapsed faces: %u.
+> Hueco %d, fotograma %.0f. Caras estiradas: %u. Caras colapsadas: %u.
+
+= Show flagged pose
+> Ver pose señalada
+
+= A face is flagged when an edge grows past twice its bind length or shrinks below 40%.
+> Se señala una cara cuando una arista supera el doble de su longitud de enlace o baja del 40 %.
+
+= Model library
+> Biblioteca de modelos
+
+= Search disc, packs and mods
+> Buscar en el disco, los paquetes y los mods
+
+= %zu named models
+> %zu modelos con nombre
+
+= Open PKX...
+> Abrir PKX…
+
+= Pokémon
+> Pokémon
+
+= Other disc models
+> Otros modelos del disco
+
+= Model import
+> Importar modelo
+
+= Base
+> Base
+
+= Choose a base model
+> Elige un modelo base
+
+= Choose a mesh
+> Elige una malla
+
+= %d bones
+> %d huesos
+
+= %d triangles
+> %d triángulos
+
+= %d animation slot
+> %d hueco de animación
+
+= %d animation slots
+> %d huecos de animación
+
+= Animation slots
+> Ranuras de animación
+
+= Hit
+> Daño
+
+= Base motion
+> Movimiento base
+
+= Clip library
+> Biblioteca de clips
+
+= Reset view
+> Vista inicial
+
+= Live view
+> Vista en vivo
+
+= Grid
+> Cuadrícula
+
+= Bones
+> Huesos
+
+= Unsaved offset
+> Desplazamiento sin guardar
+
+= Game renderer
+> Renderizado del juego
+
+= Starting renderer...
+> Iniciando el renderizado...
+
+= Local preview
+> Vista previa local
+
+= Drag to paint    Right-drag to orbit
+> Arrastra para pintar    Arrastra con clic derecho para girar
+
+= Drag to orbit    Wheel to zoom
+> Arrastra para girar    Rueda para acercar
+
+= Pause
+> Pausa
+
+= Timeline
+> Línea de tiempo
+
+= Scrub
+> Desplazar
+
+= Speed
+> Velocidad
+
+= Slot
+> Ranura
+
+= Skeleton comparison
+> Comparación de esqueletos
+
+= %d of %d joints match the hierarchy
+> %d de %d articulaciones coinciden con la jerarquía
+
+= Review the base joints in the inspector. Apply the mapping to verify the bind pose and preview the mesh.
+> Revisa las articulaciones base en el inspector. Aplica la asignación para comprobar la pose de enlace y ver la malla.
+
+= Source bone
+> Hueso origen
+
+= Base joint
+> Articulación base
+
+= Hierarchy
+> Jerarquía
+
+= Unnamed
+> Sin nombre
+
+= Unmapped
+> Sin asignar
+
+= Matches
+> Coincide
+
+= Choose joint
+> Elegir articulación
+
+= Check parent
+> Revisar padre
+
+= Building preview...
+> Generando vista previa...
+
+= Choose a base to see the model here
+> Elige una base para ver aquí el modelo
+
+= Select a disc in the launcher to browse game models, or open a local PKX file here.
+> Elige un disco en el lanzador para ver los modelos del juego, o abre aquí un archivo PKX local.
+
+= Choose PKX file...
+> Elegir archivo PKX...
+
+= Search by Pokémon name or choose a starting point below. Match the stance and proportions of your mesh.
+> Busca por nombre de Pokémon o elige un punto de partida abajo. Que coincidan la postura y las proporciones de tu malla.
+
+= Upright
+> Erguido
+
+= Four legs
+> Cuatro patas
+
+= Wings
+> Alas
+
+= Edit an animation
+> Editar una animación
+
+= Open Animations, choose a clip and move the playhead. Select a bone and add a key at the current frame.
+> Abre Animaciones, elige un clip y mueve el cabezal. Selecciona un hueso y añade una clave en el fotograma actual.
+
+= Save your keys, then choose Test in battle to check the edited motion in the game.
+> Guarda tus claves y elige Probar en combate para ver el movimiento editado en el juego.
+
+= Passed
+> Correcto
+
+= Needs attention
+> Requiere atención
+
+= Choose a Pokémon whose skeleton and movements suit your model. Use a disc model if you plan to save the import to a mod.
+> Elige un Pokémon cuyo esqueleto y movimientos vayan bien con tu modelo. Usa un modelo del disco si vas a guardar la importación en un mod.
+
+= Browse model library
+> Ver biblioteca de modelos
+
+= Open a local PKX...
+> Abrir un PKX local...
+
+= Disc base selected.
+> Base del disco seleccionada.
+
+= Local PKX selected for preview.
+> PKX local seleccionado para vista previa.
+
+= Match base skeleton
+> Usar esqueleto base
+
+= Automatic rigging
+> Rigging automático
+
+= Use this for an unrigged mesh or a mesh with a different skeleton. The converter generates weights for the base skeleton and uses its animations.
+> Para una malla sin esqueleto o con uno distinto. El conversor genera los pesos para el esqueleto base y usa sus animaciones.
+
+= Choose a base with similar proportions and limb placement. Check how the mesh bends in several animation slots before converting.
+> Elige una base con proporciones y extremidades parecidas. Comprueba cómo se dobla la malla en varios huecos de animación antes de convertir.
+
+= Bind and weight your mesh to the base skeleton and export skinning and embedded images. Use bone mapping to review renamed joints.
+> Vincula y pondera tu malla al esqueleto base y exporta el skinning y las imágenes incluidas. Usa la asignación de huesos para revisar articulaciones renombradas.
+
+= Export Blender skeleton
+> Exportar esqueleto para Blender
+
+= Drop your mesh here or choose a file. Open GLB directly, or use Blender to convert .blend, FBX, OBJ and glTF.
+> Suelta aquí tu malla o elige un archivo. Abre GLB directamente o usa Blender para convertir .blend, FBX, OBJ y glTF.
+
+= Choose mesh...
+> Elegir malla...
+
+= Reload mesh
+> Recargar malla
+
+= Remove mesh
+> Quitar malla
+
+= Review bone mapping
+> Revisar asignación de huesos
+
+= Bone mapping
+> Asignación de huesos
+
+= Review the suggested base joint for each source bone. Every bone needs a unique match with the same hierarchy, rest pose, and bind pose.
+> Revisa la articulación base sugerida para cada hueso origen. Cada hueso necesita una pareja única con la misma jerarquía, pose de reposo y pose de enlace.
+
+= j%d (root)
+> j%d (raíz)
+
+= j%d (parent j%d)
+> j%d (padre j%d)
+
+= Source %d  %s
+> Origen %d  %s
+
+= Parent source %d
+> Origen padre %d
+
+= Apply your mapping to refresh the preview.
+> Aplica tu asignación para actualizar la vista previa.
+
+= Choose a different base joint for each source bone.
+> Elige una articulación base distinta para cada hueso origen.
+
+= Apply bone mapping and preview
+> Aplicar asignación y ver
+
+= The mesh is weighted to the base skeleton.
+> La malla está ponderada al esqueleto base.
+
+= The mesh skin matches the base rig.
+> La piel de la malla coincide con el rig base.
+
+= Automatic rigging matches the base model’s height, centers the mesh horizontally, and aligns the bottom of the mesh with the base. Use the controls below to refine the fit.
+> El rigging automático iguala la altura del modelo base, centra la malla en horizontal y alinea su parte inferior con la base. Afina el ajuste con los controles de abajo.
+
+= Enable Bones in the local preview and orbit to inspect how the mesh aligns with the base skeleton.
+> Activa los huesos en la vista previa local y gira la vista para ver cómo se alinea la malla con el esqueleto base.
+
+= Reset painted weights in Mesh and rig to change the fit.
+> Restablece los pesos pintados en Malla y esqueleto para cambiar el ajuste.
+
+= Fit height to base model
+> Ajustar altura al modelo base
+
+= Scale
+> Escala
+
+= Yaw
+> Guiñada
+
+= Pitch
+> Cabeceo
+
+= Reset fit
+> Restablecer ajuste
+
+= Apply fit
+> Aplicar ajuste
+
+= Materials
+> Materiales
+
+= Texture size  %d × %d
+> Tamaño de textura  %d × %d
+
+= %zu textures in preview
+> %zu texturas en la vista previa
+
+= Mesh and rig converted successfully.
+> Malla y esqueleto convertidos.
+
+= Apply your changes in Fit and materials.
+> Aplica los cambios en Ajuste y materiales.
+
+= Fix the mesh or rig and build the preview again.
+> Corrige la malla o el esqueleto y genera la vista previa de nuevo.
+
+= %d / 614400 bytes
+> %d / 614400 bytes
+
+= A successful preview is needed to check the game’s model size limit.
+> Hace falta una vista previa correcta para comprobar el límite de tamaño de modelo del juego.
+
+= Lower the texture size or reduce the triangle count.
+> Reduce el tamaño de textura o el número de triángulos.
+
+= Choose a disc base to save this model as a mod recipe.
+> Elige una base del disco para guardar este modelo como receta de mod.
+
+= Restore base motions or remove borrowed motions and slot swaps before saving.
+> Restaura los movimientos base o quita los movimientos prestados y los cambios de hueco antes de guardar.
+
+= Destination
+> Destino
+
+= Choose local mod
+> Elegir mod local
+
+= No local mods available.
+> No hay mods locales.
+
+= File name
+> Nombre de archivo
+
+= Model path: models/%s.pkx
+> Ruta del modelo: models/%s.pkx
+
+= Use 1 to 79 letters, numbers, underscores or dashes.
+> Usa de 1 a 79 letras, números, guiones bajos o guiones.
+
+= Saving keeps a backup next to the mod folder.
+> Se guarda una copia junto a la carpeta del mod.
+
+= Convert model
+> Convertir modelo
+
+= Copy model path
+> Copiar ruta del modelo
+
+= Create Pokémon with this model
+> Crear Pokémon con este modelo
+
+= Attach to open Pokémon
+> Añadir al Pokémon abierto
+
+= Inspector
+> Inspector
+
+= Triangles
+> Triángulos
+
+= File size
+> Tamaño del archivo
+
+= Motion keys
+> Claves de movimiento
+
+= Previous authored key on this joint and axis
+> Clave anterior en esta articulación y eje
+
+= Next authored key on this joint and axis
+> Clave siguiente en esta articulación y eje
+
+= Frame
+> Fotograma
+
+= Offset
+> Desfase
+
+= Update key
+> Actualizar clave
+
+= Add key
+> Añadir clave
+
+= Copy key
+> Copiar clave
+
+= Pause on an authored key to copy its saved offset.
+> Pausa en una clave guardada para copiar su desfase.
+
+= Replace key
+> Reemplazar clave
+
+= Paste key
+> Pegar clave
+
+= Copy an authored key first.
+> Copia primero una clave guardada.
+
+= Pause to paste a key.
+> Pausa para pegar una clave.
+
+= Paste onto the same kind of axis (rotation, position, or scale).
+> Pega en el mismo tipo de eje (rotación, posición o escala).
+
+= This key already has the copied offset.
+> Esta clave ya tiene el desfase copiado.
+
+= This model has reached the motion key limit.
+> Este modelo ha alcanzado el límite de claves de movimiento.
+
+= Replace the offset with %+.3f. Undo can restore the original.
+> Reemplazar el desfase por %+.3f. Deshacer restaura el original.
+
+= Paste offset %+.3f at this frame.
+> Pegar desfase %+.3f en este fotograma.
+
+= Move key
+> Mover clave
+
+= Save keys
+> Guardar claves
+
+= Load keys
+> Cargar claves
+
+= To change stats, moves or encounters, open the Pokémon wizard. No mesh is required.
+> Para cambiar estadísticas, movimientos o encuentros, abre el asistente de Pokémon. No hace falta malla.
+
+= Create or edit Pokémon
+> Crear o editar Pokémon
+
+= Import model
+> Importar modelo
+
+= Inspect model
+> Examinar modelo
+
+= Skeleton
+> Esqueleto
+
+= Base model: %s
+> Modelo base: %s
+
+= Use Import for automatic rigging or a matching skeleton. GLB opens directly. Blender can convert .blend, FBX, OBJ and glTF.
+> Usa Importar para rigging automático o un esqueleto igual. GLB se abre directamente. Blender puede convertir .blend, FBX, OBJ y glTF.
+
+= Reload
+> Volver a cargar
+
+= Motion
+> Movimiento
+
+= Texture size
+> Tamaño de textura
+
+= Slot %d of %d
+> Hueco %d de %d
+
+= Slot %d of %d   /   %d file clips
+> Ranura %d de %d   /   %d clips
+
+= Borrowed motion
+> Movimiento prestado
+
+= Other slot
+> Otra ranura
+
+= Borrow other slot from PKX...
+> Usar otra ranura de un PKX…
+
+= Borrowing %d from %s
+> Ranura %d de %s
+
+= Swap slots
+> Intercambiar ranuras
+
+= Swap after assignment   %s
+> Intercambio tras asignar   %s
+
+= Restore base motions
+> Restablecer movimientos base
+
+= Choose destination
+> Elegir destino
+
+= Save motion keys with a disc base.
+> Guarda las claves con una base del disco.
+
+= Save a disc base and your GLB as a recipe. Borrowed motions and swaps are preview only.
+> Guarda la base del disco y tu GLB como receta. Los movimientos prestados e intercambiados solo se ven en la vista previa.
+
+= Use letters A-Z, numbers, underscores or dashes.
+> Usa letras A-Z, números, guiones bajos o guiones.
+
+= Select your local mod folder to enable saving.
+> Selecciona la carpeta de tu mod local para guardar.
+
+= Re-convert model
+> Volver a convertir el modelo
+
 = the mod
 > el mod
 
@@ -5148,8 +6306,44 @@
 = the launcher is still reading the disc; try again in a moment
 > el lanzador todavía está leyendo el disco; inténtalo de nuevo en un momento
 
+= No files moved. The import changed, is in use, or its destination is unavailable: %s
+> No se movió ningún archivo. La importación cambió, está en uso o su destino no está disponible: %s
+
+= Stopped because the import or destination changed: %s
+> Se detuvo porque cambió la importación o el destino: %s
+
+= Stopped at %s: %s
+> Detenido en %s: %s
+
+= Restored: %s
+> Restaurado: %s
+
+= Moved to backup: %s
+> Movido a la copia de seguridad: %s
+
 = Checked "%s" before switching it on: nothing wrong found.
 > «%s» se comprobó antes de activarlo: no se encontró nada raro.
+
+= Review unused and duplicate imports
+> Revisar importaciones sin usar y duplicadas
+
+= Select imports to move to a backup outside the mods directory. Restore backed-up imports here.
+> Elige importaciones para moverlas a una copia fuera de la carpeta de mods. Aquí puedes restaurarlas.
+
+= Project imports
+> Importaciones del proyecto
+
+= Unavailable for cleanup
+> No disponibles para limpiar
+
+= Backed-up imports
+> Importaciones en copia
+
+= Move selected to backup
+> Mover selección a la copia
+
+= Restore selected
+> Restaurar selección
 
 = Pack: %s
 > Paquete: %s
@@ -5213,6 +6407,9 @@
 
 = Switch it on
 > Activarlo
+
+= Show finding folder
+> Ver carpeta del hallazgo
 
 = Show the zip
 > Mostrar el zip
@@ -5463,6 +6660,375 @@
 = Download %d...
 > Descargar %d...
 
+= Gen 4
+> Gen 4
+
+= Gen 5
+> Gen 5
+
+= Gen 6
+> Gen 6
+
+= Gen 7
+> Gen 7
+
+= Alola
+> Alola
+
+= Create a room
+> Crear sala
+
+= Select a game disc in the launcher to start building.
+> Elige el disco del juego en el lanzador para comenzar.
+
+= Build a room, check clearances in Walk, then choose Play to try it in game.
+> Construye una sala, revisa el espacio en Caminar y elige Jugar para probarla en el juego.
+
+= Unsaved room available
+> Hay una sala sin guardar
+
+= Recover draft
+> Recuperar borrador
+
+= The draft could not be opened. Your saved rooms are unchanged.
+> No se pudo abrir el borrador. Tus salas guardadas no han cambiado.
+
+= Discard draft
+> Descartar borrador
+
+= Delete this unsaved room draft?
+> ¿Eliminar este borrador de sala sin guardar?
+
+= Delete draft
+> Eliminar borrador
+
+= Empty room
+> Sala vacía
+
+= Draw a floor plan
+> Dibujar un plano
+
+= Reading room
+> Sala de lectura
+
+= Start with four walls and a door. Pick furniture and click to place it.
+> Cuatro paredes y una puerta. Elige un mueble y haz clic para colocarlo.
+
+= Click to add corners. Close the outline to build the walls.
+> Haz clic para añadir esquinas. Cierra el contorno para construir las paredes.
+
+= Explore a furnished example. Move a chair or change the floor.
+> Explora una sala amueblada. Mueve una silla o cambia el suelo.
+
+= Furnish a room
+> Amueblar sala
+
+= Start drawing
+> Empezar a dibujar
+
+= Edit example
+> Editar ejemplo
+
+= Edit a game room
+> Editar sala del juego
+
+= Place people and chests in an existing room.
+> Coloca personas y cofres en una sala existente.
+
+= Discard changes
+> Descartar cambios
+
+= Room ID
+> ID de sala
+
+= Save room
+> Guardar sala
+
+= Saved
+> Guardado
+
+= Build
+> Construcción
+
+= Edit and furnish the room.
+> Edita y amuebla la sala.
+
+= Walk
+> Caminar
+
+= Check the floor and collision inside the editor.
+> Revisa el suelo y las colisiones en el editor.
+
+= Finish the room layout to walk through it.
+> Termina el plano de la sala para recorrerla.
+
+= Test in game from the walk marker on a temporary card.
+> Probar en el juego desde el marcador con una tarjeta temporal.
+
+= Test in game from the entrance on a temporary card.
+> Probar en el juego desde la entrada con una tarjeta temporal.
+
+= Earlier draft kept
+> Borrador anterior conservado
+
+= Backup failed
+> Error en la copia de seguridad
+
+= Backing up...
+> Guardando copia...
+
+= Draft backed up
+> Borrador con copia
+
+= Automatic backup paused. Recover or discard the previous draft on the room home screen.
+> Copia automática en pausa. Recupera o descarta el borrador anterior en la pantalla de inicio de la sala.
+
+= No space nearby for a copy.
+> No hay sitio cerca para una copia.
+
+= Use letters, numbers and underscores.
+> Usa letras, números y guiones bajos.
+
+= Click the floor to move the start marker. Play opens the game at that spot.
+> Haz clic en el suelo para mover el marcador de inicio. Jugar abre el juego en ese punto.
+
+= Choose a destination under the preview. Use Select / move to drag a door.
+> Elige un destino bajo la vista previa. Usa Elegir / mover para arrastrar una puerta.
+
+= Pick a piece of furniture, then click inside the floor plan. Drag a corner to resize the room.
+> Elige un mueble y haz clic en el plano. Arrastra una esquina para cambiar el tamaño de la sala.
+
+= Click corners, then click the first point to finish.
+> Haz clic en las esquinas y luego en el primer punto para terminar.
+
+= Click both ends of a wall.
+> Haz clic en ambos extremos de la pared.
+
+= Click an outer wall. The first door sets the entrance.
+> Haz clic en una pared exterior. La primera puerta fija la entrada.
+
+= Click inside the room to place an effect. R rotates. Esc finishes.
+> Haz clic en la sala para colocar un efecto. R gira y Esc termina.
+
+= Click inside the room to place the group. R rotates. Esc finishes.
+> Haz clic dentro de la sala para colocar el grupo. R gira y Esc termina.
+
+= Click to place furniture. R rotates. Esc finishes.
+> Haz clic para colocar muebles. R gira y Esc termina.
+
+= Drag to move. Shift-click to group. R rotates. Ctrl+D duplicates. I samples a piece.
+> Arrastra para mover. Mayús+clic para agrupar. R gira. Ctrl+D duplica. I toma una pieza.
+
+= Bookcase
+> Librería
+
+= Chair
+> Silla
+
+= Table
+> Mesa
+
+= Sofa
+> Sofá
+
+= Side table
+> Mesa auxiliar
+
+= Counter
+> Mostrador
+
+= Rug
+> Alfombra
+
+= Shelves
+> Estantes
+
+= Walk test
+> Prueba de caminata
+
+= Move with WASD, the arrow keys or the left stick. The marker stops at walls and solid furniture.
+> Muévete con WASD, las flechas o el stick izquierdo. El marcador se detiene en paredes y muebles sólidos.
+
+= Choose a clear spot on the floor to start walking.
+> Elige un lugar despejado del suelo para empezar a caminar.
+
+= Reset to entrance
+> Volver a la entrada
+
+= Back to building
+> Volver al plano
+
+= Asset browser
+> Biblioteca
+
+= Furniture groups
+> Grupos de muebles
+
+= Draw floor
+> Dibujar suelo
+
+= Door
+> Puerta
+
+= Furniture
+> Muebles
+
+= Rotate
+> Girar
+
+= Floor plan
+> Plano
+
+= Snap
+> Paso
+
+= Zoom
+> Zoom
+
+= Collision preview
+> Vista de colisiones
+
+= Collision
+> Colisión
+
+= Close outline
+> Cerrar contorno
+
+= Smart snap
+> Ajuste inteligente
+
+= Align furniture with nearby centers as you drag.
+> Alinea los muebles con los centros cercanos al arrastrar.
+
+= Eyedropper
+> Cuentagotas
+
+= Entrance
+> Entrada
+
+= Agate
+> Villa Ágata
+
+= Move all group pieces inside the room.
+> Mete todas las piezas del grupo dentro de la sala.
+
+= 3D preview
+> Vista 3D
+
+= Local preview while game loads
+> Vista local mientras carga el juego
+
+= Slow motion
+> Cámara lenta
+
+= Click three or more corners on the grid to preview your room.
+> Haz clic en al menos tres esquinas de la cuadrícula para ver la sala.
+
+= Use Undo to remove the last point. Choose Close outline to finish.
+> Deshacer quita el último punto. Elige Cerrar contorno para terminar.
+
+= Walk marker   /   Right-drag to orbit
+> Marcador   /   Arrastra con clic derecho para girar
+
+= Click to place   /   Right-drag to orbit
+> Clic para colocar   /   Arrastra con clic derecho para girar
+
+= Drag a marker to move   /   Right-drag to orbit
+> Arrastra un marcador para mover   /   Arrastra con clic derecho para girar
+
+= Orbit
+> Giro
+
+= Tilt
+> Inclinación
+
+= Show ceiling
+> Mostrar techo
+
+= Remove ceiling
+> Quitar techo
+
+= Door destination
+> Destino de la puerta
+
+= Find a room by name or ID
+> Buscar sala por nombre o ID
+
+= Reading rooms from disc...
+> Leyendo salas del disco...
+
+= No matching rooms
+> Ninguna sala coincide
+
+= Start with entrance 0. Test the exit in game to check the landing spot.
+> Empieza con la entrada 0. Prueba la salida en el juego para revisar el punto de llegada.
+
+= Player starts here
+> El jugador empieza aquí
+
+= Start player here
+> Iniciar jugador aquí
+
+= Particle effect
+> Efecto de partículas
+
+= Height
+> Altura
+
+= Placed effects
+> Efectos colocados
+
+= pieces selected
+> piezas seleccionadas
+
+= Rotate group
+> Girar grupo
+
+= Delete group
+> Eliminar grupo
+
+= Save as furniture group
+> Guardar como grupo de muebles
+
+= Box
+> Caja
+
+= Mesh
+> Malla
+
+= Save selection
+> Guardar selección
+
+= selected
+> seleccionadas
+
+= Group name
+> Nombre del grupo
+
+= Use up to 40 letters, numbers, spaces, hyphens or underscores.
+> Usa hasta 40 letras, números, espacios, guiones o guiones bajos.
+
+= Save group
+> Guardar grupo
+
+= Could not save the group. Check the name is unused and its models are available.
+> No se pudo guardar el grupo. Comprueba que el nombre esté libre y sus modelos disponibles.
+
+= Shift-click furniture in the floor plan to select a group to save.
+> Mayús+clic en muebles del plano para elegir un grupo que guardar.
+
+= Saved groups
+> Grupos guardados
+
+= Select a group, then click the floor to place it. Press R to rotate.
+> Elige un grupo y haz clic en el suelo para colocarlo. R gira.
+
+= No saved groups
+> No hay grupos guardados
+
+= Could not open the group. Check its files and imported models.
+> No se pudo abrir el grupo. Revisa sus archivos y modelos importados.
+
 = When and where it happened, and which version of the game program was running.
 > Cuándo y dónde ocurrió, y qué versión del programa del juego estaba en marcha.
 
@@ -5580,6 +7146,732 @@
 = Could not delete the report (%s). Is one of its files open in another program?
 > No se pudo eliminar el informe (%s). ¿Hay un archivo suyo abierto en otro programa?
 
+= Choose an asset file under 16 MB.
+> Elige un archivo de recurso de menos de 16 MB.
+
+= Choose a mono or stereo WAV file for the cry.
+> Elige un WAV mono o estéreo para el grito.
+
+= Choose an 8-bit, non-interlaced PNG no larger than 4096 pixels on either side.
+> Elige un PNG de 8 bits sin entrelazado de máximo 4096 píxeles por lado.
+
+= The saved mod is missing an original project file.
+> Al mod guardado le falta un archivo original del proyecto.
+
+= Enter a unique species name of up to 48 UTF-8 bytes.
+> Escribe un nombre de especie único de hasta 48 bytes UTF-8.
+
+= Enter a valid mod folder name.
+> Escribe un nombre de carpeta de mod válido.
+
+= Choose a base species from your disc.
+> Elige una especie base de tu disco.
+
+= Choose valid Pokémon types.
+> Elige tipos de Pokémon válidos.
+
+= Choose abilities available on your disc.
+> Elige habilidades disponibles en tu disco.
+
+= Choose a move and a level from 1 to 100 for every learnset entry.
+> Elige un movimiento y un nivel de 1 a 100 en cada entrada.
+
+= Choose a valid evolution method.
+> Elige un método de evolución válido.
+
+= Choose a target species for every evolution.
+> Elige una especie de destino para cada evolución.
+
+= Choose a level or stone for the evolution.
+> Elige un nivel o una piedra para la evolución.
+
+= Convert a mesh using a disc base before attaching it.
+> Convierte una malla con una base del disco antes de añadirla.
+
+= Could not write the local rebuild recipe.
+> No se pudo escribir la receta local de reconstrucción.
+
+= Choose a mod and a Pokémon to reopen.
+> Elige un mod y un Pokémon para volver a abrir.
+
+= Save changes before packing this version.
+> Guarda los cambios antes de empaquetar esta versión.
+
+= Choose a disc, a species name and a valid mod folder name.
+> Elige un disco, un nombre de especie y un nombre de carpeta de mod válido.
+
+= Wait for the mod checker to finish.
+> Espera a que termine la comprobación del mod.
+
+= A mod already uses that folder name.
+> Otro mod ya usa ese nombre de carpeta.
+
+= The mod changed on disk. Reopen it before saving.
+> El mod cambió en el disco. Vuelve a abrirlo antes de guardar.
+
+= Could not create a staging folder.
+> No se pudo crear una carpeta temporal.
+
+= The mod checker found a problem. See the launcher log.
+> La comprobación del mod halló un problema. Mira el registro del lanzador.
+
+= Choose a backup folder without links.
+> Elige una carpeta de copia sin enlaces.
+
+= Original mod kept at %s
+> Mod original conservado en %s
+
+= Saved %s
+> Guardado %s
+
+= Saved %s. Original kept in %s
+> Guardado %s. Original conservado en %s
+
+= Identity
+> Identidad
+
+= Typing and stats
+> Tipos y estadísticas
+
+= Moves and evolutions
+> Movimientos y evoluciones
+
+= Appearance and cry
+> Aspecto y grito
+
+= Encounters
+> Encuentros
+
+= Review and save
+> Revisar y guardar
+
+= Edit Pokémon
+> Editar Pokémon
+
+= Open Pokémon…
+> Abrir Pokémon…
+
+= Search Pokémon or mods
+> Buscar Pokémon o mods
+
+= Local mods
+> Mods locales
+
+= Pokémon on the disc
+> Pokémon del disco
+
+= Edit saved Pokémon
+> Editar Pokémon guardado
+
+= Unsaved changes
+> Cambios sin guardar
+
+= Create another Pokémon
+> Crear otro Pokémon
+
+= Discard unsaved changes?
+> ¿Descartar los cambios sin guardar?
+
+= Switching Pokémon will discard your current changes.
+> Al cambiar de Pokémon se descartan los cambios actuales.
+
+= Pokémon name
+> Nombre del Pokémon
+
+= Mod folder name
+> Nombre de carpeta del mod
+
+= Base species
+> Especie base
+
+= The base supplies the original model, pictures and cry until you add your own.
+> La base aporta el modelo, las imágenes y el grito originales hasta que añadas los tuyos.
+
+= Pokédex category
+> Categoría de la Pokédex
+
+= Height (tenths of a metre)
+> Altura (en décimas de metro)
+
+= Weight (tenths of a kilogram)
+> Peso (en décimas de kilo)
+
+= Pokédex description
+> Descripción de la Pokédex
+
+= Some text is shared on the disc. Only this Pokémon's own messages can be edited here.
+> Parte del texto es compartido en el disco. Aquí solo se editan los mensajes propios de este Pokémon.
+
+= Primary type
+> Tipo principal
+
+= Secondary type
+> Tipo secundario
+
+= Ability 1
+> Habilidad 1
+
+= Ability 2
+> Habilidad 2
+
+= Base stats
+> Estadísticas base
+
+= Level-up moves
+> Movimientos por nivel
+
+= Level
+> Nivel
+
+= Remove
+> Quitar
+
+= Add move
+> Añadir movimiento
+
+= Evolutions
+> Evoluciones
+
+= Original evolution method %d
+> Método de evolución original %d
+
+= Method
+> Método
+
+= Stone
+> Piedra
+
+= Evolves into
+> Evoluciona a
+
+= Add evolution
+> Añadir evolución
+
+= Battle model
+> Modelo de combate
+
+= Import model...
+> Importar modelo...
+
+= Attach the converted model
+> Añadir el modelo convertido
+
+= Keep custom model
+> Conservar modelo propio
+
+= Restore disc model
+> Restaurar modelo del disco
+
+= Uses the original disc model.
+> Usa el modelo original del disco.
+
+= Custom model: %s
+> Modelo propio: %s
+
+= Convert a mesh with a disc base in Import to attach it here.
+> Convierte una malla con una base del disco en Importar para añadirla aquí.
+
+= Choose WAV...
+> Elegir WAV...
+
+= Choose PNG...
+> Elegir PNG...
+
+= Undo change
+> Deshacer cambio
+
+= Selected: %s
+> Seleccionado: %s
+
+= Custom cry
+> Grito propio
+
+= Custom image
+> Imagen propia
+
+= Original cry
+> Grito original
+
+= Original image
+> Imagen original
+
+= Enter a Pokémon name to continue.
+> Escribe un nombre de Pokémon para continuar.
+
+= Enable the mod when starting a new playthrough. You can use the species in trainer teams and encounter data.
+> Activa el mod al empezar una partida nueva. Podrás usar la especie en equipos de Entrenadores y encuentros.
+
+= The package rebuilds the attached model from the player's own disc.
+> El paquete reconstruye el modelo a partir del disco del jugador.
+
+= Choose a readable XD disc to load the Pokémon, moves, abilities and stones.
+> Elige un disco de XD legible para cargar Pokémon, movimientos, habilidades y piedras.
+
+= Species preview
+> Vista de la especie
+
+= New Pokémon
+> Nuevo Pokémon
+
+= Saved model from %s
+> Modelo guardado de %s
+
+= Test in battle uses the saved version.
+> Probar en combate usa la versión guardada.
+
+= Use Test in battle on the review step to see the saved model in game.
+> Usa Probar en combate en el paso de revisión para ver el modelo guardado en el juego.
+
+= Build the converted model preview to attach it.
+> Genera la vista del modelo convertido para añadirlo.
+
+= HP
+> PS
+
+= Attack
+> Ataque
+
+= Defense
+> Defensa
+
+= Sp. Atk
+> At. Esp.
+
+= Sp. Def
+> Def. Esp.
+
+= Base stat total: %d
+> Total de estadísticas base: %d
+
+= Level-up moves: %d
+> Movimientos por nivel: %d
+
+= Evolutions: %d
+> Evoluciones: %d
+
+= Custom pictures and sounds: %d / 3
+> Imágenes y sonidos propios: %d / 3
+
+= Encounter assignments: %d
+> Encuentros asignados: %d
+
+= Mod saved
+> Mod guardado
+
+= The Pokémon project contains an unreadable data file.
+> El proyecto de Pokémon contiene un archivo de datos ilegible.
+
+= Could not read the Pokémon project.
+> No se pudo leer el proyecto de Pokémon.
+
+= Choose a local mod folder without links.
+> Elige una carpeta de mod local sin enlaces.
+
+= Choose a readable XD disc before opening a Pokémon.
+> Elige un disco de XD legible antes de abrir un Pokémon.
+
+= The Pokémon was not found on this disc.
+> No se encontró el Pokémon en este disco.
+
+= Another mod already uses this override's folder name.
+> Otro mod ya usa el nombre de carpeta de este reemplazo.
+
+= Choose a Pokémon defined once in a local mod.
+> Elige un Pokémon definido una sola vez en un mod local.
+
+= Opened %s
+> Abierto %s
+
+= Reopen the Pokémon using the current disc.
+> Vuelve a abrir el Pokémon con el disco actual.
+
+= Enter a species name of up to 48 UTF-8 bytes.
+> Escribe un nombre de especie de hasta 48 bytes UTF-8.
+
+= This message is shared by the disc and cannot be changed here.
+> Este mensaje es compartido en el disco y no se puede cambiar aquí.
+
+= Choose a value for every move and evolution entry.
+> Elige un valor para cada movimiento y evolución.
+
+= This model uses an edited build script. Keep it or edit the script directly.
+> Este modelo usa un script de creación editado. Consérvalo o edita el script directamente.
+
+= This model recipe belongs to a mod with multiple Pokémon.
+> Esta receta de modelo pertenece a un mod con varios Pokémon.
+
+= Choose an encounter slot from an installed Poké Spot pool.
+> Elige un hueco de encuentro de un grupo de Poké Spot instalado.
+
+= Only one Pokémon can be assigned to each slot.
+> Solo se puede asignar un Pokémon a cada hueco.
+
+= Set a level range from 1 to 100 with the minimum first.
+> Indica un rango de niveles de 1 a 100, primero el mínimo.
+
+= Set a bait consumption rate from 1 to 65535 steps.
+> Indica un consumo de cebo de 1 a 65535 pasos.
+
+= Set each encounter chance from 1% to 100%.
+> Pon cada probabilidad de encuentro entre 1 % y 100 %.
+
+= Give the Pokémon a name before assigning it to an encounter.
+> Ponle nombre al Pokémon antes de asignarlo a un encuentro.
+
+= Each Pokémon can appear only once in this Poké Spot pool.
+> Cada Pokémon solo puede aparecer una vez en este grupo de Poké Spot.
+
+= Set the assigned encounter chances to a total of 100%.
+> Haz que las probabilidades asignadas sumen 100 %.
+
+= Leave at least 1% for every unassigned encounter.
+> Deja al menos 1 % a cada encuentro sin asignar.
+
+= The saved Poké Spot assignments could not be read.
+> No se pudieron leer las asignaciones de Poké Spot guardadas.
+
+= Use a spot name, optional pack group and slot number, plus minimum level, maximum level, chance, bait rate and optional Pokémon when assigning an encounter.
+> Usa nombre del lugar, grupo de pack y número de hueco opcionales, además de nivel mínimo, nivel máximo, probabilidad, consumo de cebo y un Pokémon opcional al asignar un encuentro.
+
+= This mod already has a different assignment at the %s Poké Spot.
+> Este mod ya tiene otra asignación en el Poké Spot %s.
+
+= %s Poké Spot. %s
+> Poké Spot %s. %s
+
+= Select a pool and slot to choose its Pokémon. Unassigned encounters share the remaining chance within that pool.
+> Elige un grupo y un hueco para escoger su Pokémon. Los encuentros sin asignar comparten la probabilidad restante del grupo.
+
+= Rock
+> Roca
+
+= Oasis
+> Oasis
+
+= Cave
+> Cueva
+
+= Poké Spot
+> Poké Spot
+
+= Standard
+> Estándar
+
+= Encounter pool
+> Grupo de encuentros
+
+= Choose a readable XD disc to view this spot's encounter slots.
+> Elige un disco de XD legible para ver los huecos de encuentro de este lugar.
+
+= Install the matching Pokémon asset pack to view these slots.
+> Instala el pack de recursos de Pokémon correspondiente para ver estos huecos.
+
+= Remove assignments in this pool
+> Quitar asignaciones de este grupo
+
+= Some saved slots are missing from this pack. Their assignments are kept but inactive.
+> Faltan algunos huecos guardados en este pack. Sus asignaciones se conservan, pero inactivas.
+
+= Remove inactive assignments in this pool
+> Quitar asignaciones inactivas del grupo
+
+= Levels
+> Niveles
+
+= Chance
+> Probabilidad
+
+= Default: %s, Lv. %d–%d (%d%%), %u steps per Poké Snack
+> Por defecto: %s, Nv. %d–%d (%d%%), %u pasos por Poké Snack
+
+= Replacement Pokémon
+> Pokémon de reemplazo
+
+= Search Pokémon
+> Buscar Pokémon
+
+= Minimum level
+> Nivel mínimo
+
+= Maximum level
+> Nivel máximo
+
+= Chance in this pool (%)
+> Probabilidad en el grupo (%)
+
+= Steps per Poké Snack
+> Pasos por Poké Snack
+
+= Wild encounter testing is unavailable here.
+> Aquí no se pueden probar encuentros salvajes.
+
+= Stop the running test before starting another.
+> Detén la prueba en curso antes de iniciar otra.
+
+= Test wild encounter
+> Probar encuentro salvaje
+
+= Remove assignment
+> Quitar asignación
+
+= Find a function
+> Buscar una función
+
+= No matching functions.
+> Ninguna función coincide.
+
+= Paste inside a story function.
+> Pega dentro de una función de historia.
+
+= Copy example
+> Copiar ejemplo
+
+= Copied to clipboard.
+> Copiado al portapapeles.
+
+= Could not copy to clipboard.
+> No se pudo copiar al portapapeles.
+
+= Saved rooms
+> Salas guardadas
+
+= Choose a project created with New room.
+> Elige un proyecto creado con Nueva sala.
+
+= Rooms you save will appear here.
+> Aquí verás las salas que guardes.
+
+= Create gift mod
+> Crear mod de regalo
+
+= Cannot create visitor-gift. Check for an existing folder.
+> No se pudo crear visitor-gift. Comprueba si ya existe la carpeta.
+
+= New room
+> Nueva sala
+
+= Open design
+> Abrir diseño
+
+= Scripts
+> Scripts
+
+= Open or create
+> Abrir o crear
+
+= Choose a local mod and a valid file name.
+> Elige un mod local y un nombre de archivo válido.
+
+= Test cases
+> Casos de prueba
+
+= Bag full
+> Bolsa llena
+
+= Already taken
+> Ya recibido
+
+= At start
+> Al inicio
+
+= Bag has space
+> Hay espacio en la Bolsa
+
+= No battle
+> Sin combate
+
+= Won
+> Ganado
+
+= Lost
+> Perdido
+
+= Previous battle
+> Combate anterior
+
+= Temporary items and flags. No save file is used.
+> Objetos e indicadores temporales. No se usa ninguna partida guardada.
+
+= The event script is too large to save.
+> El script del evento es demasiado grande para guardarlo.
+
+= Could not update the project's script settings or flags.
+> No se pudieron actualizar los ajustes de script o los indicadores del proyecto.
+
+= Revert
+> Revertir
+
+= Run all three cases with temporary items and flags.
+> Ejecutar los tres casos con objetos e indicadores temporales.
+
+= Add step
+> Añadir paso
+
+= This file contains custom Luau. Create a new script to build a visual event.
+> Este archivo contiene Luau personalizado. Crea un script nuevo para hacer un evento visual.
+
+= Run history
+> Historial
+
+= No script errors in the three test cases.
+> Sin errores de script en los tres casos de prueba.
+
+= Step
+> Paso
+
+= Test result
+> Resultado de la prueba
+
+= Run completed
+> Ejecución completada
+
+= No message
+> Sin mensaje
+
+= Before / after
+> Antes / después
+
+= Value
+> Valor
+
+= After
+> Después
+
+= Super Potion
+> Superpoción
+
+= Queued battle
+> Combate en cola
+
+= API reference
+> Referencia de la API
+
+= Load room
+> Cargar sala
+
+= Check the disc, room name and object file.
+> Comprueba el disco, el nombre de la sala y el archivo de objetos.
+
+= Scene
+> Escena
+
+= Find object...
+> Buscar objeto...
+
+= People
+> Personajes
+
+= Chests
+> Cofres
+
+= Floor ID
+> ID de sala
+
+= Layers
+> Capas
+
+= Walkable floor
+> Suelo transitable
+
+= Camera paths
+> Rutas de cámara
+
+= Right drag to orbit. Middle drag to pan. Scroll to zoom.
+> Arrastra con el botón derecho para girar y con el central para desplazar. Usa la rueda para acercar.
+
+= Load a room from the disc. Choose a local mod to save changes.
+> Carga una sala del disco. Elige un mod local para guardar.
+
+= Center the view on a walkable floor.
+> Centra la vista en suelo transitable.
+
+= Add chest
+> Añadir cofre
+
+= Add person
+> Añadir personaje
+
+= Check data/story_flags.json and the flag names.
+> Revisa data/story_flags.json y los indicadores.
+
+= Select
+> Seleccionar
+
+= Move
+> Mover
+
+= Test from here
+> Probar desde aquí
+
+= Show capture
+> Ver captura
+
+= Add camera key
+> Añadir clave
+
+= Remove key
+> Quitar clave
+
+= Preview
+> Vista previa
+
+= Key time
+> Tiempo
+
+= Game view captures the current edits. Refresh after changes.
+> La vista del juego muestra los cambios actuales. Actualízala tras editar.
+
+= Drag an axis to move. Shift for fine adjustments. F to focus.
+> Arrastra un eje para mover. Mayús para ajustar. F para centrar.
+
+= On walkable floor
+> Sobre suelo transitable
+
+= Check floor placement
+> Comprueba la posición en el suelo
+
+= Select a person or chest to edit its properties.
+> Selecciona un personaje o un cofre para editar sus propiedades.
+
+= On room entry
+> Al entrar
+
+= Once per save
+> Una vez por partida
+
+= Create arrival script
+> Crear script
+
+= Transform
+> Transformación
+
+= Focus
+> Centrar
+
+= Snap to floor
+> Ajustar al suelo
+
+= Facing
+> Dirección
+
+= Quantity
+> Cantidad
+
+= Model
+> Modelo
+
+= Properties
+> Propiedades
+
+= Name
+> Nombre
+
+= Opened flag
+> Ya abierto
+
+= Talk script
+> Diálogo
+
 = a phone app cannot start another program
 > una aplicación de teléfono no puede iniciar otro programa
 
@@ -5640,6 +7932,312 @@
 = Shortcut made: %s
 > Acceso directo creado: %s
 
+= Build your first mod
+> Crea tu primer mod
+
+= Dismiss guide
+> Cerrar guía
+
+= Select your game disc in the launcher to build rooms or preview models from the disc.
+> Elige tu disco del juego en el lanzador para construir salas o ver modelos del disco.
+
+= Choose Reading room to explore a furnished example, then move a piece of furniture and try Walk.
+> Elige Sala de lectura para explorar un ejemplo amueblado, mueve un mueble y prueba Caminar.
+
+= Open Room Builder
+> Abrir Editor de salas
+
+= Import a mesh or open Create Pokémon to edit a species, change its moves and add wild encounters.
+> Importa una malla o abre Crear Pokémon para editar una especie, cambiar sus movimientos y añadir encuentros salvajes.
+
+= Open Models
+> Abrir Modelos
+
+= Choose Create gift mod to open a starter script. Press F5 to run its test cases and inspect the results.
+> Elige Crear mod de regalo para abrir un script inicial. Pulsa F5 para ejecutar sus casos de prueba y ver los resultados.
+
+= Open Script Lab
+> Abrir Laboratorio de scripts
+
+= Select a saved project and choose Check this mod. Review the report, then use Pack for sharing to make a ZIP.
+> Elige un proyecto guardado y pulsa Comprobar este mod. Revisa el informe y usa Empaquetar para compartir para crear un ZIP.
+
+= Open Check and pack
+> Abrir Comprobar y empaquetar
+
+= Choose a Poké Spot encounter first.
+> Elige primero un encuentro de Poké Spot.
+
+= Starting game with a temporary card...
+> Iniciando con una tarjeta temporal…
+
+= Could not start test.
+> No se pudo iniciar la prueba.
+
+= Test finished.
+> Prueba terminada.
+
+= Cannot read the room's particle files.
+> No se pueden leer los archivos de partículas de la sala.
+
+= Some effects could not be displayed.
+> No se pudieron mostrar algunos efectos.
+
+= Some models could not be displayed.
+> No se han podido mostrar algunos modelos.
+
+= Drag to move. Shift-click to select more.
+> Arrastra para mover. Mayús+clic para seleccionar más.
+
+= Weight review
+> Revisión de pesos
+
+= Show bone weights
+> Ver pesos de huesos
+
+= Bone j%d
+> Hueso j%d
+
+= Hide heatmap
+> Ocultar mapa de calor
+
+= 0% influence
+> 0 % de influencia
+
+= Move to j%d
+> Mover a j%d
+
+= Paint weights
+> Pintar pesos
+
+= Paint on the mesh to transfer influence inside the brush. The preview updates after each stroke.
+> Pinta sobre la malla para transferir influencia dentro del pincel. La vista previa se actualiza tras cada trazo.
+
+= Brush radius %d%%
+> Radio del pincel %d%%
+
+= Brush limit reached. Undo strokes or reset weights to continue.
+> Límite de pinceladas alcanzado. Deshaz trazos o restablece los pesos.
+
+= Apply weight correction
+> Aplicar corrección de pesos
+
+= Transfer the selected percentage across the mesh.
+> Transfiere el porcentaje elegido por toda la malla.
+
+= Reset this bone
+> Restablecer este hueso
+
+= Undo paint stroke
+> Deshacer trazo
+
+= Clear paint strokes
+> Borrar trazos
+
+= Corrected bones: %zu
+> Huesos corregidos: %zu
+
+= Reset all weights
+> Restablecer todos los pesos
+
+= Egg
+> Huevo
+
+= its data is damaged (the record's own check failed)
+> sus datos están dañados (falló la comprobación del registro)
+
+= it is marked as a bad egg
+> está marcado como huevo inválido
+
+= eggs can't be traded
+> los huevos no se pueden intercambiar
+
+= this is not a Pokemon number the game knows
+> no es un número de Pokémon que el juego conozca
+
+= needs the Gen 5-7 Pokemon pack (Extra assets), turned on in this save's game
+> necesita el paquete de Pokémon de la gen. 5-7 (Extras), activado en el juego de esta partida
+
+= needs the Gen 4 Pokemon pack (Extra assets), turned on in this save's game
+> necesita el paquete de Pokémon de la gen. 4 (Extras), activado en el juego de esta partida
+
+= Pokemon XD has no such Pokemon
+> Pokémon XD no tiene ese Pokémon
+
+= XD can't show this form
+> XD no puede mostrar esta forma
+
+= Form: its Alolan form is kept.
+> Forma: conserva su forma de Alola.
+
+= Experience: more than XD's level 100 needs, it is set to level 100's.
+> Experiencia: más de la que XD necesita para el nivel 100; se pone la del nivel 100.
+
+= Level: worked out from its experience on XD's curve: level %d (the DS / 3DS game shows level %d).
+> Nivel: calculado a partir de su experiencia en la curva de XD: nivel %d (el juego de DS / 3DS muestra el nivel %d).
+
+= its original trainer's name has letters that can't be read outside its own game
+> el nombre de su Entrenador original tiene letras que no se pueden leer fuera de su propio juego
+
+= its original trainer's name is too long for XD (10 letters at most)
+> el nombre de su Entrenador original es demasiado largo para XD (10 letras como máximo)
+
+= Nickname: XD has room for 10 letters, so it becomes "%s".
+> Mote: XD tiene sitio para 10 letras, así que pasa a ser "%s".
+
+= Nickname: it has Japanese letters; XD's English font may not show them.
+> Mote: tiene letras japonesas; la fuente inglesa de XD puede no mostrarlas.
+
+= Nickname: its letters can't be read outside its own game, so it gets its species' name.
+> Mote: sus letras no se pueden leer fuera de su propio juego, así que recibe el nombre de su especie.
+
+= Strengths: XD has no Hyper Training, so the IVs are the ones it was born with.
+> Fuerza: XD no tiene Entrenamiento Extremo, así que los IV son los de nacimiento.
+
+= Ribbons: %d that XD doesn't know are left out; %d kept.
+> Cintas: %d que XD no conoce se dejan fuera; %d se conservan.
+
+= Ribbons: %d kept.
+> Cintas: %d conservadas.
+
+= Poke Ball: its ball doesn't exist in XD, it shows as a Poke Ball.
+> Poké Ball: su ball no existe en XD, se muestra como una Poké Ball.
+
+= Markings: the star and the diamond are left out.
+> Marcas: la estrella y el diamante se dejan fuera.
+
+= Held item (number %d): it stays behind, XD can't tell the DS / 3DS games' item numbers yet.
+> Objeto equipado (número %d): se queda atrás, XD aún no sabe interpretar los números de objeto de los juegos de DS / 3DS.
+
+= its nature, gender and shininess can't be kept in XD
+> su naturaleza, su sexo y su brillo no se pueden conservar en XD
+
+= Gender: XD's rules for this Pokemon decide it, not the DS / 3DS game's.
+> Sexo: lo deciden las reglas de XD para este Pokémon, no las del juego de DS / 3DS.
+
+= Personality value: adjusted a little so that its nature, gender and shininess stay the same in XD.
+> Valor de personalidad: ajustado un poco para que su naturaleza, sexo y brillo sigan igual en XD.
+
+= Ability: %s (hidden ability): kept.
+> Habilidad: %s (habilidad oculta): se conserva.
+
+= Ability: "%s" is a hidden ability XD doesn't have here. It becomes "%s", the Pokemon's normal ability.
+> Habilidad: «%s» es una habilidad oculta que XD no tiene aquí. Pasa a ser «%s», la habilidad normal del Pokémon.
+
+= Ability: %s: kept.
+> Habilidad: %s: se conserva.
+
+= Ability: "%s" is not one of its abilities in XD. It becomes "%s".
+> Habilidad: «%s» no es una de sus habilidades en XD. Pasa a ser «%s».
+
+= Move #%d (a move of a later generation)
+> El movimiento n.º %d (un movimiento de una generación posterior)
+
+= %s isn't in XD: swapped for "%s", the last move it learns by level that XD has.
+> %s no existe en XD: se cambia por «%s», el último movimiento que aprende por nivel y que XD tiene.
+
+= %s isn't in XD and nothing fits in its place: it is left out.
+> %s no existe en XD y nada encaja en su lugar: se deja fuera.
+
+= Moves %s: kept.
+> Movimientos %s: se conservan.
+
+= none of its moves exist in XD
+> ninguno de sus movimientos existe en XD
+
+= its stats can't be worked out
+> sus estadísticas no se pueden calcular
+
+= the legality check says it could not exist in XD: %s
+> la comprobación de legalidad dice que no podría existir en XD: %s
+
+= Where and when it was met: XD has none of the DS / 3DS games' places, so this is left out.
+> Dónde y cuándo se conoció: XD no tiene ninguno de los lugares de los juegos de DS / 3DS, así que se deja fuera.
+
+= species, level, nature (%s), strengths (IVs and EVs), shininess, nickname, original trainer and ID, friendship
+> especie, nivel, naturaleza (%s), puntos fuertes (IV y EV), brillo, mote, entrenador original e ID, felicidad
+
+= it is a Shadow Pokemon: purify it first
+> es un Pokémon Oscuro: purifícalo primero
+
+= Pokemon XD doesn't know this species
+> Pokémon XD no conoce esta especie
+
+= the DS / 3DS games don't have this form
+> los juegos de DS / 3DS no tienen esta forma
+
+= it is a Pokemon of a mod
+> es un Pokémon de un mod
+
+= the Generation 4 games don't know this Pokemon
+> los juegos de la cuarta generación no conocen a este Pokémon
+
+= the Generation 5 games don't know this Pokemon
+> los juegos de la quinta generación no conocen a este Pokémon
+
+= the Generation 6 games don't know this Pokemon
+> los juegos de la sexta generación no conocen a este Pokémon
+
+= the games don't trade a Mew or Deoxys that lacks its event mark
+> los juegos no intercambian un Mew o un Deoxys sin su marca de evento
+
+= it holds an item, and the Poke Transporter lets none through: take the item off in XD first
+> lleva un objeto, y el Poké Trasladador no deja pasar ninguno: quítaselo primero en XD
+
+= it holds an item the DS games keep under another number or don't have: take the item off in XD first
+> lleva un objeto que los juegos de DS guardan con otro número o no tienen: quítaselo primero en XD
+
+= it knows "%s", a move the DS / 3DS game doesn't have: let it forget the move in XD first
+> conoce «%s», un movimiento que el juego de DS / 3DS no tiene: haz que lo olvide primero en XD
+
+= it has no moves
+> no tiene movimientos
+
+= its record is not in order: %s
+> sus datos no están en orden: %s
+
+= its experience is more than level 100 needs
+> su experiencia supera la que pide el nivel 100
+
+= its name has letters the DS / 3DS game doesn't have: give it another nickname first
+> su nombre tiene letras que el juego de DS / 3DS no tiene: ponle antes otro mote
+
+= its original trainer's name doesn't fit in the DS / 3DS game
+> el nombre de su Entrenador original no cabe en el juego de DS / 3DS
+
+= its ability "%s" doesn't exist in the DS / 3DS game
+> su habilidad «%s» no existe en el juego de DS / 3DS
+
+= Ability: a Pokemon from Generation 3 never has a hidden ability there. "%s" becomes "%s", its normal one.
+> Habilidad: un Pokémon de la tercera generación nunca tiene allí una habilidad oculta. «%s» pasa a ser «%s», la normal.
+
+= Held item: it goes along.
+> Objeto equipado: va con él.
+
+= Where it was met: it shows the Pal Park and today's date, as every Pokemon from Generation 3 does there.
+> Dónde se encontró: muestra el Parque Compi y la fecha de hoy, como todo Pokémon de la tercera generación.
+
+= Where it was met: it shows the Poke Transfer and today's date, as every Pokemon from an older game does there.
+> Dónde se encontró: muestra el Poképasarela y la fecha de hoy, como todo Pokémon de un juego anterior.
+
+= Friendship: back to %d, as in every trade.
+> Amistad: vuelve a %d, como en todos los intercambios.
+
+= species, level, nature (%s), gender, strengths (IVs and EVs), shininess, name, original trainer and ID, Poke Ball
+> especie, nivel, naturaleza (%s), sexo, puntos fuertes (IV y EV), variocolor, nombre, Entrenador original e ID, Poké Ball
+
+= Effort values: the 3DS games allow 252 for one stat, the rest above that is lost.
+> Puntos de esfuerzo: los juegos de 3DS permiten 252 por característica, lo que pase de ahí se pierde.
+
+= Contest and Battle Tower ribbons: the 3DS games show them as one Contest Memory and one Battle Memory Ribbon.
+> Cintas de concursos y de la Torre Batalla: los juegos de 3DS las muestran como una Cinta Recuerdo Concursos y una Cinta Recuerdo Combates.
+
+= it is the last Pokemon of the party that can battle
+> es el último Pokémon del equipo que puede combatir
+
+= the trainer data of the 3DS save can't be read
+> los datos de Entrenador de la partida de 3DS no se pueden leer
+
 = keep the app open and the screen on
 > mantén la app abierta y la pantalla encendida
 
@@ -5660,6 +8258,111 @@
 
 = It stopped. Open the app to see why.
 > Se detuvo. Abre la aplicación para ver el motivo.
+
+= Choose your Pokemon XD disc on the Disc page first: the trade takes its rules and names from it.
+> Elige primero tu disco de Pokémon XD en la página Disco: el intercambio toma de él las reglas y los nombres.
+
+= The disc can't be read: %s
+> No se puede leer el disco: %s
+
+= The Pokemon XD save can't be read: %s
+> La partida de Pokémon XD no se puede leer: %s
+
+= This save is empty: there is no Pokemon XD save to put Pokemon into yet. Play and save once first.
+> Esta partida está vacía: aún no hay una partida de Pokémon XD en la que meter Pokémon. Juega y guarda una vez primero.
+
+= This playthrough plays with other lists than the original game's (mods, a randomizer or Pokemon of other generations). The game writes them next to the save while you play: start the game with this save once with this version, then bring Pokemon in.
+> Esta partida usa listas distintas a las del juego original (mods, un aleatorizador o Pokémon de otras generaciones). El juego las escribe junto a la partida mientras juegas: inicia el juego una vez con esta partida y esta versión, y luego trae Pokémon.
+
+= The file can't be read: %s
+> El archivo no se puede leer: %s
+
+= If it is a backup made straight from a 3DS cartridge: those are encrypted and can't be read. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+> Si es una copia hecha directamente de una tarjeta de 3DS: está cifrada y no se puede leer. Exporta la partida con un gestor de partidas (Checkpoint, JKSM) y elige el archivo "main".
+
+= This is not a save this page can read. A DS save (.sav, .dsv) has 512 KB (524,288 bytes); a 3DS save is the file "main" that a save manager (Checkpoint, JKSM) exports. Saves of Switch games, Pokemon Bank and Pokemon HOME don't work.
+> Esta página no puede leer este archivo. Una partida de DS (.sav, .dsv) ocupa 512 KB (524 288 bytes); una de 3DS es el archivo "main" que exporta un gestor de partidas (Checkpoint, JKSM). Las partidas de juegos de Switch, del Banco de Pokémon y de Pokémon HOME no funcionan.
+
+= The last trade was interrupted before it was done. It was taken back: %s is still in this save, and nothing is lost.
+> El último intercambio se interrumpió antes de terminar. Se ha deshecho: %s sigue en esta partida y no se ha perdido nada.
+
+= The last trade was interrupted at its very end, but it is done: %s is in %s. Use that file in the DS / 3DS game.
+> El último intercambio se interrumpió justo al final, pero está hecho: %s está en %s. Usa ese archivo en el juego de DS / 3DS.
+
+= The last trade was interrupted. %s is still in this save, and a copy of it is in %s too. Don't use that file: delete it.
+> El último intercambio se interrumpió. %s sigue en esta partida, y hay también una copia en %s. No uses ese archivo: bórralo.
+
+= Pokemon %s (Generation %d)
+> Pokémon %s (generación %d)
+
+= Party %s
+> Equipo %s
+
+= Box %d, place %d
+> Caja %d, sitio %d
+
+= this save, PC box %d, place %d (the first free place).
+> esta partida, caja del PC %d, sitio %d (el primer sitio libre).
+
+= nowhere: the PC boxes are full. Make room in the XD game first.
+> en ningún sitio: las cajas del PC están llenas. Haz sitio primero en el juego de XD.
+
+= %s is only read: it never changes. A backup of this save is made first (save_backups\\ds_trade_<time>).
+> %s solo se lee: nunca cambia. Antes se hace una copia de seguridad de esta partida (save_backups\\ds_trade_<hora>).
+
+= Nothing was brought in: %s Nothing was written.
+> No se trajo nada: %s No se escribió nada.
+
+= That Pokemon is not in the list.
+> Ese Pokémon no está en la lista.
+
+= %s can't come: %s.
+> %s no puede venir: %s.
+
+= the new save could not be made (%s).
+> no se pudo crear la nueva partida (%s).
+
+= the new XD save did not pass the program's own check (%s).
+> la nueva partida de XD no pasó la comprobación del programa (%s).
+
+= the new XD save does not hold the Pokemon.
+> la nueva partida de XD no contiene el Pokémon.
+
+= the backup copy could not be made in %s (%s).
+> no se pudo hacer la copia de seguridad en %s (%s).
+
+= the new XD save could not be written.
+> no se pudo escribir la nueva partida de XD.
+
+= the XD save could not be replaced.
+> no se pudo reemplazar la partida de XD.
+
+= %s was brought into the PC boxes of this save. The DS / 3DS save was only read. A backup of this save as it was: %s.
+> %s se trajo a las cajas del PC de esta partida. La partida de DS / 3DS solo se leyó. Una copia de seguridad de esta partida tal como estaba: %s.
+
+= a new file, %s: PC box %d, place %d (the first free place).
+> un archivo nuevo, %s: caja %d del PC, lugar %d (el primer hueco libre).
+
+= nowhere.
+> a ninguna parte.
+
+= %s never changes. The Pokemon leaves this XD save only after the new file is written and checked, and a backup of this save is made first (save_backups\\ds_trade_<time>). The party, the Pokedex and everything else in the DS / 3DS save stay as they are.
+> %s nunca cambia. El Pokémon sale de esta partida de XD solo cuando el archivo nuevo está escrito y comprobado, y antes se hace una copia de seguridad de esta partida (save_backups\\ds_trade_<hora>). El equipo, la Pokédex y todo lo demás de la partida de DS / 3DS quedan como están.
+
+= You sent a Pokemon with %s before. It is in %s, not in %s. To have both Pokemon in one DS / 3DS save, choose %s instead.
+> Ya enviaste un Pokémon con %s. Está en %s, no en %s. Para tener los dos Pokémon en una sola partida de DS / 3DS, elige %s.
+
+= Nothing was sent: %s Your XD save and your DS / 3DS save are as they were.
+> No se envió nada: %s Tu partida de XD y tu partida de DS / 3DS están como estaban.
+
+= %s can't go: %s.
+> %s no puede ir: %s.
+
+= %s left this save. It is in PC box %d, place %d of the new DS / 3DS save %s. From now on use %s in the DS / 3DS game: %s is unchanged and does not have the Pokemon. The new file: %s. A backup of this XD save as it was: %s.
+> %s salió de esta partida. Está en la caja %d del PC, lugar %d de la nueva partida de DS / 3DS %s. A partir de ahora usa %s en el juego de DS / 3DS: %s no ha cambiado y no tiene el Pokémon. El archivo nuevo: %s. Una copia de seguridad de esta partida de XD tal como estaba: %s.
+
+= The 3DS game only knows a file called "main": make a new backup folder in your save manager, put a copy of %s into it, alone, name it "main" and restore that backup. Keep your old backup.
+> El juego de 3DS solo conoce un archivo llamado "main": crea una carpeta de copia nueva en tu gestor de partidas, pon en ella solo una copia de %s, llámala "main" y restaura esa copia. Guarda tu copia antigua.
 
 = Your pack was made by an older version: make it again so the Gen 5-7 Pokemon can learn the TMs and tutor moves they can learn in Ultra Sun / Ultra Moon (until then most of them can learn only the few they also learn by level up). It still works until then.
 > Tu paquete se creó con una versión anterior: vuelve a crearlo para que los Pokémon de Gen 5-7 puedan aprender las MT y los movimientos del Tutor de movimientos que pueden aprender en Ultrasol / Ultraluna (hasta entonces la mayoría solo puede aprender los pocos que también aprende al subir de nivel). Sigue funcionando hasta entonces.
@@ -5826,9 +8529,6 @@
 = its setup file can't be read
 > su archivo de configuración no se puede leer
 
-= The file can't be read: %s
-> El archivo no se puede leer: %s
-
 = This Pokemon XD save is from another region's game (%s). The game here can read the USA (GXXE), the European (GXXP) and the Japanese (GXXJ) saves.
 > Esta partida de Pokemon XD es del juego de otra region (%s). El juego aqui puede leer partidas de EE. UU. (GXXE), europeas (GXXP) y japonesas (GXXJ).
 
@@ -5952,9 +8652,6 @@
 = Poke Coupons
 > Cupones Poké
 
-= Saved
-> Guardado
-
 = %s time
 > %s vez
 
@@ -5964,14 +8661,8 @@
 = Nickname
 > Mote
 
-= Level
-> Nivel
-
 = Held item
 > Objeto equipado
-
-= Egg
-> Huevo
 
 = Shiny
 > Variocolor
@@ -6084,6 +8775,9 @@
 = Pokemon XG
 > Pokémon XG
 
+= DS / 3DS trade
+> Intercambio DS / 3DS
+
 = Take a Pokemon out of a mod
 > Sacar un Pokémon de un mod
 
@@ -6168,9 +8862,6 @@
 = Choose your Pokemon XD disc on the Disc page first: the editor takes the game's lists and names from it.
 > Elige primero tu disco de Pokémon XD en la página Disco: el editor toma de él las listas y los nombres del juego.
 
-= The disc can't be read: %s
-> No se puede leer el disco: %s
-
 = Ability #%d
 > Habilidad n.º %d
 
@@ -6197,21 +8888,6 @@
 
 = %s (no change)
 > %s (sin cambios)
-
-= Attack
-> Ataque
-
-= Defense
-> Defensa
-
-= Speed
-> Velocidad
-
-= Sp. Atk
-> At. Esp.
-
-= Sp. Def
-> Def. Esp.
 
 = %s (+%s, -%s)
 > %s (+%s, -%s)
@@ -6423,9 +9099,6 @@
 = Start the game once with this save (this version) to see the names of the added abilities.
 > Inicia el juego una vez con esta partida (esta versión) para ver los nombres de las habilidades añadidas.
 
-= HP
-> PS
-
 = IV %s
 > IV %s
 
@@ -6467,9 +9140,6 @@
 
 = Everything above except nickname and place changes the game: the save is then marked as cheats used.
 > Todo lo de arriba, salvo el mote y el lugar, cambia el juego: la partida se marca entonces como «trucos usados».
-
-= Name
-> Nombre
 
 = Your Pokemon keep counting as yours, and the playthrough's files follow the new name.
 > Tus Pokémon siguen siendo tuyos y los archivos de la partida siguen el nuevo nombre.
@@ -6533,9 +9203,6 @@
 
 = Story items (Disc Case, Mask of Ice...). The game may check for them to start or finish an event: removing one can block the story, adding one can skip a step.
 > Objetos de la historia (Caja de discos, Máscara de hielo...). El juego puede comprobarlos para empezar o terminar un evento: quitar uno puede bloquear la historia, añadir uno puede saltar un paso.
-
-= Remove
-> Quitar
 
 = Add a key item
 > Añadir un objeto clave
@@ -7113,6 +9780,9 @@
 = map %u
 > mapa %u
 
+= No Shadow Pokemon in the party: purify this Pokemon first.
+> Sin Pokémon Oscuros en el equipo: purifica primero este Pokémon.
+
 = Nuzlocke: this Pokemon is lost. It can't rejoin your party.
 > Nuzlocke: este Pokémon está perdido. No puede volver a tu equipo.
 
@@ -7124,6 +9794,15 @@
 
 = Nuzlocke: the graveyard is now PC box %d. The lost Pokemon were moved there.
 > Nuzlocke: el cementerio ahora es la caja %d del PC. Los Pokémon perdidos se movieron allí.
+
+= No Shadow Pokemon in the party: it was moved to the PC. Purify it first.
+> Sin Pokémon Oscuros en el equipo: se ha enviado al PC. Purifícalo primero.
+
+= No Shadow Pokemon in the party: they were moved to the PC. Purify them first.
+> Sin Pokémon Oscuros en el equipo: se han enviado al PC. Purifícalos primero.
+
+= No Shadow Pokemon in the party: your party holds only Shadow Pokemon. Please withdraw another Pokemon.
+> Sin Pokémon Oscuros en el equipo: tu equipo solo tiene Pokémon Oscuros. Saca otro Pokémon.
 
 = Nuzlocke: a lost Pokemon can't rejoin your party. It was moved back to the PC.
 > Nuzlocke: un Pokémon perdido no puede volver a tu equipo. Se devolvió al PC.
@@ -7269,6 +9948,30 @@
 = Recommended on Pokemon XG. A few of XG's newer moves use an older move's effect and leave out part of what they do, and the Battle CD machine in Realgam Tower does nothing. With this the moves work as in the later games (Roost takes away the Flying type for the turn, Fire Fang and Ice Fang can make the target flinch, Ice Fang can freeze, Flare Blitz can burn, Bug Bite eats the target's Berry, Head Smash takes half the damage as recoil, Draining Kiss heals three quarters, Stomping Tantrum is twice as strong after a failed move, Knock Off is stronger against a held item, Hurricane and Thunder are less accurate in sun), the Battle CD machine works, and the Battle CD Pokemon XG left unchanged get XG's moves of the same name. Numbers and the rest of XG stay as XG made them. Kept with this playthrough.
 > Recomendado en Pokémon XG. Algunos movimientos nuevos de XG usan el efecto de un movimiento más antiguo y dejan fuera parte de lo que hacen, y la máquina de los CD de combate de la Torre Realgam no hace nada. Con esto los movimientos funcionan como en los juegos posteriores (Respiro quita el tipo Volador durante el turno, Colmillo Ígneo y Colmillo Hielo pueden hacer retroceder, Colmillo Hielo puede congelar, Envite Ígneo puede quemar, Picadura se come la Baya del objetivo, Testarazo recibe la mitad del daño como retroceso, Beso Drenaje cura tres cuartos, Pataleta es el doble de fuerte tras un movimiento fallido, Desarme es más fuerte contra un objeto equipado, Vendaval y Trueno son menos precisos con sol), la máquina de los CD de combate funciona y los Pokémon de los CD de combate que XG dejó sin cambiar reciben los movimientos de XG del mismo nombre. Los valores y el resto de XG quedan como XG los hizo. Se guarda con esta partida.
 
+= No Shadow Pokemon
+> Sin Pokémon Oscuros en el equipo
+
+= A Shadow Pokemon you snag goes straight to the PC and can't be withdrawn until it is purified. Purified Pokemon may join your party.
+> Un Pokémon Oscuro capturado va directo al PC y no se puede sacar hasta que se purifique. Los Pokémon purificados pueden unirse al equipo.
+
+= No experience
+> Sin experiencia
+
+= Your Pokemon gain no experience: not from battles, the Day-Care or Rare Candy. Their levels stay as they are.
+> Tus Pokémon no ganan experiencia: ni en combate, ni en la Guardería, ni con Caramelos Raros. Sus niveles se quedan como están.
+
+= No evolutions
+> Sin evoluciones
+
+= Your Pokemon never evolve: not by level, by stone or by trade. (Eevee's own evolution in the story scene is not stopped.)
+> Tus Pokémon nunca evolucionan: ni por nivel, ni por piedra, ni por intercambio. (La evolución de Eevee en la escena de la historia no se impide.)
+
+= Base stat cap
+> Límite de estadísticas base
+
+= Pokemon whose base stats add up to more than the number you choose can't be evolved into, and a Poke Ball can't be used on them (Shadow Pokemon can still be snagged, the story needs them).
+> A los Pokémon cuyas estadísticas base suman más del número elegido no se puede evolucionar, y no se les puede lanzar una Poké Ball (los Pokémon Oscuros se pueden seguir capturando, la historia los necesita).
+
 = Nuzlocke: this Pokemon is lost. It can't go into the Purify Chamber. Put it back in PC box %d.
 > Nuzlocke: este Pokémon está perdido. No puede entrar en la Cámara de Purificación. Devuélvelo a la caja %d del PC.
 
@@ -7277,6 +9980,9 @@
 
 = No items in battle: only Poke Balls can be used.
 > Sin objetos en combate: solo se pueden usar Poké Balls.
+
+= Base stat cap: this Pokemon's base stats add up to %d, above the cap of %d. A Poke Ball can't be used.
+> Límite de estadísticas base: las estadísticas base de este Pokémon suman %d, por encima del límite de %d. No se puede usar una Poké Ball.
 
 = Nuzlocke: you already had your catch in this battle. One catch per area.
 > Nuzlocke: ya hiciste tu captura en este combate. Una captura por zona.
@@ -7295,6 +10001,9 @@
 
 = BATTLE
 > COMBATE
+
+= POKéMON
+> POKéMON
 
 = Every ball catches
 > Toda BALL captura
@@ -7338,6 +10047,18 @@
 = Purify at once
 > Purificar al instante
 
+= Fill the PC
+> Llenar el PC
+
+= Their level
+> Su nivel
+
+= Heal your team
+> Curar al equipo
+
+= Warp to a POKé SPOT
+> Ir a un POKé SPOT
+
 = ×%d
 > ×%d
 
@@ -7359,11 +10080,32 @@
 = RARE CANDY
 > CARAMELO RARO
 
+= All
+> Todos
+
+= Gen %d
+> Gen. %d
+
+= Lv. %d
+> Nv. %d
+
 = Pick any item and how many: they go into your BAG.
 > Elige un objeto y cuántos: van a tu MOCHILA.
 
 = A opens the heart of every Shadow POKéMON in your party: purify them at the next chance.
 > A abre el corazón de cada Pokémon Oscuro de tu equipo: purifícalos en cuanto puedas.
+
+= Left / right: which generation. A puts one of each of its POKéMON into your PC, at the level below. Free places only: nothing in the PC is replaced, and it stops when the boxes are full.
+> Izquierda / derecha: qué generación. A pone uno de cada uno de sus POKéMON en tu PC, al nivel de abajo. Solo huecos libres: nada del PC se sustituye, y se detiene cuando las cajas están llenas.
+
+= The level of the POKéMON that "Fill the PC" makes.
+> El nivel de los POKéMON que crea «Llenar el PC».
+
+= A heals every POKéMON in your party: HP, status and PP, as a POKéMON CENTER does.
+> A cura a todos los POKéMON de tu equipo: PS, estado y PP, como un CENTRO POKéMON.
+
+= Left / right: which POKé SPOT. A takes you there. The menu closes; it only works on a map, not in a battle or a menu.
+> Izquierda / derecha: qué POKé SPOT. A te lleva allí. El menú se cierra; solo funciona en un mapa, no en combate ni en un menú.
 
 = Not in this version yet: the game has no safe switch for this.
 > Aún no en esta versión: el juego no tiene un interruptor seguro para esto.
@@ -7451,6 +10193,12 @@
 
 = Every heart in your party will be open.
 > Todos los corazones de tu equipo estarán abiertos.
+
+= The POKéMON will be in your PC.
+> Los POKéMON estarán en tu PC.
+
+= Your team will be healed.
+> Tu equipo será curado.
 
 = the cheat menu key
 > la tecla del menú de trucos
@@ -7557,6 +10305,12 @@
 = Nuzlocke
 > Nuzlocke
 
+= The rest of the team gained{00}EXP. Points too!
+> ¡El resto del equipo también{00}gana Puntos de Experiencia!
+
+= These game files have no Ultra Necrozma model, so it keeps its look. Make the Ultra Sun / Ultra Moon files again in the launcher.
+> Estos archivos no tienen el modelo de Ultra-Necrozma, así que conserva su aspecto. Vuelve a crear los archivos de Ultrasol / Ultraluna en el lanzador.
+
 = EVOLUTION ITEMS
 > OBJETOS DE EVOLUCIÓN
 
@@ -7569,11 +10323,17 @@
 = GEN 4 TMs
 > MT GEN. 4
 
+= Z-CRYSTALS
+> CRISTALES Z
+
 = HELD BATTLE ITEMS
 > OBJETOS DE COMBATE
 
 = {10}'s {0E}{00}is reacting!
 > ¡{0E} de {10}{00}está reaccionando!
+
+= {10} unleashed{00}Ultra Burst!
+> ¡{10} ha liberado{00}la Ultraexplosión!
 
 = {10} has Mega Evolved{00}into {0E}!
 > ¡{10} ha megaevolucionado{00}en {0E}!
@@ -7638,6 +10398,24 @@
 = {32} changed Forme!
 > ¡{32} ha cambiado de forma!
 
+= There is no Reshiram or{00}Zekrom in the party.
+> No hay ni Reshiram ni{00}Zekrom en el equipo.
+
+= There is no Solgaleo in{00}the party.
+> No hay ningún Solgaleo{00}en el equipo.
+
+= There is no Lunala in{00}the party.
+> No hay ningún Lunala{00}en el equipo.
+
+= Z-Power
+> Poder Z
+
+= Ultra Burst
+> Ultraexplosión
+
+= Change Form
+> Cambiar de forma
+
 = No move
 > Ningún movimiento
 
@@ -7646,6 +10424,12 @@
 
 = Which form should Rotom take?
 > ¿Qué forma debe adoptar Rotom?
+
+= Fuse it with which Pokemon?
+> ¿Con qué Pokémon lo fusionas?
+
+= Which Forme should it take?
+> ¿Qué Forma debe adoptar?
 
 = ALOLAN
 > DE ALOLA
@@ -7862,9 +10646,6 @@
 
 = Lv %d
 > Nv %d
-
-= Gen %d
-> Gen. %d
 
 = DONE
 > LISTO
@@ -8310,6 +11091,9 @@
 = Classic GameCube: the game exactly as on the GameCube (Faithful, no mods).
 > GameCube clásico: el juego exactamente como en GameCube (Fiel, sin mods).
 
+= Enhanced with XG battle rules and the newest available Pokemon. Both packs enable Mega Evolution.
+> Con las reglas de combate de XG y los Pokémon más nuevos disponibles. Los dos paquetes activan la Megaevolución.
+
 = Modern rules: Enhanced with the newest battle rules this PC can have (Gen 7 with both packs, Gen 4 with the Gen 4 pack, else XD rules with the physical/special split and the Fairy type).
 > Reglas modernas: Mejorado con las reglas de combate más nuevas que puede tener este PC (Gen 7 con ambos paquetes, Gen 4 con el paquete Gen 4; si no, las reglas de XD con la división física/especial y el tipo Hada).
 
@@ -8351,6 +11135,12 @@
 
 = No items
 > Sin objetos
+
+= No Shadow party
+> Sin Oscuros en el equipo
+
+= Base stat cap %d
+> Límite de estadísticas base %d
 
 = XG move effects
 > Efectos de XG
@@ -8409,8 +11199,8 @@
 = The teams of Mt. Battle and the Orre Colosseum. A: open.
 > Los equipos del Monte Batalla y del Coliseo de Orre. A: abrir.
 
-= Which Pokemon the randomizer may hand out: legendaries and generations. A: open.
-> Qué Pokémon puede dar el randomizer: legendarios y generaciones. A: abrir.
+= Which Pokemon the randomizer may hand out (legendaries, generations) and what Pokemon evolve into. A: open.
+> Qué Pokémon puede dar el randomizer (legendarios, generaciones) y en qué evolucionan los Pokémon. A: abrir.
 
 = Not used for "Eevee family".
 > No se usa con «Familia Eevee».
@@ -8508,11 +11298,14 @@
 = How it plays
 > Cómo se juega
 
-= Battle rules
-> Reglas de combate
-
 = The Pokemon also learn their moves by level as in that generation.
 > Los Pokémon también aprenden sus movimientos por nivel como en esa generación.
+
+= XG
+> XG
+
+= Select the Pokemon generations and Mega Evolution on the Pokemon page.
+> Elige las generaciones de Pokémon y la Megaevolución en la página Pokémon.
 
 = Not available yet.
 > Aún no disponible.
@@ -8556,8 +11349,14 @@
 = The newer Pokemon also show up at the three Poke Spots.
 > Los Pokémon más nuevos también aparecen en los tres Poké Spots.
 
+= XG uses its own Poke Spots.
+> XG usa sus propios Poké Spots.
+
 = Needs Gen 4 Pokemon or more: choose them in "Which Pokemon".
 > Necesita Pokémon de Gen 4 o más: elígelos en «Qué Pokémon».
+
+= Comes with the Gen 6 and Gen 7 Pokemon (choose them under Which Pokemon).
+> Viene con los Pokémon de Gen 6 y Gen 7 (elígelos en Qué Pokémon).
 
 = Comes with the Gen 6 and Gen 7 battle rules and the Gen 5-7 Pokemon.
 > Viene con las reglas de combate de Gen 6 y Gen 7 y los Pokémon de Gen 5-7.
@@ -8609,6 +11408,9 @@
 
 = Your Pokemon can't grow past the next story boss's strongest Pokemon. A: more (Poke Spot Pokemon too).
 > Tus Pokémon no pueden superar al Pokémon más fuerte del siguiente jefe de la historia. A: más (también Pokémon de los Poké Spots).
+
+= Pokemon whose base stats add up to more than the number you choose can't be evolved into, and a Poke Ball can't be used on them (Shadow Pokemon can still be snagged, the story needs them). A: choose.
+> A los Pokémon cuyas estadísticas base suman más del número elegido no se puede evolucionar, y no se les puede lanzar una Poké Ball (los Pokémon Oscuros se pueden seguir capturando, la historia los necesita). A: elegir.
 
 = Poke Spot Pokemon too
 > También Pokémon de los Poké Spots
@@ -8766,6 +11568,12 @@
 = Type the code your friend sent you (letters, digits and dashes) or a seed number. B rubs out, START or OK takes it. PASTE takes a code you copied on the PC.
 > Escribe el código que te envió tu amigo (letras, cifras y guiones) o un número de semilla. B borra, START u OK lo toma. PEGAR toma un código copiado en el PC.
 
+= Field    %d / %d
+> Campo    %d / %d
+
+= No portrait yet
+> Aún sin retrato
+
 = Type a code first.
 > Escribe primero un código.
 
@@ -8840,6 +11648,9 @@
 
 = %d s a turn, %d min each
 > %d s por turno, %d min cada uno
+
+= This battle has Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page.
+> Este combate usa movimientos Z. Tu paquete Gen 5-7 no tiene Cristales Z: hazlo de nuevo en la página de contenidos extra del lanzador.
 
 = Your friend's choice does not match what he committed to. The battle stops (a changed or cheating game).
 > La elección de tu amigo no coincide con la que confirmó. El combate se detiene (juego modificado o con trampas).
@@ -9270,6 +12081,12 @@
 = on
 > activada
 
+= Z-Moves: allowed
+> Movimientos Z: permitidos
+
+= Z-Moves: not allowed
+> Movimientos Z: no permitidos
+
 = Teams: %s
 > Equipos: %s
 
@@ -9353,6 +12170,21 @@
 
 = allowed
 > permitidos
+
+= This room plays with Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page.
+> Esta sala usa movimientos Z. Tu paquete Gen 5-7 no tiene Cristales Z: hazlo de nuevo en la página de contenidos extra del lanzador.
+
+= Your friend's Gen 5-7 pack has no Z-Crystals, which this room's Z-Moves need. Ask them to make it again in the launcher, or switch the room's Z-Moves off.
+> El paquete Gen 5-7 de la otra persona no tiene los Cristales Z que necesitan los movimientos Z de esta sala. Pídele que lo haga de nuevo en el lanzador, o desactiva los movimientos Z de la sala.
+
+= The Z-Moves of your Gen 5-7 pack are not the room's. Both players should make the pack again with the same game version.
+> Los movimientos Z de tu paquete Gen 5-7 no son los de la sala. Los dos jugadores deberían hacer el paquete de nuevo con la misma versión del juego.
+
+= The Z-Moves of your friend's Gen 5-7 pack are not yours. Both players should make the pack again with the same game version.
+> Los movimientos Z del paquete Gen 5-7 de la otra persona no son los tuyos. Los dos jugadores deberían hacer el paquete de nuevo con la misma versión del juego.
+
+= Your friend's game does not know rooms with Z-Moves (version %s). Ask them to update, or switch the room's Z-Moves off.
+> El juego de la otra persona no conoce las salas con movimientos Z (versión %s). Pídele que lo actualice, o desactiva los movimientos Z de la sala.
 
 = This room plays with Gen 5-7 Pokemon. You need the Gen 5-7 pack from your Ultra Sun or Ultra Moon (the launcher makes it on its Extra assets page).
 > Esta sala juega con Pokémon de las gen. 5-7. Necesitas el paquete de Gen 5-7 de tu Ultrasol o Ultraluna (lo crea el lanzador en su página Contenido extra).
@@ -9461,9 +12293,6 @@
 
 = Rule set
 > Reglas
-
-= Levels
-> Niveles
 
 = Team preview
 > Vista previa de equipos
@@ -9987,6 +12816,33 @@
 = Battle a friend over the internet.
 > Combate con un amigo por internet.
 
+= VS MODE
+> MODO VS
+
+= Play a Quick Battle or Group Battle.
+> Elige Combate Rápido o en Grupo.
+
+= OTHER MODES
+> OTROS MODOS
+
+= CANCEL
+> CANCELAR
+
+= Choose a mode.
+> Elige un modo.
+
+= BOX
+> CAJA
+
+= Choose a box
+> Elige una caja
+
+= GO TO BOX
+> IR A LA CAJA
+
+= ALL BOXES
+> TODAS LAS CAJAS
+
 = The Pokemon you gave is no longer where it was, so nothing was changed.
 > El Pokémon que diste ya no está donde estaba, así que no se cambió nada.
 
@@ -10005,6 +12861,12 @@
 = the place %s is switched off in the mod list
 > el lugar %s está apagado en la lista de mods
 
+= The mod "%s" is made for the %s rules, but this playthrough uses the %s rules. It may not work as it should.
+> El mod «%s» está hecho para las reglas %s, pero esta partida usa las reglas %s. Puede que no funcione como debería.
+
+= These mods are made for other rules than this playthrough uses (%s). They may not work as they should.
+> Estos mods están hechos para otras reglas distintas de las de esta partida (%s). Puede que no funcionen como deberían.
+
 = Randomizer fix: this XG playthrough's TMs and move tutor only had status moves because of a bug. They now teach a normal mix of moves. Moves your Pokemon already learned stay.
 > Corrección del randomizer: por un error, las MT y el tutor de movimientos de esta partida de XG solo tenían movimientos de estado. Ahora enseñan una mezcla normal de movimientos. Los movimientos que tus Pokémon ya aprendieron se quedan.
 
@@ -10016,6 +12878,18 @@
 
 = Some of the packs or mods chosen for this New Game could not be loaded, even after starting the game again. The game carries on without them (the log says which).
 > Algunos paquetes o mods elegidos para esta partida nueva no se pudieron cargar, ni siquiera tras reiniciar el juego. El juego continúa sin ellos (el registro dice cuáles).
+
+= This save was made inside a place that a mod added (room number %u), and that mod is not on now.
+> Esta partida se guardó en un lugar añadido por un mod (sala número %u), y ese mod no está activado.
+
+= This save was made inside a place added by the mod "%s", and that mod is not on now.
+> Esta partida se guardó en un lugar añadido por el mod "%s", y ese mod no está activado.
+
+= Switch the mod on again to carry on from there. Or return to safety: you start in a place from the original game, and nothing on the card changes until you save.
+> Activa el mod otra vez para continuar desde allí. O vuelve a un lugar seguro: empiezas en un lugar del juego original, y nada en la tarjeta cambia hasta que guardes.
+
+= Switch it on again, then choose CONTINUE. Nothing on the card was changed.
+> Actívalo otra vez y elige CONTINUAR. No se cambió nada en la tarjeta.
 
 = Switched to %s. Loading speed and Memory card speed change the next time you start the game.
 > Cambiado a %s. La Velocidad de carga y la Velocidad de la tarjeta de memoria cambian la próxima vez que inicies el juego.
@@ -10064,9 +12938,6 @@
 
 = Gen 4 and Gen 5-7
 > Gen 4 y Gen 5-7
-
-= Gen 4
-> Gen 4
 
 = It holds %s Pokemon: add your Battle Revolution disc or your Ultra Sun / Ultra Moon dump in the launcher (Extra assets), then start the game again and it offers to rebuild the setup file. Or start a New Game. Until then CONTINUE stops to keep the save safe.
 > Contiene Pokémon de %s: añade tu disco de Battle Revolution o tu volcado de Ultrasol / Ultraluna en el lanzador (Recursos extra) y vuelve a iniciar el juego: te ofrecerá rehacer el archivo de configuración. O empieza una Nueva partida. Hasta entonces CONTINUAR se detiene para proteger la partida.
@@ -10169,9 +13040,6 @@
 
 = SORT
 > ORDENAR
-
-= CANCEL
-> CANCELAR
 
 = Seen:
 > Vistos:
@@ -10353,9 +13221,6 @@
 = Nowhere in the wild: it is given, traded or evolved.
 > No en estado salvaje: se regala, se intercambia o evoluciona.
 
-= Zoom
-> Zoom
-
 = Unpin
 > Soltar
 
@@ -10370,9 +13235,6 @@
 
 = NAME
 > NOMBRE
-
-= All
-> Todos
 
 = Needs the Gen 5-7 pack: add your Ultra Sun / Ultra Moon dump in the launcher.
 > Necesita el paquete Gen. 5-7: añade tu volcado de Ultrasol / Ultraluna en el lanzador.
@@ -10656,6 +13518,9 @@
 = Anything you did after saving it will be lost.
 > Todo lo que hayas hecho después de guardarlo se perderá.
 
+= Uncheck a move first.
+> Desmarca antes un movimiento.
+
 = Not enough %s.
 > No tienes suficientes %s.
 
@@ -10728,6 +13593,9 @@
 = Menus at the edges
 > Menús en los bordes
 
+= Free camera
+> Cámara libre
+
 = Mega light show
 > Espectáculo de luces Mega
 
@@ -10784,6 +13652,9 @@
 
 = Exp. Share for all
 > Repartir Exp. para todos
+
+= Short Exp. messages
+> Mensajes de Exp. cortos
 
 = Effects while fast-forwarding
 > Efectos durante el avance rápido
@@ -11007,8 +13878,29 @@
 = Poke Mart stock
 > Existencias de las Poké Marts
 
-= What the Poke Marts sell. Poke Balls and Poke Snacks always stay where they are.
-> Qué venden las Poké Marts. Las Poké Balls y los Poké Snacks siempre se quedan donde están.
+= What the Poke Marts sell. Poke Balls and Poke Snacks stay where they are, unless you also switch on "Poke Balls too".
+> Lo que venden las Poké Marts. Las Poké Balls y los Poké Snacks se quedan donde están, salvo que actives también «También las Poké Balls».
+
+= Poke Balls too
+> También las Poké Balls
+
+= With Poke Mart stock on: the Poke Balls join the shuffle, so the first shops may sell none. One Poke Mart somewhere always still sells a ball, so you can snag. Poke Snacks stay.
+> Con el stock de las Marts activado: las Poké Balls entran en la mezcla, así que las primeras tiendas pueden no vender ninguna. Alguna Poké Mart siempre vende una, para que puedas capturar. Los Poké Snacks se quedan.
+
+= Vending machines too
+> También las máquinas expendedoras
+
+= With Poke Mart stock on: the vending machines' drinks join the shuffle, so a machine may sell other goods and the Marts may sell the drinks.
+> Con el stock de las Marts activado: las bebidas de las máquinas entran en la mezcla; una máquina puede vender otros productos y las Marts pueden vender las bebidas.
+
+= TM places
+> Sitios de las MT
+
+= The TMs on the ground and in the Poke Marts swap places with each other. What each TM teaches does not change, so TM06 is still TM06.
+> Las MT del suelo y de las Poké Marts se intercambian de sitio. Lo que enseña cada MT no cambia: la MT06 sigue siendo la MT06.
+
+= What each Pokemon evolves into. How it evolves (level, stone, trade...) stays. Random: any Pokemon. Same stage: a last stage becomes another fully evolved Pokemon, a middle stage another middle one. Never in a circle. The story's Eevee offer still shows the usual Pokemon.
+> En qué evoluciona cada Pokémon. La forma de evolucionar (nivel, piedra, intercambio...) no cambia. Al azar: cualquier Pokémon. Misma fase: una última fase pasa a ser otro Pokémon totalmente evolucionado, una fase intermedia otra intermedia. Nunca en círculo. La oferta de Eevee en la historia sigue mostrando los Pokémon de siempre.
 
 = Tutor moves
 > Movimientos del tutor
@@ -11322,6 +14214,9 @@
 = Similar types
 > Tipos similares
 
+= Same stage
+> Misma fase
+
 = Each spot its own
 > Cada Poké Spot el suyo
 
@@ -11562,8 +14457,8 @@
 = This test run can't change the playthrough: %s
 > Esta prueba no puede cambiar la partida: %s
 
-= %s: %s. It is kept with your save now and shows the next time the game starts (CONTINUE or a soft reset).
-> %s: %s. Se guarda enseguida con tu partida y se ve al iniciar el juego la próxima vez (CONTINUAR o reinicio).
+= %s saved as %s. Restart and choose CONTINUE to see the change.
+> %s guardado como %s. Reinicia y elige CONTINUAR para ver el cambio.
 
 = "%s" is picked on the New Game setup screen (EXTRAS, Mods). Once that game is saved, its row shows here to change it.
 > "%s" se elige en la pantalla de preparación de Nueva Partida (EXTRAS, Mods). Una vez guardada la partida, su fila aparece aquí para cambiarlo.
@@ -11708,6 +14603,12 @@
 
 = EXCHANGE
 > CANJEAR
+
+= Return to safety
+> Volver a un lugar seguro
+
+= Your save is safe and unchanged.
+> Tu partida está a salvo y sin cambios.
 
 = TURN %d / %d
 > TURNO %d / %d
@@ -11862,6 +14763,9 @@
 = Yes
 > Sí
 
+= POKeDEX
+> POKéDEX
+
 = %d are chosen already. A on one takes it back.
 > Ya hay %d elegidos. A sobre uno lo quita.
 
@@ -11972,15 +14876,6 @@
 
 = XD original
 > XD original
-
-= Gen 5
-> Gen 5
-
-= Gen 6
-> Gen 6
-
-= Gen 7
-> Gen 7
 
 = the GameCube game's own rules
 > las reglas del juego de GameCube
@@ -12144,9 +15039,6 @@
 = Anything goes: the rows below are yours; no extra rules.
 > Todo vale: las filas de abajo son tuyas; sin reglas extra.
 
-= Item
-> Objeto
-
 = Sleep
 > Sueño
 
@@ -12207,14 +15099,14 @@
 = New playthroughs: rule set
 > Partidas nuevas: reglas
 
-= The rule set the New Game screen starts with: XD original (the GameCube game's battle rules) or Gen 4 (needs the Gen 4 pack). Each playthrough keeps its own.
-> Las reglas con las que empieza la pantalla Partida nueva: XD original (reglas de combate del juego de GameCube) o Gen 4 (necesita el paquete Gen 4). Cada partida guarda las suyas.
+= The rule set the New Game screen starts with: XD original or Gen 4-7 (requires the Gen 4 pack). Each playthrough keeps its own.
+> El conjunto de reglas con el que empieza la pantalla Nueva partida: XD original o Gen 4-7 (necesita el paquete Gen 4). Cada partida conserva el suyo.
 
 = New playthroughs: Pokemon
 > Partidas nuevas: Pokémon
 
-= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) or Gen 1-4 (needs the Gen 4 pack). Each playthrough keeps its own.
-> Con qué Pokémon empieza la pantalla Partida nueva: Gen 1-3 (los de XD) o Gen 1-4 (necesita el paquete Gen 4). Cada partida guarda los suyos.
+= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) through Gen 1-7 with the corresponding packs. Each playthrough keeps its own.
+> Los Pokémon con los que empieza la pantalla Nueva partida: de Gen 1-3 (los de XD) hasta Gen 1-7 con los paquetes correspondientes. Cada partida conserva los suyos.
 
 = New playthroughs: looks
 > Partidas nuevas: aspecto
@@ -12251,6 +15143,9 @@
 
 = Pokemon of your party that did not battle get half of the experience a battling one gets, as in the later games. Automatic: on with the Gen 6 and Gen 7 rules (like the real games), off with the others. On: with every rule set. Off: never; the game's own experience. You can change it at any time; it changes only how much experience is given. A game started with the old New Game choice keeps it on in Automatic.
 > Los Pokémon de tu equipo que no han combatido reciben la mitad de la experiencia de uno que ha combatido, como en los juegos posteriores. Automático: activado con las reglas Gen 6 y Gen 7 (como los juegos de verdad), desactivado con las demás. Activado: con cualquier conjunto de reglas. Desactivado: nunca; la experiencia normal del juego. Puedes cambiarlo en cualquier momento; solo cambia cuánta experiencia se da. Una partida empezada con la antigua opción de Nueva partida lo mantiene activado en Automático.
+
+= While Exp. Share for the whole team is on: after a battle the Pokemon that battled are named as always, then one line stands for the rest of the team instead of one line for each. New levels and new moves are still shown, and the experience is the same.
+> Con Repartir Exp. para todo el equipo activado: tras un combate se nombra como siempre a los Pokémon que han combatido, y luego una sola línea vale por el resto del equipo en vez de una por cada uno. Los nuevos niveles y movimientos se siguen mostrando, y la experiencia es la misma.
 
 = Replay bar
 > Barra de la repetición
@@ -12489,9 +15384,6 @@
 = %.0f degrees
 > %.0f grados
 
-= Tilt
-> Inclinación
-
 = Hide menus and text (2D)
 > Ocultar menús y texto (2D)
 
@@ -12512,6 +15404,9 @@
 
 = Photos: %s
 > Fotos: %s
+
+= Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it
+> Cámara libre: mantén el botón derecho para mirar, W A S D Q E para moverte, %s o Esc para terminar
 
 = Any time
 > En cualquier momento
@@ -12657,6 +15552,21 @@
 = Only with teams from a save.
 > Solo con equipos de una partida.
 
+= Z-Moves
+> Movimientos Z
+
+= The Gen 5-7 pack on this PC has no Z-Crystals: make it again on the launcher's Extra assets page.
+> El paquete Gen 5-7 de este PC no tiene Cristales Z: hazlo de nuevo en la página de contenidos extra del lanzador.
+
+= Only with teams from a save: the other teams hold no items.
+> Solo con equipos de una partida: los demás equipos no llevan objetos.
+
+= Needs the Gen 5, 6 and 7 Pokemon in the pool.
+> Necesita los Pokémon de las Gen 5, 6 y 7 entre los permitidos.
+
+= Z-Moves: a Pokemon that holds the right Z-Crystal can use one, once a battle for each player (Z on the move list). Both games need version 0.10.0 or newer and a Gen 5-7 pack with the crystals. Without them players of 0.9.21 to 0.9.24 can join too.
+> Movimientos Z: un Pokémon que lleva el Cristal Z adecuado puede usar uno, una vez por combate y jugador (Z en la lista de movimientos). Los dos juegos necesitan la versión 0.10.0 o posterior y un paquete Gen 5-7 con los cristales. Sin ellos también pueden entrar jugadores de la 0.9.21 a la 0.9.24.
+
 = Standard kit (Max Potion, Full Heal, Revive)
 > Kit estándar (Poción máxima, Cura total, Revivir)
 
@@ -12698,9 +15608,6 @@
 
 = Type
 > Tipo
-
-= Height
-> Altura
 
 = Weight
 > Peso
@@ -12899,9 +15806,6 @@
 
 = Script mod
 > Mod de scripts
-
-= Models
-> Modelos
 
 = Maps
 > Mapas
@@ -13362,307 +16266,101 @@
 = Crafty Shield protected {name}'s team!
 > ¡El equipo de {name} está protegido!
 
-# (kept: texts the code check could not find but other pages may still use)
-= it runs scripts (scripts/)
-> ejecuta scripts (scripts/)
+= This is not a Pokemon DS save: those files are 512 KB (524,288 bytes).
+> Esto no es una partida de Pokémon DS: esos archivos son de 512 KB (524.288 bytes).
 
-= Most packs below can be made right here (choose the disc or dump, press Make, keep the app open). The Gen 5-7 pack of an Ultra Sun / Ultra Moon dump cannot yet: it needs the game to draw its pictures. Make that one on a PC with the normal launcher (Extra assets page), zip its folder from the data folder's extra_assets folder, copy the zip to this phone and take it in here. A pack is a few hundred MB.
-> La mayoría de los paquetes de abajo se pueden crear aquí mismo (elige el disco o el volcado, pulsa Crear, mantén la app abierta). El paquete Gen 5-7 de un volcado de Ultrasol / Ultraluna todavía no: el juego tiene que dibujar sus imágenes. Créalo en un PC con el launcher normal (página Extra assets), comprime su carpeta desde la carpeta extra_assets de la carpeta de datos, copia el zip a este teléfono e impórtalo aquí. Un paquete ocupa unos cientos de MB.
+= This file is not a Pokemon Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 save, or it is damaged: no part of it passed its check.
+> Este archivo no es una partida de Pokémon Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 o Blanco 2, o está dañado: ninguna parte pasó la comprobación.
 
-= Pictures only: how a Pokemon looks, never how it battles. Pokemon you pinned in the game keep their pin.
-> Solo imágenes: cómo se ve un Pokémon, nunca cómo combate. Los Pokémon fijados en el juego conservan su fijación.
+= One of the two copies of the save failed its check; the other copy (copy 1) was read.
+> Una de las dos copias de la partida no pasó la comprobación; se leyó la otra copia (copia 1).
 
-= It was made by an older version of the converter: the Gen 4 and Gen 5-7 Pokemon lack their own box pictures, and the cries from the 3DS games are not matched to the game's volume yet (some crackle). It still works; press Make to make it again.
-> Se creó con una versión anterior del conversor: los Pokémon de Gen 4 y Gen 5-7 no tienen sus propias imágenes de caja, y los gritos de los juegos de 3DS aún no están ajustados al volumen del juego (algunos suenan entrecortados). Sigue funcionando; pulsa Make para rehacerlo.
+= One of the two copies of the save failed its check; the other copy (copy 2) was read.
+> Una de las dos copias de la partida no pasó la comprobación; se leyó la otra copia (copia 2).
 
-= Ultra Sun / Ultra Moon models and Gen 4 Pokemon
-> Modelos de Ultrasol / Ultraluna y Pokémon de 4.ª generación
+= The box block failed its check in both copies; each Pokemon was checked on its own.
+> El bloque de cajas no pasó la comprobación en ninguna de las dos copias; cada Pokémon se comprobó por separado.
 
-= The converter built into this app turns the Pokemon models in your own Ultra Sun or Ultra Moon dump into XD's model format (the folder extra_assets/usum) and makes the Gen 4 pack from it. The dump must be decrypted: a cartridge dump (.3ds or .cci) or a digital copy (.cia). It is read where it is (not copied). Your XD disc (the Disc page) is needed too. It takes a while: keep the app open. The Gen 5-7 pack cannot be made on the phone yet: make it on a PC and bring it with the button at the top.
-> El conversor integrado en esta app convierte los modelos Pokémon de tu propio volcado de Ultrasol o Ultraluna al formato de modelos de XD (la carpeta extra_assets/usum) y crea con ellos el paquete Gen 4. El volcado debe estar descifrado: un volcado de cartucho (.3ds o .cci) o una copia digital (.cia). Se lee donde está (no se copia). También hace falta tu disco de XD (página Disco). Tarda un rato: mantén la app abierta. El paquete Gen 5-7 todavía no se puede crear en el teléfono: créalo en un PC e impórtalo con el botón de arriba.
+= The newest boxes and the newest trainer data of this save don't belong together (a save that was interrupted?). Start the DS game with it and save there once.
+> Las cajas y los datos de Entrenador más recientes de esta partida no van juntos (¿un guardado interrumpido?). Inicia el juego de DS con ella y guarda allí una vez.
 
-= gen must be 3 (Gen 1-3) or 4 (Gen 1-4)
-> gen debe ser 3 (Gen 1-3) o 4 (Gen 1-4)
+= The save's own block checks don't fit; every Pokemon was checked on its own.
+> Las comprobaciones de bloques de la partida no encajan; cada Pokémon se comprobó por separado.
 
-= free pick from Gen 1-3 Pokemon
-> elección libre de Pokémon de Gen 1-3
+= The save's own checks don't all fit, so nothing is put into it. Start the DS game with this save, save there once, and choose the file again.
+> No todas las comprobaciones de la partida encajan, así que no se pone nada en ella. Inicia el juego de DS con esta partida, guarda allí una vez y elige el archivo de nuevo.
 
-= free pick from Gen 1-4 Pokemon
-> elección libre de Pokémon de Gen 1-4
+= A Pokemon in this save's PC boxes is damaged, so nothing is put into it.
+> Un Pokémon de las cajas del PC de esta partida está dañado, así que no se pone nada en ella.
 
-= %s and %s
-> %s y %s
+= There is no free place in the PC boxes the DS game has opened. Make room in the DS game first.
+> No hay hueco libre en las cajas del PC que el juego de DS ha abierto. Haz sitio primero en el juego de DS.
 
-= It was made by an older version of the converter. Made again, the Gen 4 rule set also takes its level-up moves from your Battle Revolution disc. It still works as it is; press Make to make it again.
-> Se creó con una versión anterior del conversor. Si se vuelve a crear, el conjunto de reglas de la 4.ª generación también toma los movimientos por nivel de tu disco de Battle Revolution. Funciona tal como está; pulsa Crear para volver a crearlo.
+= the changed copy of the DS save did not pass the program's own check
+> la copia modificada de la partida de DS no superó la comprobación del programa
 
-= It was made by an older version of the converter: the cries from the 3DS games have noise on them (very old copies also lack the Pokemon's own box pictures). It still works; press Make to make it again.
-> Se creó con una versión anterior del conversor: los gritos de los juegos de 3DS tienen ruido (las copias muy antiguas tampoco tienen las imágenes de caja propias de los Pokémon). Sigue funcionando; pulsa Make para rehacerlo.
+= the trade could not be prepared.
+> no se pudo preparar el intercambio.
 
-= Your pack was made by an older version. It still works as it is (the game puts the move tutor's lists right by itself); press Make when you like to bring it up to date.
-> Tu paquete se creó con una versión anterior. Sigue funcionando tal como está (el juego corrige por sí mismo las listas del tutor de movimientos); pulsa Crear cuando quieras para ponerlo al día.
+= the DS / 3DS save was changed or can't be read any more. Choose it again.
+> la partida de DS / 3DS cambió o ya no se puede leer. Elígela de nuevo.
 
-= It was made by an older version of the converter. Made again, Metagross gets its eyes back and the eyes of other models look right. It still works as it is; press Make to make it again.
-> Se hizo con una versión anterior del conversor. Al rehacerlo, Metagross recupera los ojos y los ojos de otros modelos se ven bien. Todavía funciona así; pulsa Crear para rehacerlo.
+= the XD save was changed or can't be read any more. Open the DS / 3DS trade again.
+> la partida de XD cambió o ya no se puede leer. Abre de nuevo el intercambio DS / 3DS.
 
-= the place %s is now version %s
-> el lugar %s ahora está en la versión %s
+= an earlier trade is not finished yet. Open the DS / 3DS trade again.
+> un intercambio anterior aún no ha terminado. Abre de nuevo el intercambio DS / 3DS.
 
-= Pokemon of your party that did not battle get half of the experience a battling one gets, as in the later games. You can switch it on or off at any time; it changes only how much experience is given. Off: the game's own experience, byte for byte. Never in Original or a Faithful playthrough; a game started with the old New Game choice keeps it on.
-> Los Pokémon de tu equipo que no han combatido reciben la mitad de la experiencia de un Pokémon que ha combatido, como en los juegos posteriores. Puedes activarlo o desactivarlo en cualquier momento; solo cambia cuánta experiencia se da. Desactivado: la experiencia del juego, byte por byte. Nunca en Original ni en una partida Fiel; una partida empezada con la antigua elección de Partida nueva lo conserva activado.
+= the folder of the XD save can't be written to (is the disk full?).
+> no se puede escribir en la carpeta de la partida de XD (¿está lleno el disco?).
 
-= Draft and offers are not built for a battle on one PC yet. Choose another team source.
-> El draft y las ofertas aún no están listos para un combate en un solo PC. Elige otra fuente de equipo.
+= the new XD save could not be written (is the disk full?).
+> no se pudo escribir la nueva partida de XD (¿está lleno el disco?).
 
-= free pick from Gen 1-7 Pokemon
-> elección libre de Pokémon de Gen 1-7
+= the new XD save did not pass the program's own check.
+> la nueva partida de XD no superó la comprobación del programa.
 
-= On: each player chooses while the other looks away
-> Sí: cada jugador elige mientras el otro no mira
+= the backup copy of the XD save could not be made.
+> no se pudo hacer la copia de seguridad de la partida de XD.
 
-= People in the room
-> Personas en la sala
+= the new DS / 3DS save could not be written: a file of that name is in the way.
+> no se pudo escribir la nueva partida de DS / 3DS: hay un archivo con ese nombre.
 
-= Two (you and a friend)
-> Dos (tú y un amigo)
+= the new DS / 3DS save could not be written beside the one you chose. Is the disk full, or is the folder closed for writing? Copy the DS / 3DS save into another folder and choose it there.
+> no se pudo escribir la nueva partida de DS / 3DS junto a la que elegiste. ¿Está lleno el disco o la carpeta no admite escritura? Copia la partida de DS / 3DS a otra carpeta y elígela allí.
 
-= Up to 4
-> Hasta 4
+= the new DS / 3DS save did not pass the program's own check.
+> la nueva partida de DS / 3DS no superó la comprobación del programa.
 
-= Up to 8
-> Hasta 8
+= the new DS / 3DS save could not get its name.
+> no se pudo poner nombre a la nueva partida de DS / 3DS.
 
-= accuracy
-> precisión
+= The save's own checks don't all fit, so nothing is put into it. Start the game with this save, save there once, export it again and choose the new file.
+> Las comprobaciones de la partida no coinciden todas, así que no se añade nada. Inicia el juego con esta partida, guarda una vez, expórtala de nuevo y elige el archivo nuevo.
 
-= Slow-motion key
-> Tecla de cámara lenta
+= There is no free place in the PC boxes the game has opened. Make room in the 3DS game first.
+> No hay sitio libre en las cajas del PC que el juego ha abierto. Haz sitio primero en el juego de 3DS.
 
-= While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when both are held.
-> Mientras se mantiene la tecla de cámara lenta (configúrala en la página Controles), todo el juego va más despacio (Velocidad de cámara lenta) y su sonido se reproduce ralentizado, estirado con su propio tono. El juego en sí transcurre exactamente igual, solo que más lento. No en combates en línea ni mientras se reproduce una repetición; la tecla de avance rápido tiene prioridad si se mantienen las dos.
+= This is a Generation 7 save. Pokemon can come from it, but none can be sent to it: these games sign their save with a secret key that this program does not have.
+> Esta es una partida de la séptima generación. De ella pueden venir Pokémon, pero no se le puede enviar ninguno: estos juegos firman su partida con una clave secreta que este programa no tiene.
 
-= Slow-motion key works
-> La tecla de cámara lenta funciona
+= the changed copy of the 3DS save did not pass the program's own check
+> la copia modificada de la partida de 3DS no pasó la comprobación del programa
 
-= Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.
-> Mantener: lento mientras se mantiene la tecla. Alternar: una pulsación activa la cámara lenta y la siguiente la desactiva.
+= This file has the size of a 3DS Pokemon save, but it is not a plain one or it is damaged: its list of blocks doesn't add up. Export the save again with a save manager (Checkpoint, JKSM) and choose the file "main".
+> Este archivo tiene el tamaño de una partida de Pokémon de 3DS, pero está cifrado o dañado: su lista de bloques no cuadra. Exporta la partida de nuevo con un gestor de partidas (Checkpoint, JKSM) y elige el archivo "main".
 
-= Slow-motion speed
-> Velocidad de cámara lenta
+= This is a dump of the 3DS game itself, not a save. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+> Esto es un volcado del propio juego de 3DS, no una partida. Exporta la partida con un gestor de partidas (Checkpoint, JKSM) y elige el archivo "main".
 
-= How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.
-> Qué tan lento va el juego en cámara lenta: un cuarto, la mitad o tres cuartos de la velocidad normal.
+= This is the 3DS's closed save container, not the save inside it. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+> Esto es el contenedor cerrado de la 3DS, no la partida que lleva dentro. Exporta la partida con un gestor de partidas (Checkpoint, JKSM) y elige el archivo "main".
 
-= Slow motion
-> Cámara lenta
+= This is Pokemon Bank's storage, not a game's save. Move the Pokemon into a 3DS game first, export that game's save and choose the file "main".
+> Esto es el almacén del Banco de Pokémon, no la partida de un juego. Pasa primero el Pokémon a un juego de 3DS, exporta la partida de ese juego y elige el archivo "main".
 
-= Free camera without pause
-> Cámara libre sin pausa
+= This is not a DS or 3DS save. If it comes from a Nintendo Switch game or Pokemon HOME: those can't be read here, only the saves of the DS / 3DS games and of X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon.
+> Esto no es una partida de DS ni de 3DS. Si viene de un juego de Nintendo Switch o de Pokémon HOME: esas no se pueden leer aquí, solo las de los juegos de DS y las de X, Y, Rubí Omega, Zafiro Alfa, Sol, Luna, Ultrasol y Ultraluna.
 
-= With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen changes: the game does not notice the camera. It is not available in online battles or while a replay plays.
-> Con el modo foto activado, la tecla de foto (al principio F8) enciende una cámara libre mientras el juego sigue, en vez de pausarlo; la misma tecla, o Esc, la apaga. Mira con el ratón (mantén el botón derecho) y muévete con W, A, S, D, Q y E; juega con un mando mientras tanto. Solo cambia la imagen de tu pantalla: el juego no nota la cámara. No está disponible en combates en línea ni mientras se reproduce una repetición.
-
-= Free camera
-> Cámara libre
-
-= Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it
-> Cámara libre: mantén el botón derecho para mirar, W A S D Q E para moverte, %s o Esc para terminar
-
-= Full faint animation
-> Animación de debilitamiento completa
-
-= A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
-> Un Pokémon que se debilita reproduce toda su animación antes de volver a su Ball, en vez de ser retirado a mitad. El combate dura un poco más. Nunca en combates en línea ni en repeticiones de combate (ambos lados deben seguir sincronizados).
-= room
-> sala
-
-= XG rules. Choose Mega Evolution in New Game with Gen 5-7 Pokemon.
-> Reglas XG. Elige Megaevolución en Nueva partida con Pokémon de Gen 5-7.
-
-= Enhanced with XG battle rules and the newest available Pokemon. Both packs enable Mega Evolution.
-> Con las reglas de combate de XG y los Pokémon más nuevos disponibles. Los dos paquetes activan la Megaevolución.
-
-= XG
-> XG
-
-= Select the Pokemon generations and Mega Evolution on the Pokemon page.
-> Elige las generaciones de Pokémon y la Megaevolución en la página Pokémon.
-
-= XG uses its own Poke Spots.
-> XG usa sus propios Poké Spots.
-
-= Comes with the Gen 6 and Gen 7 Pokemon (choose them under Which Pokemon).
-> Viene con los Pokémon de Gen 6 y Gen 7 (elígelos en Qué Pokémon).
-
-= OTHER MODES
-> OTROS MODOS
-
-= VS MODE
-> MODO VS
-
-= Choose a mode.
-> Elige un modo.
-
-= Play a Quick Battle or Group Battle.
-> Elige Combate Rápido o en Grupo.
-
-= Field    %d / %d
-> Campo    %d / %d
-
-= No portrait yet
-> Aún sin retrato
-
-= The mod "%s" is made for the %s rules, but this playthrough uses the %s rules. It may not work as it should.
-> El mod «%s» está hecho para las reglas %s, pero esta partida usa las reglas %s. Puede que no funcione como debería.
-
-= These mods are made for other rules than this playthrough uses (%s). They may not work as they should.
-> Estos mods están hechos para otras reglas distintas de las de esta partida (%s). Puede que no funcionen como deberían.
-
-= Uncheck a move first.
-> Desmarca antes un movimiento.
-
-= %s saved as %s. Restart and choose CONTINUE to see the change.
-> %s guardado como %s. Reinicia y elige CONTINUAR para ver el cambio.
-
-= The rule set the New Game screen starts with: XD original or Gen 4-7 (requires the Gen 4 pack). Each playthrough keeps its own.
-> El conjunto de reglas con el que empieza la pantalla Nueva partida: XD original o Gen 4-7 (necesita el paquete Gen 4). Cada partida conserva el suyo.
-
-= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) through Gen 1-7 with the corresponding packs. Each playthrough keeps its own.
-> Los Pokémon con los que empieza la pantalla Nueva partida: de Gen 1-3 (los de XD) hasta Gen 1-7 con los paquetes correspondientes. Cada partida conserva los suyos.
-
-> Sin retrato
-
-= Change Form
-> Cambiar de forma
-
-= This save was made inside a place that a mod added (room number %u), and that mod is not on now.
-> Esta partida se guardó en un lugar añadido por un mod (sala número %u), y ese mod no está activado.
-
-= This save was made inside a place added by the mod "%s", and that mod is not on now.
-> Esta partida se guardó en un lugar añadido por el mod "%s", y ese mod no está activado.
-
-= Switch the mod on again to carry on from there. Or return to safety: you start in a place from the original game, and nothing on the card changes until you save.
-> Activa el mod otra vez para continuar desde allí. O vuelve a un lugar seguro: empiezas en un lugar del juego original, y nada en la tarjeta cambia hasta que guardes.
-
-= Switch it on again, then choose CONTINUE. Nothing on the card was changed.
-> Actívalo otra vez y elige CONTINUAR. No se cambió nada en la tarjeta.
-
-= Return to safety
-> Volver a un lugar seguro
-
-= Your save is safe and unchanged.
-> Tu partida está a salvo y sin cambios.
-
-= GRACIDEA
-> GRACÍDEA
-
-= A flower that lets{00}Shaymin change its{00}Forme.
-> Una flor que permite{00}a Shaymin cambiar{00}de Forma.
-
-= PRISON BOTTLE
-> VASIJA CASTIGO
-
-= Unbinds Hoopa's true{00}power, or seals it{00}again.
-> Libera el poder de{00}Hoopa o lo vuelve{00}a sellar.
-
-= METEORITE
-> METEORITO
-
-= Lets Deoxys take any{00}of its four Formes.
-> Deoxys adopta una{00}de sus cuatro{00}Formas.
-
-= DNA SPLICERS
-> PUNTA ADN
-
-= Fuses Kyurem with{00}Reshiram or Zekrom{00}in the party.
-> Fusiona a Kyurem con{00}Reshiram o Zekrom{00}del equipo.
-
-= N-SOLARIZER
-> NECROSOL
-
-= Fuses Necrozma with{00}Solgaleo in the{00}party.
-> Fusiona a Necrozma{00}con el Solgaleo{00}del equipo.
-
-= N-LUNARIZER
-> NECROLUNA
-
-= Fuses Necrozma with{00}Lunala in the party.
-> Fusiona a Necrozma{00}con el Lunala{00}del equipo.
-
-= ZYGARDE CUBE
-> CUBO ZYGARDE
-
-= Changes Zygarde{00}between its 50% and{00}10% Forme.
-> Cambia a Zygarde{00}entre su Forma al{00}50 % y al 10 %.
-
-= RED NECTAR
-> NÉCTAR ROJO
-
-= Oricorio drinks it{00}and takes its{00}Baile Style.
-> Oricorio lo bebe y{00}adopta el Estilo{00}Apasionado.
-
-= YELLOW NECTAR
-> NÉCTAR AMARILLO
-
-= Oricorio drinks it{00}and takes its{00}Pom-Pom Style.
-> Oricorio lo bebe y{00}adopta el Estilo{00}Animado.
-
-= PINK NECTAR
-> NÉCTAR ROSA
-
-= Oricorio drinks it{00}and takes its{00}Pa'u Style.
-> Oricorio lo bebe y{00}adopta el Estilo{00}Plácido.
-
-= PURPLE NECTAR
-> NÉCTAR VIOLETA
-
-= Oricorio drinks it{00}and takes its{00}Sensu Style.
-> Oricorio lo bebe y{00}adopta el Estilo{00}Refinado.
-
-= GRISEOUS ORB
-> GRISEOSFERA
-
-= Held by Giratina,{00}takes its Origin{00}Forme in battle.
-> Lo lleva Giratina:{00}Forma Origen en{00}combate.
-
-= SHOCK DRIVE
-> FULGOROM
-
-= Held by Genesect,{00}makes Techno Blast{00}Electric.
-> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Eléctrico.
-
-= BURN DRIVE
-> PIROROM
-
-= Held by Genesect,{00}makes Techno Blast{00}Fire.
-> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Fuego.
-
-= CHILL DRIVE
-> CRIOROM
-
-= Held by Genesect,{00}makes Techno Blast{00}Ice.
-> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Hielo.
-
-= DOUSE DRIVE
-> HIDROROM
-
-= Held by Genesect,{00}makes Techno Blast{00}Water.
-> Lo lleva Genesect:{00}Tecno Shock de{00}tipo Agua.
-
-= There is no Reshiram or{00}Zekrom in the party.
-> No hay ni Reshiram ni{00}Zekrom en el equipo.
-
-= There is no Solgaleo in{00}the party.
-> No hay ningún Solgaleo{00}en el equipo.
-
-= There is no Lunala in{00}the party.
-> No hay ningún Lunala{00}en el equipo.
-
-= Fuse it with which Pokemon?
-> ¿Con qué Pokémon lo fusionas?
-
-= Which Forme should it take?
-> ¿Qué Forma debe adoptar?
-
-= RecompLauncher installs the updates for this copy.
-> RecompLauncher instala las actualizaciones de esta copia.
+= This is no plain DS or 3DS save. A backup made straight from a 3DS cartridge is encrypted and can't be read: export the save with a save manager (Checkpoint, JKSM) and choose the file "main". Saves of Switch games don't work.
+> Esto no es una partida normal de DS o 3DS. Una copia hecha directamente de una tarjeta de 3DS está cifrada y no se puede leer: exporta la partida con un gestor de partidas (Checkpoint, JKSM) y elige el archivo "main". Las partidas de juegos de Switch no funcionan.

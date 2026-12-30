@@ -9,7 +9,9 @@
 #include <atomic>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <thread>
@@ -60,11 +62,19 @@ class Tools {
   static std::string DeepNote(const engine::modcheck::Report& report, bool discGiven, const std::string& discWhy);
 
  private:
-  enum class Kind { Check, Pack, BeforeOn };
+  enum class Kind { Check, Pack, BeforeOn, BackupImports, RestoreImports };
+  struct ImportStamp {
+    uintmax_t size;
+    std::filesystem::file_time_type modified;
+    bool operator==(const ImportStamp&) const = default;
+  };
+  using ImportFiles = std::map<std::string, ImportStamp>;
+  static std::optional<ImportStamp> StampImport(const std::filesystem::path& file);
   struct Job {
     Kind kind = Kind::Check;
     std::string id, name, version, zipPath;
     std::filesystem::path folder;
+    ImportFiles imports;
   };
   struct Result {
     Job job;
@@ -75,9 +85,15 @@ class Tools {
     engine::modcheck::PackResult pack;
     std::string copyError;
     std::filesystem::path finalZip;
+    ImportFiles movable, backedUp;
+    std::vector<std::string> cleanupMessages;
   };
   void Start(const Job& job);
   void Run(Job job);
+  void RunImportAction(Result& result, const engine::modcheck::Options& options);
+  void ReadImportChoices(Result& result) const;
+  bool QueueImportAction(bool restore);
+  void DrawImportChoices(const Result& result, const launcher::modupd::Ui& ui);
   const engine::mods::ModFolder* Find(const std::string& id) const;
   void Log(const std::string& text) const { if (host_.log) host_.log("modtools: " + text); }
 
@@ -89,6 +105,8 @@ class Tools {
   uint32_t seen_ = 0;
   Result result_;
   bool openWindow_ = false, windowOpen_ = false;
+  std::filesystem::path selectedRoomFolder_;
+  std::set<std::string> selectedImports_, selectedBackups_;
   int answer_ = 0;
   std::set<std::string> cleanIds_;
 };

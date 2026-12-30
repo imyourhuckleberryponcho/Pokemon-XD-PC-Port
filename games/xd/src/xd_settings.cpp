@@ -83,6 +83,12 @@ void Register(es::Registry& registry) {
                        {{"off", "Off"}, {"auto", "Automatic"}, {"on", "On"}}, "off", "auto")
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.short_exp_messages", C::Gameplay, "Short Exp. messages",
+                       "While Exp. Share for the whole team is on: after a battle the Pokemon that battled are named as always, then one line "
+                       "stands for the rest of the team instead of one line for each. New levels and new moves are still shown, and the experience is the same.",
+                       false, false)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("gameplay.replay_bar", C::Gameplay, "Replay bar",
                        "While you watch a battle replay: the bar with the turn slider, the speed and the pause state, at the battle menu's place. "
                        "On: shown (the Replay bar button, H or Y by default, hides it and shows it again). Off: only a small tab with the turn "

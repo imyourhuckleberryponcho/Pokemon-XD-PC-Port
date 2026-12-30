@@ -47,6 +47,7 @@ struct SrcMesh {
   std::vector<std::array<uint32_t, 3>> tris;
   bool nrm = false, clr = false, tex = false;
   uint32_t mobj = 0, pobjFlags = 0, jointFlags = 0, renderMode = 0;
+  uint32_t picture = 0;
   int texW = 0, texH = 0;
 };
 
@@ -78,7 +79,7 @@ void ReadColor(const uint8_t* q, uint32_t comp, uint8_t out[4]) {
   }
 }
 
-bool ReadMesh(const HsdArchive& a, const ModelInfo& model, int joint, int meshIndex, SrcMesh& out, std::string& why) {
+bool ReadMesh(const HsdArchive& a, const ModelInfo& model, int joint, int meshIndex, SrcMesh& out, std::string& why, int layer = -1) {
   const JointInfo& j = model.joints[size_t(joint)];
   uint32_t dobj = a.U32(j.offset + 0x10);
   if ((j.flags & 0x4020) != 0) dobj = 0;
@@ -88,7 +89,18 @@ bool ReadMesh(const HsdArchive& a, const ModelInfo& model, int joint, int meshIn
   out.jointFlags = j.flags;
   if (out.mobj == 0 || !a.InData(out.mobj, 0x18)) { why = "the mesh has no material"; return false; }
   out.renderMode = a.U32(out.mobj + 4);
-  const uint32_t tobj = a.U32(out.mobj + 8);
+  uint32_t tobj = a.U32(out.mobj + 8);
+  if (layer >= 0) {
+    for (int k = 0; k < layer && tobj && a.InData(tobj, 8); ++k) tobj = a.U32(tobj + 4);
+    if (!tobj || !a.InData(tobj, 0x54) || !a.U32(tobj + 0x4C)) { why = "missing picture layer"; return false; }
+    out.picture = tobj;
+    out.tex = out.clr = true;
+    out.jointFlags = 0x40000;
+    out.pobjFlags = 0x8000;
+    out.verts.resize(2);
+    out.verts[1].uv[0] = out.verts[1].uv[1] = 1;
+    return true;
+  }
   if (tobj != 0 && a.InData(tobj, 0x54)) {
     const uint32_t img = a.U32(tobj + 0x4C);
     if (img != 0 && a.InData(img, 8)) out.texW = (a.data[img + 4] << 8) | a.data[img + 5], out.texH = (a.data[img + 6] << 8) | a.data[img + 7];
@@ -352,13 +364,13 @@ void Panel(Surface& s, const float o[3], const float du[3], const float dv[3], f
   }
 }
 
-void FloorArea(Surface& s, const std::vector<P2>& poly, float y, const std::vector<P2>* shadeOutline, float shadeMin, float shadeWidth, float grid = 4.f) {
+void FloorArea(Surface& s, const std::vector<P2>& poly, float y, const std::vector<P2>* shadeOutline, float shadeMin, float shadeWidth, float grid = 4.f, bool ceiling = false) {
   float x0 = 1e30f, x1 = -1e30f, z0 = 1e30f, z1 = -1e30f;
   for (const P2& p : poly) x0 = std::min(x0, p[0]), x1 = std::max(x1, p[0]), z0 = std::min(z0, p[1]), z1 = std::max(z1, p[1]);
   const float tx = std::max(0.5f, s.size[0]), tz = std::max(0.5f, s.size[1]);
   const int nx = std::max(1, int(std::ceil(tx / grid))), nz = std::max(1, int(std::ceil(tz / grid)));
   const float stepX = tx / float(nx), stepZ = tz / float(nz);
-  const float up[3] = {0, 1, 0};
+  const float up[3] = {0, ceiling ? -1.f : 1.f, 0};
   for (float gx = std::floor(x0 / stepX) * stepX; gx < x1 - 1e-4f; gx += stepX) {
     for (float gz = std::floor(z0 / stepZ) * stepZ; gz < z1 - 1e-4f; gz += stepZ) {
       const std::vector<P2> piece = ClipRect(poly, gx, gz, gx + stepX, gz + stepZ);
@@ -395,6 +407,31 @@ struct Writer {
   void Ptr(uint32_t at, uint32_t to) { a.SetU32(at, to), a.AddSlot(at); }
   void U16(uint32_t at, uint16_t v) { a.data[at] = uint8_t(v >> 8), a.data[at + 1] = uint8_t(v); }
 };
+
+bool CopySurface(HsdArchive& map, const HsdArchive& src, Surface& sf, std::string& why, HsdPieceCache* cache) {
+  const uint32_t picture = sf.src.picture;
+  if (!picture) return HsdCopyObject(map, src, sf.src.mobj, ~0u, sf.mobj, why, cache);
+  Writer w{map};
+  const uint32_t tex = w.Alloc(0x5C);
+  for (uint32_t offset : {0x4Cu, 0x50u}) {
+    uint32_t original = src.U32(picture + offset), copy = 0;
+    if (!original) continue;
+    if (!HsdCopyObject(map, src, original, ~0u, copy, why, cache)) return false;
+    w.Ptr(tex + offset, copy);
+  }
+  map.SetU32(tex + 0xC, 4);
+  for (uint32_t at : {0x1Cu, 0x20u, 0x24u, 0x44u}) map.SetF32(tex + at, 1);
+  map.SetU32(tex + 0x34, 1); map.SetU32(tex + 0x38, 1);
+  w.U16(tex + 0x3C, 0x0101);
+  map.SetU32(tex + 0x40, 0x40010); map.SetU32(tex + 0x48, 1);
+  const uint32_t colors = w.Alloc(0x14);
+  map.SetU32(colors, 0x808080FF); map.SetU32(colors + 4, 0xFFFFFFFF); map.SetU32(colors + 8, 0xFFFFFFFF);
+  map.SetF32(colors + 12, 1); map.SetF32(colors + 16, 50);
+  sf.mobj = w.Alloc(0x18);
+  map.SetU32(sf.mobj + 4, 0x2012);
+  w.Ptr(sf.mobj + 8, tex); w.Ptr(sf.mobj + 12, colors);
+  return true;
+}
 
 uint32_t WriteMesh(Writer& w, const Surface& s, std::string& why) {
   const uint32_t nvert = uint32_t(s.verts.size());
@@ -518,12 +555,13 @@ bool BuildShape(const RecipeShape& s, HsdArchive& map, const SceneInfo& baseScen
     Surface sf;
     sf.def = &d;
     std::string why;
-    if (!ReadMesh(*src.arc, src.scene->models[size_t(d.model)], d.joint, d.mesh, sf.src, why)) { bad(what + ": " + why); continue; }
+    if (!ReadMesh(*src.arc, src.scene->models[size_t(d.model)], d.joint, d.mesh, sf.src, why, d.layer)) { bad(what + ": " + why); continue; }
+    if (s.ceilingSurface == d.name) sf.src.pobjFlags = 0x8000;
     if (!sf.src.tex) { bad(what + ": the mesh has no texture (a surface needs one)"); continue; }
     Measure(sf.src, d.hasUv ? d.uv : nullptr, sf.uv, sf.size, sf.color);
     if (d.hasSize) sf.size[0] = d.size[0], sf.size[1] = d.size[1];
     if (d.hasColor) std::memcpy(sf.color, d.color, sizeof sf.color);
-    if (!HsdCopyObject(map, *src.arc, sf.src.mobj, ~0u, sf.mobj, why, cache)) { bad(what + ": its material could not be copied (" + why + ")"); continue; }
+    if (!CopySurface(map, *src.arc, sf, why, cache)) { bad(what + ": its material could not be copied (" + why + ")"); continue; }
     if (d.opaque) {
       map.SetU32(sf.mobj + 4, map.U32(sf.mobj + 4) & ~0x60000000u);
       const uint32_t colors = map.U32(sf.mobj + 0xC);
@@ -635,6 +673,10 @@ bool BuildShape(const RecipeShape& s, HsdArchive& map, const SceneInfo& baseScen
   }
 
   const float y0 = s.floorY;
+  if (!s.ceilingSurface.empty()) {
+    if (auto* ceiling = need(s.ceilingSurface, "ceiling"))
+      FloorArea(*ceiling, poly, y0 + s.wallHeight, nullptr, 1, 0, s.floorGrid, true);
+  }
   if (floorS != nullptr) FloorArea(*floorS, poly, y0, &poly, s.edgeShade, s.edgeShadeWidth, s.floorGrid);
   for (size_t i = 0; i < n; i++) {
     Edge& e = edges[i];
@@ -824,16 +866,49 @@ bool BuildShape(const RecipeShape& s, HsdArchive& map, const SceneInfo& baseScen
     if (rec.block[kCcdThru].present && !rec.block[kCcdThru].tris.empty()) exitRecords.push_back(r);
   }
   int moved = 0;
+  std::vector<bool> placed(exitRecords.size());
+  using Route = std::pair<std::string, int>;
+  std::map<int, Route> primary;
+  for (const DoorAt& door : doors) {
+    const auto& d = *door.d;
+    if (d.exit < 0) continue;
+    if (d.to.empty()) primary[d.exit] = {};
+    else primary.try_emplace(d.exit, d.to, d.toEntrance);
+  }
+  std::map<std::pair<int, Route>, uint16_t> routes;
+  std::set<uint16_t> reserved;
+  std::map<int, std::array<CcdTri, 2>> originals;
+  int nextMark = 0x4000;
   for (const DoorAt& d : doors) {
     if (d.d->exit < 0) continue;
     if (size_t(d.d->exit) >= exitRecords.size()) { bad("a door names exit " + std::to_string(d.d->exit) + "; the base room has " + std::to_string(exitRecords.size()) + " exit plane record(s)"); continue; }
     CcdBlock& thru = ccd.records[exitRecords[size_t(d.d->exit)]].block[kCcdThru];
+    auto& original = originals[d.d->exit];
+    if (!placed[d.d->exit]) {
+      original[0] = thru.tris[0];
+      original[1] = thru.tris.size() > 1 ? thru.tris[1] : thru.tris[0];
+    }
+    const Route route{d.d->to, d.d->to.empty() ? 0 : d.d->toEntrance};
+    uint16_t mark = 0;
+    if (route != primary.at(d.d->exit)) {
+      if (routes.empty()) {
+        for (const auto& rec : ccd.records)
+          for (const auto& block : rec.block)
+            for (const auto& tri : block.tris) reserved.insert(uint16_t(tri.tail[2] << 8 | tri.tail[3]));
+      }
+      auto& assigned = routes[{d.d->exit, route}];
+      if (!assigned) {
+        while (nextMark < 0x8000 && reserved.count(uint16_t(nextMark))) ++nextMark;
+        if (nextMark >= 0x8000) { bad("no free door event marks"); continue; }
+        assigned = uint16_t(nextMark++);
+      }
+      mark = assigned;
+    }
     if (doorExitIds != nullptr) {
       const size_t di = size_t(d.d - s.doors.data());
       if (doorExitIds->size() < s.doors.size()) doorExitIds->resize(s.doors.size());
-      for (size_t ti = 0; ti < thru.tris.size() && ti < 2; ti++) {
-        const CcdTri& t = thru.tris[ti];
-        const uint16_t id = uint16_t(t.tail[2] << 8 | t.tail[3]);
+      for (const CcdTri& t : original) {
+        const uint16_t id = mark ? mark : uint16_t(t.tail[2] << 8 | t.tail[3]);
         auto& ids = (*doorExitIds)[di];
         if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
       }
@@ -843,11 +918,16 @@ bool BuildShape(const RecipeShape& s, HsdArchive& map, const SceneInfo& baseScen
     CcdTri t[2];
     const bool flip = ((bz - az) * e.in[0] + (-(bx - ax)) * e.in[1]) < 0;
     CcdMakeWall(ax, az, bx, bz, y0 - 2, y0 + std::max(e.height, 22.f), flip, t);
-    const uint8_t tail0[4] = {thru.tris[0].tail[0], thru.tris[0].tail[1], thru.tris[0].tail[2], thru.tris[0].tail[3]};
-    const uint8_t tail1[4] = {thru.tris.size() > 1 ? thru.tris[1].tail[0] : tail0[0], thru.tris.size() > 1 ? thru.tris[1].tail[1] : tail0[1], thru.tris.size() > 1 ? thru.tris[1].tail[2] : tail0[2],
-                              thru.tris.size() > 1 ? thru.tris[1].tail[3] : tail0[3]};
-    std::memcpy(t[0].tail, tail0, 4), std::memcpy(t[1].tail, tail1, 4);
-    thru.tris.assign(t, t + 2);
+    for (size_t i = 0; i < 2; ++i) std::memcpy(t[i].tail, original[i].tail, 4);
+    if (mark) {
+      for (auto& tri : t) {
+        tri.tail[2] = uint8_t(mark >> 8);
+        tri.tail[3] = uint8_t(mark);
+      }
+    }
+    if (!placed[d.d->exit]) thru.tris.clear();
+    placed[d.d->exit] = true;
+    thru.tris.insert(thru.tris.end(), t, t + 2);
     moved++;
   }
   if (ccd.records.size() >= kCcdMaxRecords) bad("the base room's collision already has 64 records");
@@ -933,12 +1013,12 @@ bool BuildSolids(const RecipeSolids& so, HsdArchive& map, const std::function<Sh
     Surface sf;
     sf.def = &d;
     std::string why;
-    if (!ReadMesh(*src.arc, src.scene->models[size_t(d.model)], d.joint, d.mesh, sf.src, why)) { bad(what + ": " + why); continue; }
+    if (!ReadMesh(*src.arc, src.scene->models[size_t(d.model)], d.joint, d.mesh, sf.src, why, d.layer)) { bad(what + ": " + why); continue; }
     if (!sf.src.tex) { bad(what + ": the mesh has no texture (a surface needs one)"); continue; }
     Measure(sf.src, d.hasUv ? d.uv : nullptr, sf.uv, sf.size, sf.color);
     if (d.hasSize) sf.size[0] = d.size[0], sf.size[1] = d.size[1];
     if (d.hasColor) std::memcpy(sf.color, d.color, sizeof sf.color);
-    if (!HsdCopyObject(map, *src.arc, sf.src.mobj, ~0u, sf.mobj, why, cache)) { bad(what + ": its material could not be copied (" + why + ")"); continue; }
+    if (!CopySurface(map, *src.arc, sf, why, cache)) { bad(what + ": its material could not be copied (" + why + ")"); continue; }
     if (d.opaque) {
       map.SetU32(sf.mobj + 4, map.U32(sf.mobj + 4) & ~0x60000000u);
       const uint32_t colors = map.U32(sf.mobj + 0xC);

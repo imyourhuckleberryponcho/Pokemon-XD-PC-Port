@@ -8,9 +8,14 @@
 #include <string>
 #include <vector>
 
+struct ImDrawList;
+
 namespace xd::pokedex {
 
 bool Enabled();
+
+bool SmallPicture(ImDrawList* dl, uint16_t species, float cx, float cy, float size, int* loadBudget);
+bool RunSpecies(uint16_t species);
 
 const std::vector<engine::pokedex::Species>& All();
 const engine::pokedex::Species* Find(uint16_t index);

@@ -1,5 +1,7 @@
 #include <settings.h>
 
+#include "xd_mod_battle.h"
+
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -58,6 +60,7 @@ int32_t PortXD_SplitTypeKind(uint16_t type) {
 
 static int32_t SplitKind(uint16_t type, int32_t game) {
   if (SplitOn() && sAskedMove >= 375) {
+    if (const int z = xd::modbattle::SignatureKind(sAskedMove)) return z;
     const auto* row = static_cast<const uint8_t*>(wazaDataBiosGetPtr(sAskedMove));
     if (row != nullptr && (row[0x37] == 1 || row[0x37] == 2)) {
       return row[0x37];

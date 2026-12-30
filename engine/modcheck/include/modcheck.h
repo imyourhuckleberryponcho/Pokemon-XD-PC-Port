@@ -87,6 +87,7 @@ struct Options {
 };
 
 Report CheckMod(const Options& options);
+Report CheckBeforeOn(const Options& options);
 
 bool IsJunkPath(const std::string& path);
 std::string UnsafeNameReason(const std::string& name);

@@ -37,6 +37,35 @@ Examples:
               "Pokemon XD.app/Contents/MacOS/xd_launcher" --no-launcher --save "Nuzlocke run"
     A second set of saves, kept apart:   --data-folder D:\xd-test
 
+## A shortcut that starts the game, and frontends (ES-DE, Steam)
+
+**The easy way:** in the launcher, choose your disc and press **Make a shortcut** (bottom bar, next to Play). It puts
+"Play Pokemon XD" on your desktop ("Play Pokemon XD (XG)" for a Pokemon XG disc). It starts the game at once with that disc.
+
+- It keeps working after an update: it starts `Pokemon XD Launcher.exe` (Linux: `Pokemon XD Launcher.sh`), which always
+  opens the newest installed version.
+- Make it again if you move the disc image or the game's folder.
+- Updates are only offered in the launcher, so open the launcher now and then. Settings, saves and mods chosen there count
+  for the shortcut too.
+- Windows makes a `.lnk` file, Linux a `.desktop` file. On Mac and Android there is no button: put the app itself in the Dock or on
+  the home screen. On a Mac, Terminal can start the game at once (see the examples above).
+
+The shortcut's own command is the same as writing this by hand:
+
+    Windows   "C:\Games\Pokemon XD PC\Pokemon XD Launcher.exe" --no-launcher --disc "D:\Discs\Pokemon XD.iso"
+    Linux     "/home/you/Pokemon XD PC/Pokemon XD Launcher.sh" --no-launcher --disc "/home/you/Discs/Pokemon XD.iso"
+
+**Steam.** Games > Add a Non-Steam Game to My Library > Browse, and pick `Pokemon XD Launcher.exe` (Linux, Steam Deck:
+`Pokemon XD Launcher.sh`). Then open its Properties and write `--no-launcher --disc "<your disc image>"` in **Launch Options**.
+Without the options Steam opens the launcher. Steam shows the game as running until you close it.
+
+**ES-DE.** Copy the shortcut into the `ports` folder of your ROMs folder: `ROMs\ports\Play Pokemon XD.lnk` on Windows,
+`ROMs/ports/Play Pokemon XD.desktop` on Linux. It then shows up under Ports. ES-DE waits until the game ends. Do not put it in
+the `gc` folder: ES-DE hands those files to an emulator.
+
+**Any other frontend:** give it the program and the options above as two separate fields if it has them. Keep the quotes around the disc's path.
+The program you started stays open until the game ends and gives back its exit code.
+
 ## Started from RecompLauncher
 
 [RecompLauncher](https://recomplauncher.com) is another project's launcher that downloads the port, keeps it up to date and starts it.

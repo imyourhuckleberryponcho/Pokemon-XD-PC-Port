@@ -1749,6 +1749,13 @@
    "model": "11",
    "nth": 13,
    "tag": "Core"
+  },
+  {
+   "nat": 800,
+   "form": 3,
+   "kind": "battle",
+   "label": "Ultra",
+   "model": "14"
   }
  ]
 }

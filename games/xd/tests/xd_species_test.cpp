@@ -5,6 +5,7 @@
 #include <gs_formats.h>
 #include <mods.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -257,12 +258,58 @@ int main() {
     } else if (o.discPath == "stm_se_nakigoe_archive.fsys") {
       FsysArchive f;
       check(Fsys_Open(o.data.data(), o.data.size(), &f) && f.count == 4, "step: the cry archive has two more members");
+        FsysEntry body{};
+        xd::species::Cry expected;
+        std::string why;
+        check(xd::species::MakeCry(wav_of(22050, 1, 0.5, 500), expected, why) &&
+              Fsys_Entry(&f, 3, &body) && body.type == 21 && !body.packed && body.size == expected.body.size() &&
+              size_t(body.offset) + body.size <= o.data.size() &&
+              !std::memcmp(o.data.data() + body.offset, expected.body.data(), body.size),
+              "step: the streamed cry body contains raw stereo DSP slices at its archive offset");
     } else if (o.discPath == "GSfsys.toc") {
       xd::toc::Toc t;
       check(xd::toc::Read(o.data, t) && t.count == 3 && xd::toc::TopId(t) == 5001, "step: the archive list has one more group (5001)");
     } else {
       check(false, "step: an unexpected file " + o.discPath);
     }
+  }
+  {
+    std::copy_n(speciesTable.begin() + 0x30, 0x30, speciesTable.begin() + 0x60);
+    std::vector<em::AddedRow> generated;
+    job.rows = &generated;
+    job.outFiles.clear();
+    said.clear();
+    write(root / "cry-mod" / "sounds" / "replacement.wav", wav_of(22050, 1, 0.3, 600));
+    job.modFolders["cry-mod"] = root / "cry-mod";
+    const auto addEdit = [&](uint32_t entry, const char* key, const char* path, const char* mod) {
+      em::EditedAsset edit;
+      edit.table = "pokemon_data", edit.entry = entry, edit.key = key, edit.text = path, edit.mod = mod, edit.where = "data/override.json";
+      job.editedAssets.push_back(std::move(edit));
+    };
+    addEdit(1, "model", "models/z.pkx", "m");
+    addEdit(1, "cry", "sounds/replacement.wav", "cry-mod");
+    addEdit(2, "model", "models/bad.pkx", "m");
+    addEdit(2, "cry", "sounds/missing.wav", "cry-mod");
+    const std::vector<uint8_t> donor(speciesTable.begin() + 0x60, speciesTable.begin() + 0x90);
+    auto withPicture = donor;
+    withPicture[0x20] = 0x42;
+    job.editedRows.push_back({"pokemon_data", 1, withPicture, "image-mod"});
+    xd::species::BuildSpecies(job);
+    check(job.editedRows.size() == 1 && job.editedRows[0].entry == 1, "edit: invalid files produce no write for the second species");
+    const auto& edited = job.editedRows[0];
+    check(get32(edited.bytes, 0x2C) == 419 && get16(edited.bytes, 0x0C) == 1507 &&
+          get16(edited.bytes, 0x0E) == 389 && get16(edited.bytes, 0x10) == 1507,
+          "edit: the disc species points at its own model, voice, waveform and shout");
+    check(edited.bytes[0x20] == 0x42 && edited.mods == "image-mod, m, cry-mod", "edit: prior row edits and all asset origins are preserved");
+    check(std::equal(donor.begin(), donor.end(), speciesTable.begin() + 0x60), "edit: the other species keeps its shared disc assets");
+    check(generated.size() == 4 &&
+          std::none_of(generated.begin(), generated.end(), [](const auto& row) { return row.table == "pokemon_data"; }),
+          "edit: only media table rows are appended");
+    check(generated.size() == 4 && generated[0].mod == "m" && generated[2].mod == "cry-mod",
+          "edit: model and sound rows are attributed to the mods containing their files");
+    check(said.size() == 2, "edit: each invalid asset is diagnosed");
+    job.editedAssets.clear();
+    job.editedRows.clear();
   }
   {
     std::vector<em::AddedRow> forms;

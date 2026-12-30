@@ -110,6 +110,12 @@ std::vector<Row> SettingRows(const RoomRules& r, const PcInfo& pc) {
                           Opt("gen7", "Gen 7 rules and numbers", pc.gen4PackPresent && pc.gen4RulesOff.empty(), pc.gen4RulesOff.empty() ? noPack : pc.gen4RulesOff)},
                          (r.rs == "gen5" || r.rs == "gen6" || r.rs == "gen7") ? r.rs : RoomOldRuleSet(r) == "gen4pokemon" ? std::string("classic") : RoomOldRuleSet(r)));
   rows.push_back(MakeRow("split", "Physical / special split", {Opt("off", pc.edition == "xg" ? "Off (as in XG)" : "Off (as in XD)"), Opt("on", "On (as in Gen 4)")}, r.split ? "on" : "off"));
+  if (RoomRuleSetId(r) == "gen7") {
+    const std::string cant = !pc.gen57Loaded ? pc.gen57Why : !pc.zMoves ? std::string("The Gen 5-7 pack on this PC has no Z-Crystals: make it again on the launcher's Extra assets page.")
+                             : r.team != "save" ? std::string("Only with teams from a save: the other teams hold no items.")
+                                                : std::string("Needs the Gen 5, 6 and 7 Pokemon in the pool.");
+    rows.push_back(MakeRow("zmoves", "Z-Moves", {Opt("off", "Not allowed"), Opt("on", "Allowed", pc.zMoves && ZMovesPossible(r), cant)}, r.zmoves ? "on" : "off"));
+  }
   rows.push_back(MakeRow("style", "Battle style", {Opt("single", "Single battle"), Opt("double", "Double battle")}, r.style));
   rows.push_back(MakeRow("team", "Teams",
                          {Opt("preset", "Preset teams"), Opt("save", "From a save (party or PC)"), Opt("free", "Free pick"), Opt("draft", "Snake draft"),
@@ -237,6 +243,7 @@ RoomRules Sanitized(RoomRules r, const PcInfo& pc) {
     if (keep.empty()) keep = {1, 2, 3};
     if (!r.pool.empty() || keep != was) SetPool(r, keep);
   }
+  if (!pc.zMoves || !ZMovesPossible(r)) r.zmoves = false;
   return r;
 }
 
@@ -313,6 +320,7 @@ bool Cycle(RoomRules& r, const std::string& id, int dir, const PcInfo& pc) {
     SetPool(r, pool);
   }
   else if (id == "split") r.split = value == "on";
+  else if (id == "zmoves") r.zmoves = value == "on";
   else if (id == "style") r.style = value;
   else if (id == "team") {
     const std::vector<int> pool = r.team == "preset" ? std::vector<int>{1, 2, 3} : PoolGens(r);
@@ -349,6 +357,8 @@ bool Cycle(RoomRules& r, const std::string& id, int dir, const PcInfo& pc) {
     else if (id == "d_legend") s.noLegend = value == "no";
     r.draft = draft::SettingsText(s);
   }
+  if (!ZMovesPossible(r)) r.zmoves = false;
+  else if (!ZMovesPossible(before)) r.zmoves = true;
   r = Sanitized(r, pc);
   if (r.team == "draft" || r.team == "offer") {
     std::string why;
@@ -363,7 +373,7 @@ bool Cycle(RoomRules& r, const std::string& id, int dir, const PcInfo& pc) {
     r = before;
     return false;
   }
-  if (id != "format" && id != "arena" && id != "watch" && id != "people" && !r.format.empty() && r.format != kCustomFormat && RulesToText(r) != RulesToText(before))
+  if (id != "format" && id != "arena" && id != "watch" && id != "people" && id != "zmoves" && !r.format.empty() && r.format != kCustomFormat && RulesToText(r) != RulesToText(before))
     r.format.clear(), r.formatHash.clear(), r.sleepClause = r.preview = false, r.pick = r.previewSeconds = r.bankSeconds = 0, r.reg.clear();
   return RulesToText(r) != RulesToText(before);
 }
@@ -380,6 +390,8 @@ bool SelectFormat(RoomRules& r, const std::string& id, const PcInfo& pc) {
     for (const PcInfo::FormatChoice& c : pc.formats) if (c.id == id) known = true, enabled = c.enabled;
     if (!known || !enabled || (pc.applyFormat != nullptr && !pc.applyFormat(r))) { r = before; return false; }
   }
+  if (!pc.zMoves || !ZMovesPossible(r)) r.zmoves = false;
+  else if (!ZMovesPossible(before)) r.zmoves = true;
   std::string why;
   if (!RulesValid(r, &why)) { r = before; return false; }
   return true;
@@ -410,6 +422,7 @@ std::vector<std::string> RoomLines(const RoomRules& r, const std::string& editio
     l.push_back("Rule set: " + RoomRuleSetId(r) + ", Pokemon generations " + RoomGens(r) + (RoomDetails(r).empty() ? "" : ", details " + RoomDetails(r)));
   }
   l.push_back(std::string("Battle: ") + (r.style == "double" ? "double" : "single") + ", physical/special split " + (r.split ? "on" : "off"));
+  if (RoomRuleSetId(r) == "gen7") l.push_back(r.zmoves ? "Z-Moves: allowed" : "Z-Moves: not allowed");
   std::string team = r.team == "preset"   ? "preset teams"
                      : r.team == "save"   ? "you bring a team from one of your saves"
                      : r.team == "free12" ? "free pick from Gen 1-3 Pokemon"
@@ -446,6 +459,7 @@ std::string RulesToText(const RoomRules& r) {
   if (!r.reg.empty()) o << ";reg=" << r.reg;
   if (!r.pool.empty()) o << ";pool=" << r.pool;
   if (!r.arena.empty()) o << ";arena=" << r.arena;
+  if (r.zmoves || ZMovesPossible(r)) o << ";z=" << (r.zmoves ? "on" : "off");
   if (!r.customFormat.empty()) o << ";fmt_text=" << EscapeFormatText(r.customFormat);
   if (!r.watch.empty()) o << ";watch=" << r.watch;
   if (r.group > 0) o << ";group=" << r.group;
@@ -495,6 +509,7 @@ std::string RowInfo(const std::string& id) {
       {"watch", "Watchers: other players can watch the battles of this room with its code. They only see turns that are over, never a choice before it is made."},
       {"team", "Where the teams come from: preset teams, a team from one of your saves, a free pick, a snake draft or random offers. The Pokemon pool below says which generations may come."},
       {"rules", "The battle's rules: how moves, abilities, items and types work (Classic, Gen 4, Gen 5, 6, 7). Which Pokemon may come is the Pokemon pool on TEAMS."},
+      {"zmoves", "Z-Moves: a Pokemon that holds the right Z-Crystal can use one, once a battle for each player (Z on the move list). Both games need version 0.10.0 or newer and a Gen 5-7 pack with the crystals. Without them players of 0.9.21 to 0.9.24 can join too."},
       {"pool1", "The Pokemon pool: which generations' Pokemon may come (free pick, the draft, the offers, a save's team). Switch each one in or out; at least one stays in."},
       {"pool2", "The Pokemon pool: which generations' Pokemon may come (free pick, the draft, the offers, a save's team). Switch each one in or out; at least one stays in."},
       {"pool3", "The Pokemon pool: which generations' Pokemon may come (free pick, the draft, the offers, a save's team). Switch each one in or out; at least one stays in."},

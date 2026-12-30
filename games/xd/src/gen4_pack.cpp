@@ -15,6 +15,7 @@
 #include "pack_tables.h"
 #include "data/common_rel.h"
 #include "xd_user_folder.h"
+#include <cstdlib>
 
 #include <port_message.h>
 #include <sdk_port.h>
@@ -191,7 +192,14 @@ void ResolveEvolutions(const engine::mods::LoadResult& result, const std::map<st
 
 namespace xd::gen4 {
 
-std::filesystem::path PackFolder() { return xd::packmatch::Gen4Folder(xd::SettingsFolder() / L"extra_assets", sGen57Wanted); }
+std::filesystem::path ExtraAssetsFolder() {
+  if (std::getenv("XD_EDITOR_SPOT")) {
+    const char* root = std::getenv("XD_EDITOR_EXTRA_ASSETS");
+    if (root && *root) return std::filesystem::u8path(root);
+  }
+  return xd::SettingsFolder() / L"extra_assets";
+}
+std::filesystem::path PackFolder() { return xd::packmatch::Gen4Folder(ExtraAssetsFolder(), sGen57Wanted); }
 void SetGen57Wanted(bool wanted) { sGen57Wanted = wanted; }
 
 bool PackPresent(std::string* why) {
@@ -412,6 +420,14 @@ bool TranslateForXG(const engine::mods::DataCatalog& catalog, const engine::mods
 
 void AfterLoad(const engine::mods::LoadResult& result) {
   if (!sLoaded) return;
+  if (sSpots) {
+    for (const char* table : {"esabapokemondata_E1", "esabapokemondata_E2", "esabapokemondata_E3"}) {
+      for (uint32_t slot = 0; slot < 5; ++slot) {
+        uint32_t top = 0, rate = 0;
+        if (SpotRowValues(table, 3 + slot, top, rate)) PortXD_RegisterPackSpot(table, "gen4", slot, 3 + slot);
+      }
+    }
+  }
   machines::Resolve(result);
   std::map<std::string, uint32_t> ids;
   for (const auto& r : result.addedRows) {

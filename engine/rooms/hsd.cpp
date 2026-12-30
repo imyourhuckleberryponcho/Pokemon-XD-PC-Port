@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <set>
 
@@ -328,12 +329,12 @@ bool HsdListScene(const HsdArchive& a, SceneInfo& out, std::vector<std::string>&
     problems.push_back("map: it has no list of model sets");
     return false;
   }
-  for (uint32_t i = 0;; i++) {
-    if (i > 64 || !a.InData(models + 4 * i, 4)) {
+  for (uint64_t at = models;; at += 4) {
+    if (at + 4 > a.data.size()) {
       problems.push_back("map: its list of model sets does not end");
       return false;
     }
-    const uint32_t set = a.U32(models + 4 * i);
+    const uint32_t set = a.U32(uint32_t(at));
     if (set == 0) break;
     ModelInfo m;
     if (!WalkModel(w, set, m)) return false;
@@ -438,6 +439,20 @@ bool HsdAddModelSet(HsdArchive& into, uint32_t root, std::string& problem, uint3
     problem = "the room's map has no scene_data";
     return false;
   }
+  const uint32_t scene = into.publics[size_t(sd)].second;
+  const uint32_t oldList = into.U32(scene);
+  std::vector<uint32_t> sets;
+  if (oldList != 0) {
+    for (uint64_t at = oldList;; at += 4) {
+      if (at + 4 > into.data.size()) {
+        problem = "the room's list of model sets does not end";
+        return false;
+      }
+      const uint32_t set = into.U32(uint32_t(at));
+      if (set == 0) break;
+      sets.push_back(set);
+    }
+  }
   const uint32_t r = root;
   uint32_t setAt = Align(uint32_t(into.data.size()));
   into.data.resize(setAt + 16, 0);
@@ -447,10 +462,6 @@ bool HsdAddModelSet(HsdArchive& into, uint32_t root, std::string& problem, uint3
     into.SetU32(setAt + 8, matAnimList);
     into.AddSlot(setAt + 8);
   }
-  const uint32_t scene = into.publics[size_t(sd)].second;
-  const uint32_t oldList = into.U32(scene);
-  std::vector<uint32_t> sets;
-  for (uint32_t i = 0; oldList != 0 && into.InData(oldList + 4 * i, 4) && into.U32(oldList + 4 * i) != 0 && i < 64; i++) sets.push_back(into.U32(oldList + 4 * i));
   sets.push_back(setAt);
   const uint32_t listAt = Align(uint32_t(into.data.size()), 4);
   into.data.resize(listAt + 4 * (sets.size() + 1), 0);
@@ -466,10 +477,6 @@ bool HsdAddModelSet(HsdArchive& into, uint32_t root, std::string& problem, uint3
 
 bool HsdAddParticleModel(HsdArchive& into, const std::vector<HsdParticleJoint>& joints, std::string& problem, uint32_t* bytesAdded, int* hostModel) {
   if (joints.empty()) return true;
-  if (joints.size() > 256) {
-    problem = "more than 256 effects in one room";
-    return false;
-  }
   SceneInfo scene;
   std::vector<std::string> ignore;
   if (!HsdListScene(into, scene, ignore)) {
@@ -506,6 +513,18 @@ bool HsdAddParticleModel(HsdArchive& into, const std::vector<HsdParticleJoint>& 
     return false;
   }
   const ModelInfo& host = scene.models[size_t(best)];
+  if (joints.size() > 8192 - host.joints.size()) {
+    problem = "the model would have more than 8192 joints";
+    return false;
+  }
+  uint64_t archiveBytes = 0x20 + uint64_t(into.data.size()) + 4ull * into.slots.size() + 31 +
+                          uint64_t(joints.size()) * (kJObjSize + 8 + 8 + 24);
+  for (const auto& symbol : into.publics) archiveBytes += 9 + symbol.first.size();
+  for (const auto& symbol : into.externs) archiveBytes += 9 + symbol.first.size();
+  if (archiveBytes > std::numeric_limits<uint32_t>::max()) {
+    problem = "the particle joints would exceed the map archive's 32-bit size";
+    return false;
+  }
   const uint32_t root = host.root;
   const JointInfo& hr = host.joints[0];
   const float rx = hr.trans[0], ry = hr.trans[1], rz = hr.trans[2], ca = std::cos(hr.rot[1]), sa = std::sin(hr.rot[1]);

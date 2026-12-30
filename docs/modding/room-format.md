@@ -99,6 +99,9 @@ script and the exit; its ground, walls and event triangles are taken out of the 
 |---|---|
 | `surfaces` | named looks. Each is **one mesh of a room of the disc** (`from`, `model`, `joint`, `mesh`: the joint's n-th mesh, 0 by default) whose material is copied. The game's rooms draw many things from one big picture (an atlas); `uv` = [u0, v0, u1, v1] is the rectangle of that picture to use (default: the rectangle the mesh itself uses), `size` = [along, across] the game units one rectangle covers (default: measured from the mesh: the same detail as in its room). The rectangle is repeated by cutting the new geometry into tiles (the picture can not repeat by itself). `color` = [r, g, b] or [r, g, b, a] 0..255: the vertex colour, which in these rooms holds the painted-in light (default: the middle colour of the mesh's corners inside `uv`). `turn: true`: the rectangle lies the other way round (its u runs across instead of along). `hash`: the source room's map SHA-1 (optional, as for pieces). A mesh that is lit by the room's lights (it has normals) stays lit; one with painted light keeps its look. Skinned or animated meshes can not be surfaces. |
 | `outline` | the floor's corners [x, z] in order round the room (either way round), at least 3, at most 256; edges may not cross. Any shape: L, T, angled corners. |
+| `ceiling` | Optional surface name. The ceiling follows the floor outline at wall height and faces down. |
+| `surfaces.<name>.layer` | Optional zero-based texture layer of the specified model, joint and mesh. This tiles the picture and palette independently of the original geometry and material. With no layer the mesh supplies its normal material. |
+| `surfaces.<name>.from` | A disc archive or a local PNG such as `parts/tile.png` (use joint 0 for a PNG). Room Builder stores a crop as `uv`. |
 | `floor` | `surface` for the floor (tiled on the world's grid: rectangles line up across the room), its height `y` (default 0), and a darkening towards the walls (`edge_shade` = the colour at the wall, 1 = none, default 0.75, over `edge_shade_width` units, default 8), as the game's rooms have it painted in. `grid` (default 4): the floor's and the inlays' corners are about this far apart; a big outdoor room needs a bigger one (the Safari area: 40, with `edge_shade` 1), or a surface needs more than 65535 corners. |
 | `walls` | walls along every edge of the outline, outside it. `height` (default 20; the game's small houses: 20), `front_height` for walls on the camera's side (their inside faces north; default = `height`), `thickness` (default 2). The inside face is made of `bands` from the floor up (`to` = where each band ends; texture v runs down the picture, so a band's picture stands upright), `top` covers the top of the wall and the sides of door openings, `outside` the outer face. Corners are mitred. `ends`: what the faces across a wall's thickness show (the sides of a door opening, where a tall wall meets a lower one): not given = the `top` surface laid along the height (as before), `"bands"` = the inner face's bands at their own heights (the opening looks cut through the wall), or a surface's name. |
 | `doors` | an opening in a wall: `at` = a point on an edge of the outline (within 1.5), `width`. `exit: n` moves the base room's n-th exit plane (the n-th collision record that has door planes, counted from 0) into the opening, facing into the room: walking through it leaves the room the way the base room's door does. `step`: a strip of ground that deep outside the opening (the hero must be able to step past the plane), drawn with `step_surface` when given. Without an `exit` the base room's exit planes stay where they were. With an `exit`, `"to"` says where walking out leads instead of the base room's neighbour: a room's name (a room the same mod adds, or a room of the disc by its archive name) at entrance `"entrance"` (default 0), or `"world_map"` (the map of Orre, as the edge of a town). Only this room's copies of the exit rows change; the log says which rows (`the door 0 leads to ...`). |
@@ -219,14 +222,12 @@ Say it in the recipe, on the piece, by the **name of the material** in your .glb
 
 ## Effects (`"effects"`)
 
-The game's maps start their steam, smoke, sparks and water spray from **particle joints**: joints of the map that hold, instead of a mesh, a list of
-effect numbers. When the game first draws such a joint it starts that effect of the room's **particle file** (a file inside the room's archive)
-and the effect stays at the joint. `"effects"` does the same for a room of a mod:
+Each entry in `"effects"` places a generator from a particle file on the disc. You can combine generators from several files in one room. This example places rising steam and volcanic smoke together.
 
 ```json
 "effects": [
   { "bank": "M2_out", "id": 0, "at": [-42, 0.5, -30] },
-  { "bank": "M2_out", "id": 0, "at": [-35, 0.5, -27] }
+  { "bank": "D2_cloud_1", "file": "battle_yama_ptl", "id": 0, "at": [-35, 0.5, -27] }
 ]
 ```
 
@@ -250,18 +251,13 @@ and the effect stays at the joint. `"effects"` does the same for a room of a mod
   same place make a thicker plume.
 - `loop`: every effect the game's maps place runs for ever, and so must the recipe's (`true`, the default): an effect that stops by itself
   (an explosion) is refused unless `"loop": false`, and then it plays **once**, when the room is entered (it is not started again).
-- **One particle file per room.** The game links one particle file to a room's models, so all effects of a recipe name the same `bank` (and
-  `file`). The room's archive gets that file as a new entry. When the **base room has a particle file of its own** (the Pre Gym's basement
-  garden, Phenac, Mt. Battle...): effects of that same file just use it; effects of another file **replace** it, and the base map's own effect
-  joints are emptied (they would start the wrong effects), so the base room's own effects are gone in that room. (The few rooms that start
-  effects from an animation instead, explosions in event rooms, are not good bases for effects of another file: their animation would start
-  effects of the new file.)
-- The joints are added at the end of the joint list of a model of the map that the game draws (the widest one whose root is not turned,
-  scaled or animated: the report names it), so the numbers of the existing joints do not change. An effect starts when that model is first
-  drawn, as the game's own effects do.
+- **Mixed files and large groups.** If the room uses several source files or more than 64 placements, the game starts the generators on room entry. Each bank keeps its own textures and generator IDs. The base map keeps its original particle file and joints. Use `file` to identify the particle file within `bank`.
+- **Capacity.** The editor streams the emitter list in chunks and the game allocates banks as needed. Each distinct archive and file pair uses a separate bank for every group of up to 64 emitters. Each bank adds a copy of its file to the room archive. Large rooms must still fit the archive size and resource ID range. Available memory, emission rate and particle lifetime affect playback.
+- **Single file with up to 64 placements.** The compiler appends particle joints to a visible map model. The generators start when the model first draws. If the base map uses a different file, the compiler replaces that file and clears the original particle joints. Avoid bases with animations that trigger effects by ID in this case, since those animations would use the replacement file.
 - **Draw-only.** Effects have no collision and change nothing the game decides. Particles draw random numbers; in a mod room with effects
   (no battle running) the game's particles, idle animations and camera wobble take theirs from a stream of their own, so how many particles
   a room makes never moves the random numbers of the game's logic. In every room of the disc, and in rooms without effects, nothing changes.
+- **Shrine templates.** When placed directly, `M3_shrine_1F_particle` #15 and `RELIVE` #18 emit one sprite instead of zero. For #10 and #13 respectively, the flash lasts through its three-tick fade. These adjustments apply to the generated room copy. The live editor prepares these templates when it loads the file so you can switch effects without restarting.
 - Size: the particle file counts in the room's size (most are 5 to 30 KB).
 
 ## Piece previews (for an editor)

@@ -235,6 +235,126 @@ def coord_of(mt, name):
     return None
 
 
+def _run_combiner(mt, con, vertex, tex, light=1.0):
+    """The chip's six combiner stages for every texel: full light (light 0: in the dark), no rim light. tex: three (n, 4) arrays 0..1."""
+    n = len(tex[0])
+    one = np.ones((n, 4))
+    lit = one * np.array([light, 0.0, light, 0.0])
+    prev = np.zeros((n, 4))
+    buf, nxt = prev, prev.copy()
+    sat = lambda v: np.clip(v, 0.0, 1.0)
+
+    def comb(mode, a, b, c):
+        mode &= 15
+        return sat({1: lambda: a * b, 2: lambda: a + b, 3: lambda: a + b - 0.5, 4: lambda: a * c + b * (1.0 - c), 5: lambda: a - b,
+                    8: lambda: sat(a * b) + c, 9: lambda: sat(a + b) * c}.get(mode, lambda: a)())
+    for i, (src, op, mode, _, scale) in enumerate(mt['tev']):
+        S = {0: one * vertex, 1: one * np.array([light, light, light, 1.0]), 2: lit, 3: tex[0], 4: tex[1], 5: tex[2], 13: buf, 14: one * con[i], 15: prev}
+        rgb, al = [], []
+        for j in range(3):
+            x, o = S.get(src >> 4 * j & 15, one), op >> 4 * j & 15
+            y = {0: x[:, :3], 2: x[:, 3:4], 4: x[:, 0:1], 8: x[:, 1:2]}.get(o & 14, x[:, 2:3])
+            rgb.append(1.0 - y if o & 1 else y)
+            x, o = S.get(src >> 16 + 4 * j & 15, one), op >> 12 + 4 * j & 7
+            y = x[:, (3, 0, 1, 2)[o >> 1]]
+            al.append(1.0 - y if o & 1 else y)
+        out = np.empty((n, 4))
+        out[:, :3] = sat(comb(mode, *rgb) * (1 << (scale & 3)))
+        out[:, 3] = sat(comb(mode >> 16, *al) * (1 << (scale >> 16 & 3)))
+        prev, buf = out, nxt.copy()
+        if i < 4:
+            if mt['tev_buffer'] >> 8 + i & 1:
+                nxt[:, :3] = out[:, :3]
+            if mt['tev_buffer'] >> 12 + i & 1:
+                nxt[:, 3] = out[:, 3]
+    return prev
+
+
+def set_idle_colors(gm, idle):
+    """Every material's 'idle_colors' {constant: [r, g, b, a or None]}: what the idle motion sets, averaged over its frames (a pulsing glow: its middle)."""
+    import gf_read
+    for cc in idle.get('cols', ()):
+        v = []
+        for ch in cc['ch']:
+            s = 0.0
+            for f in range(max(1, idle['frames'])):
+                s += gf_read.herp(ch, f) if ch else 0.0
+            v.append(min(1.0, max(0.0, s / max(1, idle['frames']))) if ch else None)
+        for m in gm['materials']:
+            if m['name'] == cc['name']:
+                m.setdefault('idle_colors', {})[cc['index']] = v
+
+
+def _parts(gm, mt, texs, co, w, h):
+    """A material's constants (own, with the idle motion's), its mean corner colour and its pictures laid into the colour picture's place."""
+    own, idle = [], []
+    for c in mt['assign']:
+        own.append([x / 255.0 for x in mt['colors']['c%d' % min(c, 5)]])
+        idle.append([x if s is None else s for x, s in zip(own[-1], (mt.get('idle_colors') or {}).get(c, (None,) * 4))])
+    cs = []
+    for me in gm['meshes']:
+        for s in me['subs']:
+            if s['name'] != mt['name']:
+                continue
+            c = s['verts'].get('col')
+            if c is None:
+                f = [v for a, v in s['fixed'] if a == 'col']
+                c = np.tile(np.array(f[0] if f else (1.0,) * 4, float)[None, :4], (len(s['verts']['pos']), 1))
+            cs.append(np.asarray(c, float)[:, :4])
+    vertex = np.clip(np.concatenate(cs).mean(axis=0), 0.0, 1.0) if cs else np.ones(4)
+    tex = [np.ones((h * w, 4))] * 3
+    for c in mt['coords']:
+        if c['unit'] in (0, 1, 2) and c['name'] in texs:
+            p = register_to_colour(texs[c['name']][2], c, co, w, h)
+            if p.shape[:2] != (h, w):
+                import gx_tex
+                p = gx_tex.resize(p, w, h)
+            tex[c['unit']] = p.reshape(-1, 4) / 255.0
+    return np.array(own), np.array(idle), vertex, tex
+
+
+def idle_light(gm, mt, texs, co, w, h):
+    """0.2.27: what the constant colours of the idle motion add to a material's picture ((h, w, 3) floats, may be negative), or None. See gf_combiner.cpp:
+    some glowing bodies hold a dark picture and a glow picture, and a constant the idle motion sets says which one is seen (Ultra Necrozma)."""
+    if 'tev' not in mt or not mt.get('idle_colors'):
+        return None
+    own, idle, vertex, tex = _parts(gm, mt, texs, co, w, h)
+    if (own == idle).all():
+        return None
+    add = (_run_combiner(mt, idle, vertex, tex) - _run_combiner(mt, own, vertex, tex))[:, :3] * 255.0
+    if np.abs(add).max(axis=1).mean() < 4.0:
+        return None
+    return add.reshape(h, w, 3)
+
+
+def glow_look(gm, texs, colour_coord):
+    """0.2.27: (own_light, {material: what a corner of alpha 1 is multiplied with}) of a model whose idle motion switches a glow on, else (False, {}).
+    See gf_combiner.cpp glow_look: Ultra Necrozma's whole body gives its own light, and its wings go from pale gold to gold with the corners' alpha."""
+    switched, unlit, tints = False, True, {}
+    for mt in gm['materials']:
+        co = colour_coord(mt)
+        if not co or co['name'] not in texs:
+            continue
+        if 'tev' not in mt:
+            unlit = False
+            continue
+        w, h, pic = texs[co['name']]
+        switched = switched or idle_light(gm, mt, texs, co, w, h) is not None
+        _, idle, vertex, tex = _parts(gm, mt, texs, co, w, h)
+        v0, v1 = vertex.copy(), vertex.copy()
+        v0[3], v1[3] = 0.0, 1.0
+        a, d, x, y = (_run_combiner(mt, idle, v, tex, li)[:, :3] for v, li in ((vertex, 1.0), (vertex, 0.0), (v0, 1.0), (v1, 1.0)))
+        if np.abs(a - d).max(axis=1).mean() * 255.0 >= 1.0:
+            unlit = False
+        if not mt.get('idle_colors') or np.abs(x - pic[..., :3].reshape(-1, 3) / 255.0).max(axis=1).mean() * 255.0 >= 4.0:
+            continue
+        s0, s1 = x.sum(axis=0), y.sum(axis=0)
+        r = [float(q / p) if p > 0 else 1.0 for p, q in zip(s0, s1)]
+        if min(r) <= 0.95 and max(r) <= 1.02:
+            tints[mt['name']] = [min(1.0, q) for q in r]
+    return (unlit, tints) if switched else (False, {})
+
+
 def bake_emission(rgba, inc, strength=1.0, raw=None, mask=None):
     w, h, irgba = inc
     if irgba.shape[0] != rgba.shape[0] or irgba.shape[1] != rgba.shape[1]:

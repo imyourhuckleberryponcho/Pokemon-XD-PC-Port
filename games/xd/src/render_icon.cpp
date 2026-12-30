@@ -27,7 +27,9 @@ struct GSgfxLayer : public GSgfxLayerData {};
 #include <game/effects.h>
 
 #include <port_disc.h>
+#include <port_speedups.h>
 #include "xd_gen4.h"
+#include "../../../platform/video/room_preview.h"
 #include "xd_pack_motions.h"
 extern "C" int PortXD_SpeciesIndexOfNational(int national);
 #include <port_user_folder.h>
@@ -648,6 +650,8 @@ void StartJob(uint32_t frame) {
 
 u64 Key() { return sCurrent * 2 + (sJobs[sCurrent].refined ? 2 : 1) + (sJobs[sCurrent].strip ? (u64)(sJobs[sCurrent].stripIdx * 8 + sJobs[sCurrent].stripBad + 1) * 1000003ull : 0ull); }
 
+#include "render_model_view.inc"
+
 void DrawModel(GSgfxLayer* layer, _GSmodel* model, GXColor background, int stream) {
   const u32 s = static_cast<u32>(sSize) * 2;
   GXCreateFrameBuffer(s, s);
@@ -690,8 +694,14 @@ void OnRender(GSgfxLayer* layer, int pass) {
   if (own) UseOwnLights(true);
   const bool black = sModelPhase == 0;
   PoseLog(black ? "black" : "white", job);
+  if(editor::link.data) editor::Apply(job.model);
   DrawModel(layer, job.model, GXColor{0, 0, 0, 0}, 2);
-  DrawModel(layer, job.model, black ? GXColor{0, 0, 0, 0} : GXColor{255, 255, 255, 255}, black ? 0 : 1);
+  if(editor::link.data) {
+    DrawModel(layer,job.model,GXColor{41,46,54,255},0);
+    editor::Restore();
+  } else {
+    DrawModel(layer, job.model, black ? GXColor{0, 0, 0, 0} : GXColor{255, 255, 255, 255}, black ? 0 : 1);
+  }
   if (own) UseOwnLights(false);
   GSmodelSetRenderCamera(job.model, nullptr);
   GScameraLoadActiveCameraMatrix((int)layer->id);
@@ -700,6 +710,7 @@ void OnRender(GSgfxLayer* layer, int pass) {
     const auto& pass = layer->passes[kPassXlu];
     std::fprintf(stderr, "[render icon] layer fifo (xlu pass): %u of %u bytes used so far, highest %u\n", pass.unkB4, pass.size, pass.unkB8);
   }
+  if(editor::link.data) return;
   if (black) {
     sModelPhase = 1;
     return;
@@ -1219,6 +1230,7 @@ void OnFrame(uint32_t frame) {
     }
     break;
   case Step::Armed:
+    if(editor::link.data) {editor::Update(sJobs[sCurrent].model);break;}
     if (frame - sStepFrame > 120) {
       sJobs[sCurrent].failed = true, sJobs[sCurrent].note = "the layer was never drawn";
       sStep = Step::Next;
@@ -1461,6 +1473,7 @@ extern "C" void PortXD_RenderIconStart(void) {
   }
   std::fprintf(stderr, "[render icon] %zu pictures, icons %dx%d into %s, backgrounds into %s\n", sJobs.size(), sSize,
                sSize, sIconDir.c_str(), sBgDir.c_str());
+  if(auto* channel=std::getenv("XD_EDITOR_MODEL"); channel && editor::link.open(channel,false)) PortSpeedups_SetReplayFactor(16.f);
   sPrevious = PortInput_SetFrameHook(OnFrame);
 }
 

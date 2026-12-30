@@ -5,6 +5,7 @@
 #include "disc_textures.h"
 #include "hd_textures.h"
 #include "make_internal.h"
+#include "skin_recipe.h"
 #include "pbr_body_swap.h"
 #include "pbr_model_graft.h"
 #include "pbr_portrait_compose.h"
@@ -53,6 +54,19 @@ pp::Picture Blob(const std::string& s) { return pp::read_blob(FromBytes(s)); }
 
 void RegisterModelTools(engine::script::Host& host, ToolHost& tools) {
   ToolHost* th = &tools;
+
+  host.SetApi("model_apply_skin", [th](const std::string&, const std::vector<Value>& args, std::string& error) {
+    const std::string *base = nullptr, *skin = nullptr;
+    if (!Text(args, 0, "model.apply_skin", "the base PKX", error, base) ||
+        !Text(args, 1, "model.apply_skin", "the skin", error, skin)) return Value();
+    if (!th->charge((base->size() + skin->size()) * 8ull, error)) return Value();
+    try {
+      return Value::Text(ToBytes(ApplySkin(FromBytes(*base), FromBytes(*skin))));
+    } catch (const std::exception& ex) {
+      error = std::string("model.apply_skin: ") + ex.what();
+      return Value();
+    }
+  });
 
   host.SetApi("model_fit_rider", [](const std::string&, const std::vector<Value>& a, std::string& error) {
     if (a.size()!=4 || a[0].kind!=Value::Kind::String || a[1].kind!=Value::Kind::String ||

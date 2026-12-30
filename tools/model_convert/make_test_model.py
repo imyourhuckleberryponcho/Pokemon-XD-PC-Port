@@ -29,11 +29,16 @@ def box(cx, cy, cz, sx, sy, sz, tile):
     return pos, nrm, uv, idx
 
 
-def main(out, skinned=False):
-    parts = [box(0, 1.55, 0, 0.5, 0.5, 0.5, 0),
-             box(0, 1.05, 0, 0.7, 0.8, 0.4, 1),
-             box(-0.5, 1.05, 0, 0.25, 0.8, 0.3, 2), box(0.5, 1.05, 0, 0.25, 0.8, 0.3, 2),
-             box(-0.2, 0.35, 0, 0.3, 0.7, 0.35, 3), box(0.2, 0.35, 0, 0.3, 0.7, 0.35, 3)]
+def main(out, skinned=False, parts=None):
+    if parts is None:
+        parts = [
+            box(0, 1.55, 0, 0.5, 0.5, 0.5, 0),
+            box(0, 1.05, 0, 0.7, 0.8, 0.4, 1),
+            box(-0.5, 1.05, 0, 0.25, 0.8, 0.3, 2),
+            box(0.5, 1.05, 0, 0.25, 0.8, 0.3, 2),
+            box(-0.2, 0.35, 0, 0.3, 0.7, 0.35, 3),
+            box(0.2, 0.35, 0, 0.3, 0.7, 0.35, 3),
+        ]
     pos, nrm, uv, idx = [], [], [], []
     for p, n, u, i in parts:
         b = len(pos)
@@ -90,7 +95,8 @@ def main(out, skinned=False):
     j = json.dumps(doc).encode()
     j += b' ' * (-len(j) % 4)
     out_bytes = struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(binary)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(binary), 0x004E4942) + binary
-    open(out, 'wb').write(out_bytes)
+    with open(out, 'wb') as target:
+        target.write(out_bytes)
     print('wrote', out, len(out_bytes), 'bytes,', len(idx) // 3, 'triangles')
 
 

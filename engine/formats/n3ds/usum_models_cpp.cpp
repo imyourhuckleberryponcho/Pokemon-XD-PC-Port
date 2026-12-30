@@ -225,7 +225,7 @@ Made make_one(const Ctx& c, const PlanItem& it) {
     }
     spit(fpath, out->data(), out->size());
     size_t shiny_bytes = 0;
-    if ((it.pack == "g57" || it.pack == "form" || it.pack == "gen4") && info.shiny.done && info.shiny.cover < REAL_SHINY_COVER && !sp.shiny_texs.empty() &&
+    if ((it.pack == "g57" || it.pack == "form" || it.pack == "gen4") && info.shiny.done && (info.shiny.cover < REAL_SHINY_COVER || info.own_light) && !sp.shiny_texs.empty() &&
         !std::getenv("N3DS_NO_REAL_SHINY")) {
       Species ss = sp;
       for (auto& kv : ss.shiny_texs) ss.texs[kv.first] = kv.second;

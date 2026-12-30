@@ -548,10 +548,13 @@ void Fill() {
     Show(T.choice2[k], two && set == 1);
     Show(T.left[k], two), Show(T.right[k], two);
     if (two) {
-      const uint32_t lid = pw::SetText(kSlotLeft + k, left), rid = pw::SetText(kSlotRight + k, right);
+      uint32_t lid = pw::SetText(kSlotLeft + k, left), rid = pw::SetText(kSlotRight + k, right);
+      const bool smallL = pw::TextWidth(lid) > 121, smallR = pw::TextWidth(rid) > 121;
+      if (smallL) lid = NarrowText(kSlotLeft + k, left, 113);
+      if (smallR) rid = NarrowText(kSlotRight + k, right, 113);
       SetMsg(T.left[k], lid), SetMsg(T.right[k], rid);
-      Show(T.left[k], true, 321 + (121 - pw::TextWidth(lid)) / 2, mid - 13);
-      Show(T.right[k], true, 449 + (121 - pw::TextWidth(rid)) / 2, mid - 13);
+      Show(T.left[k], true, 321 + (121 - pw::TextWidth(lid)) / 2, smallL ? mid - 10 : mid - 13);
+      Show(T.right[k], true, 449 + (121 - pw::TextWidth(rid)) / 2, smallR ? mid - 10 : mid - 13);
       Tint(T.left[k], set == 0 ? 0xFF : 0x90), Tint(T.right[k], set == 1 ? 0xFF : 0x90);
     }
     const bool wide = here && !two && !grey && !RowValueText(*r).empty();

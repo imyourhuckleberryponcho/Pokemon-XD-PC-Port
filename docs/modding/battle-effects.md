@@ -118,7 +118,9 @@ a name the game does not have is left out).
 "Hurricane": { "accuracy_rules": [ { "when": "weather:rain", "accuracy": 255 }, { "when": "weather:sun", "accuracy": 50 } ] }
 ```
 
-Every rule whose test is true applies, one after the other. `accuracy` is 1 to 100; 255 = never misses. Power rules go into the game's
+Every rule whose test is true applies, one after the other. `accuracy` is 1 to 100; 255 = never misses.
+A damaging move whose row has accuracy 0 (Swift, Disarming Voice and copies of them) never misses, also when you give it an effect (0.10.0; before, it then always missed, and in
+online rooms without Z-Moves it still does). Power rules go into the game's
 own damage question, so **the trainer AI sees them too** when it picks a move.
 
 ### The tests (`"when"`)

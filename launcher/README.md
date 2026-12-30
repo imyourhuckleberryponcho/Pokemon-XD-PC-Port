@@ -617,6 +617,11 @@ Save page > "Import from Dolphin / GameCube..." (docs/SAVE_TRANSFERS.md has the 
 - **Shortcuts**: the Disc page's "Create Start menu shortcut" / "Create desktop shortcut" make a `Pokemon XD.lnk`
   to `Pokemon XD Launcher.exe` (the top of the player's folder) with the disc's icon. If Windows refuses (a desktop kept
   in OneDrive, folder protection), the page says so and how to make one by hand.
+- **"Make a shortcut"** (bottom bar, under "Keep this window open"; Windows and Linux, `sys::ShortcutsHere`): "Play Pokemon XD" on the desktop,
+  `Pokemon XD Launcher.exe --no-launcher --disc "<the disc chosen now>"` (plus `--data-folder` when the launcher was started with
+  one). The starter is what updates leave alone, so it goes on working after one. Off until a disc passed the check. The command lines are written
+  by `include/launcher_shortcut.h` (test `launcher_shortcut_test`); script step `playshortcut`, pad test scenario `shortcut`. In tests `XD_SHORTCUT_DIR`
+  takes the place of the desktop. For players: docs/COMMAND_LINE.md.
 - Shared code: `launcher/launcher_icon.cpp` (GameCube picture formats, Scale2x, .ico writing),
   `platform/os/window_icon.cpp` (a window's icon from a file or the program's own). XD's part: which pictures
   (`ReadDiscPictures` in games/xd/launcher/xd_launcher.cpp).
@@ -752,6 +757,16 @@ block list in the signed update file, Discord links to GameBanana only.
   (`mod_browser\update_info.json`) and checked again when read.
 - Testing: `XD_MODBROWSE_API=http://127.0.0.1:<port>/apiv11` (a site on this PC only), `XD_MODBROWSE_SECTION=<n>`, `XD_MODBROWSE_ANY_DATE=1` (files from before the port listed too: a look at an older section, e.g. 8519); script steps
   `browse:open|yes|always|refresh|search=<w>|kind=<k>|sort=<s>|mod=<n>|back|show|hide|install=<file>|cancel|replace|keep|done|picture=<n>`,
+  `modstab:models` opens the independent, resizable Mod Tools window on desktop. The window has a Models tab when
+  the converter is present, plus Room Builder, Script Lab and Check and pack. LB and RB cycle the available tabs. B returns from Import or Animations
+  to the list. The buttons beside each slider step through slots, preview frames and playback speeds.
+  Either window can be closed first. The child uses the same
+  launcher binary with `XD_LAUNCHER_MOD_TOOLS=1` and does not save launcher settings or the active mod list.
+  For scripted tests, pass the child's steps in `XD_LAUNCHER_TOOLS_SCRIPT` and use `wait:toolswindow` in the parent
+  to wait for it to exit. In the child, `modelpick:<path>` selects a PKX or an embedded GLB and `wait:models` waits for
+  the catalog or preview. Without a child script, scripted launches close the child automatically.
+  To test live editing on Windows, run `python tools/test_editor_live.py --launcher <xd_launcher.exe> --disc <iso>`. It moves a chest, orbits the field camera, adds a person and undoes that change in one renderer session.
+  To check all three game actions on Windows, run `python tools/test_editor_trial.py --launcher <xd_launcher.exe> --disc <iso> --model <local.pkx>` with the converter installed. Use a model whose first slot lasts at least 12 frames. The test uses the offscreen launcher, temporary cards and game screenshots.
   `modstab:installed|browse`, `installedupdate:<mod id>` (0.9.5: the Update button under a mod's "Update on ..." note on the Installed tab;
   `wait:browse` waits for the press, then the install), `modzip:<file>`, `drop:<file>` (a real SDL drop event, the player's drop path), `wait:browse`.
 - Code: `launcher/launcher_browse.cpp` (+ `include/launcher_browse.h`), `engine/modbrowse` (GameBanana's answers, the rules, block list,
@@ -1077,7 +1092,7 @@ the game can't start (no disc yet, a wrong disc, a graphics problem), and never 
     set XD_CARD_DIR=%TEMP%\launcher_test\card           (the memory card from there)
     set XD_WINDOW_OFFSCREEN=1
     set APPDATA=F:\some\test\appdata                    (the user folder, so the disc's icon goes there)
-    set XD_SHORTCUT_DIR=F:\some\test\shortcuts          (the shortcut buttons write there, not to the Start menu)
+    set XD_SHORTCUT_DIR=F:\some\test\shortcuts          (the shortcut buttons write there, not to the Start menu or the desktop)
     set XD_LAUNCHER_SCRIPT=disc:<iso>|wait:disc|page:settings|set:system.disc_timing=fast|shot:<png>|play|wait:game|quit
     xd_launcher.exe
 

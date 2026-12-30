@@ -246,6 +246,7 @@ struct Landing {
   int32_t floorAtYes = -1;
   int settled = 0;
   uint32_t startFlip = 0;
+  uint64_t startMs = 0;
   uint32_t titleSince = 0;
   uint32_t startSince = 0;
   uint32_t lastLog = 0;
@@ -269,6 +270,7 @@ void CoverStart(Cover kind, const std::string& label, const char* why) {
   C.why = why;
   I = InfoFor(kind == Cover::NewGame, label);
   C.startFlip = PortVI_GetFlipCount();
+  C.startMs = SDL_GetTicks();
   coverAge.Reset();
   sLogoDelay = 0.f, sLogoFade = 0.35f, sPanelDelay = 0.05f, sPanelFade = 0.25f;
   std::fprintf(stderr, "[landing] %s: the loading screen covers the way in (%s)\n", kind == Cover::NewGame ? "new game" : "continue", why);
@@ -415,7 +417,9 @@ void CoverDrive(PADStatus* status, const WinWorkLayout* w) {
     CoverEnd("the title screen did not come up");
     return;
   }
-  if (C.polls > 2 * GiveUpPolls() || nowFlip - C.startFlip > static_cast<uint32_t>(GiveUpPolls())) {
+  static const bool shortened = std::getenv("XD_LANDING_GIVEUP_POLLS") != nullptr;
+  const bool longEnough = shortened || SDL_GetTicks() - C.startMs >= 90000;
+  if ((C.polls > 2 * GiveUpPolls() && longEnough) || nowFlip - C.startFlip > static_cast<uint32_t>(GiveUpPolls())) {
     std::fprintf(stderr, "[landing] gave up: still waiting for %s; window 0x%X state %d cursor %d, floor 0x%X state %d, the port's YES %s\n", WaitingFor(),
                  menu, w != nullptr ? w->state : -1, w != nullptr ? w->cursor : -1, static_cast<unsigned>(floor), floorGetFloorState(),
                  C.yesDone ? "was given" : "was not given");
@@ -427,7 +431,8 @@ void CoverDrive(PADStatus* status, const WinWorkLayout* w) {
     CoverEnd("the name entry is up");
     return;
   }
-  if (C.kind == Cover::Continue && C.yesDone && floor != C.floorAtYes && floor > 0 && floorGetFloorState() == 5) {
+  const bool offTitle = C.yesDone ? floor != C.floorAtYes : floor != 0x384 && floor != 0x399 && floor != 0x39A && floor != 0x391;
+  if (C.kind == Cover::Continue && offTitle && floor > 0 && floorGetFloorState() == 5) {
     if (C.settled == 0) C.settled = static_cast<int>(PortVI_GetFlipCount());
     if (PortVI_GetFlipCount() - static_cast<uint32_t>(C.settled) > 30 && shownLongEnough) CoverEnd("the save's map is up");
   } else {

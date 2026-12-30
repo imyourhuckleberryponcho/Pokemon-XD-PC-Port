@@ -128,6 +128,18 @@ struct Ctx {
   std::string mods;
 };
 
+struct ExistingMedia {
+  std::vector<uint8_t> original;
+  const em::EditedAsset* model = nullptr;
+  const em::EditedAsset* cry = nullptr;
+};
+
+void SetMediaOwner(em::AddedRow& row, const em::EditedAsset& asset) {
+  row.mod = asset.mod;
+  row.modName = asset.modName;
+  row.where = asset.where;
+}
+
 void Say(Ctx& c, em::Message::Level level, const std::string& text) {
   if (c.job.say) c.job.say(level, text);
 }
@@ -139,6 +151,12 @@ bool RowBytes(Ctx& c, const char* table, uint32_t number, std::vector<uint8_t>& 
       return true;
     }
   }
+  for (const auto& edit : c.job.editedRows) {
+    if (edit.table == table && edit.entry == number) {
+      out = edit.bytes;
+      return true;
+    }
+  }
   const em::DataTable* t = c.job.catalog != nullptr ? c.job.catalog->FindTable(table) : nullptr;
   if (t == nullptr || t->places.empty() || number >= t->count || !c.job.readEntry) return false;
   std::vector<uint8_t> all;
@@ -147,6 +165,58 @@ bool RowBytes(Ctx& c, const char* table, uint32_t number, std::vector<uint8_t>& 
   if (at + t->entrySize > all.size()) return false;
   out.assign(all.begin() + static_cast<std::ptrdiff_t>(at), all.begin() + static_cast<std::ptrdiff_t>(at + t->entrySize));
   return true;
+}
+
+std::map<size_t, ExistingMedia> AddExistingMedia(Ctx& c) {
+  std::map<size_t, ExistingMedia> media;
+  std::map<uint32_t, size_t> indices;
+  const em::DataTable* table = c.job.catalog ? c.job.catalog->FindTable("pokemon_data") : nullptr;
+  if (table == nullptr) return media;
+  for (const em::EditedAsset& asset : c.job.editedAssets) {
+    if (asset.table != table->name || asset.entry >= table->count || (asset.key != "model" && asset.key != "cry")) continue;
+    auto found = indices.find(asset.entry);
+    if (found == indices.end()) {
+      em::AddedRow row;
+      if (!RowBytes(c, "pokemon_data", asset.entry, row.bytes) || row.bytes.size() != table->entrySize || row.bytes.size() < 0x30) {
+        Say(c, em::Message::Level::Problem, "The mod \"" + asset.mod + "\": could not read species row #" + std::to_string(asset.entry) + " for its " + asset.key + " edit (" + asset.where + ").");
+        continue;
+      }
+      row.table = table->name;
+      row.id = row.row = row.copyOf = asset.entry;
+      row.key = "#" + std::to_string(asset.entry);
+      row.existing = true;
+      found = indices.emplace(asset.entry, c.rows.size()).first;
+      media[found->second].original = row.bytes;
+      c.rows.push_back(std::move(row));
+    }
+    c.rows[found->second].assets[asset.key] = asset.text;
+    ExistingMedia& edit = media.at(found->second);
+    (asset.key == "model" ? edit.model : edit.cry) = &asset;
+  }
+  return media;
+}
+
+void CommitExistingMedia(Ctx& c, const std::map<size_t, ExistingMedia>& media, size_t addedCount) {
+  for (const auto& [index, edit] : media) {
+    const auto& row = c.rows[index];
+    if (row.bytes == edit.original) continue;
+    const auto changed = [&](size_t offset, size_t size) {
+      return !std::equal(row.bytes.begin() + offset, row.bytes.begin() + offset + size, edit.original.begin() + offset);
+    };
+    std::string mods;
+    if (edit.model && changed(0x2C, 4)) mods = edit.model->mod;
+    if (edit.cry && changed(0x0C, 6) && mods != edit.cry->mod) mods += (mods.empty() ? "" : ", ") + edit.cry->mod;
+    auto existing = std::find_if(c.job.editedRows.begin(), c.job.editedRows.end(), [&](const auto& prior) {
+      return prior.table == row.table && prior.entry == row.row;
+    });
+    if (existing == c.job.editedRows.end()) {
+      c.job.editedRows.push_back({row.table, row.row, row.bytes, mods});
+    } else {
+      existing->bytes = row.bytes;
+      if (!mods.empty() && existing->mods != mods) existing->mods += (existing->mods.empty() ? "" : ", ") + mods;
+    }
+  }
+  c.rows.resize(addedCount);
 }
 
 bool ResolveNumber(Ctx& c, const char* list, const char* table, const std::string& spec, const em::AddedRow* self, uint32_t& number) {
@@ -272,6 +342,8 @@ void EditedMoves(em::RowsJob& job, std::vector<std::vector<uint8_t>>& before) {
 
 void BuildRows(em::RowsJob& job) {
   Ctx c{job, *job.rows, {}, {}};
+  const size_t addedCount = c.rows.size();
+  const auto media = AddExistingMedia(c);
   std::vector<size_t> species, moves;
   for (size_t i = 0; i < c.rows.size(); i++) {
     if (c.rows[i].table == "pokemon_data") species.push_back(i);
@@ -343,18 +415,19 @@ void BuildRows(em::RowsJob& job) {
     em::AddedRow& row = c.rows[index];
     const auto it = row.assets.find("model");
     if (it == row.assets.end()) continue;
+    if (const auto edit = media.find(index); edit != media.end()) SetMediaOwner(row, *edit->second.model);
     const std::string spec = it->second;
     if (row.bytes.size() < 0x30) continue;
     uint32_t number = 0;
     if (EndsWith(spec, ".pkx")) {
       if (!haveToc) {
-        problem(row, "model", "the game's archive list (GSfsys.toc) could not be read; the species keeps the model of the one it copies.");
+        problem(row, "model", "the game's archive list (GSfsys.toc) could not be read; the species keeps its current model.");
         continue;
       }
       const auto folder = job.modFolders.find(row.mod);
       fs::path file;
       if (folder == job.modFolders.end() || !em::ResolveLayoutFile(folder->second, job.gameId, spec, file)) {
-        problem(row, "model", "there is no file " + spec + " in the mod; the species keeps the model of the one it copies.");
+        problem(row, "model", "there is no file " + spec + " in the mod; the species keeps its current model.");
         continue;
       }
       std::string key = file.generic_string();
@@ -366,15 +439,18 @@ void BuildRows(em::RowsJob& job) {
         std::vector<uint8_t> data;
         std::string why;
         if (!ReadFile(file, data) || !CheckPkx(data, why)) {
-          problem(row, "model", spec + (why.empty() ? " could not be read" : ": " + why) + "; the species keeps the model of the one it copies.");
+          problem(row, "model", spec + (why.empty() ? " could not be read" : ": " + why) + "; the species keeps its current model.");
           continue;
         }
         if (nextModel >= kDiscModels + kSpare) {
           problem(row, "model", "the game's model table is full (" + std::to_string(kSpare) + " new models).");
           continue;
         }
-        const uint32_t group = ++nextGroup;
-        const std::string name = "pkx_m" + std::to_string(group);
+        std::string name;
+        do {
+          name = "pkx_m" + std::to_string(++nextGroup);
+        } while (usedNames.count(name + ".fsys") != 0);
+        const uint32_t group = nextGroup;
         Note(c, row);
         xd::toc::Member m;
         m.word0 = kPkxMember, m.type = 15, m.name = Sanitize(row.key), m.data = std::move(data);
@@ -412,7 +488,7 @@ void BuildRows(em::RowsJob& job) {
       uint32_t other = 0;
       std::vector<uint8_t> bytes;
       if (!ResolveNumber(c, "species", "pokemon_data", spec, &row, other) || !RowBytes(c, "pokemon_data", other, bytes) || bytes.size() < 0x30) {
-        problem(row, "model", "\"" + spec + "\" is not a species the game has (or one the mod adds before this one) and not a .pkx file of the mod; the species keeps the model of the one it copies.");
+        problem(row, "model", "\"" + spec + "\" is not a species the game has (or one the mod adds before this one) and not a .pkx file of the mod; the species keeps its current model.");
         continue;
       }
       number = Be32(&bytes[0x2C]);
@@ -432,17 +508,17 @@ void BuildRows(em::RowsJob& job) {
   };
   std::vector<Cry> cryList;
   std::vector<Pending> pending;
-  std::vector<std::string> cryFiles;
   for (size_t index : species) {
     em::AddedRow& row = c.rows[index];
     const auto it = row.assets.find("cry");
     if (it == row.assets.end() || row.bytes.size() < 0x14) continue;
+    if (const auto edit = media.find(index); edit != media.end()) SetMediaOwner(row, *edit->second.cry);
     const std::string spec = it->second;
     if (EndsWith(spec, ".wav")) {
       const auto folder = job.modFolders.find(row.mod);
       fs::path file;
       if (folder == job.modFolders.end() || !em::ResolveLayoutFile(folder->second, job.gameId, spec, file)) {
-        problem(row, "cry", "there is no file " + spec + " in the mod; the species keeps the cry of the one it copies.");
+        problem(row, "cry", "there is no file " + spec + " in the mod; the species keeps its current cry.");
         continue;
       }
       const std::string key = file.generic_string();
@@ -451,7 +527,7 @@ void BuildRows(em::RowsJob& job) {
         Cry cry;
         std::string error;
         if (!ReadFile(file, raw) || !MakeCry(raw, cry, error)) {
-          problem(row, "cry", spec + " can't be used (" + (error.empty() ? std::string("unreadable") : error) + "); the species keeps the cry of the one it copies.");
+          problem(row, "cry", spec + " can't be used (" + (error.empty() ? std::string("unreadable") : error) + "); the species keeps its current cry.");
           continue;
         }
         if (cry.cut) Say(c, em::Message::Level::Info, "The cry " + spec + " of the mod \"" + row.mod + "\" is longer than the game's cries can be; it is cut at " + std::to_string(cry.seconds).substr(0, 4) + " seconds.");
@@ -464,7 +540,6 @@ void BuildRows(em::RowsJob& job) {
         m.sndData = kDiscSndData + sTaken.sndData + k;
         m.wave = kDiscWaves + sTaken.waves + k;
         cryByFile[key] = m;
-        cryFiles.push_back(key);
         cryList.push_back(std::move(cry));
         std::fprintf(stderr, "[mods] cry: %s -> %.2f s, snd_data row %u, waveform row %u\n", spec.c_str(), cryList.back().seconds, m.sndData, m.wave);
       }
@@ -473,7 +548,7 @@ void BuildRows(em::RowsJob& job) {
       uint32_t other = 0;
       std::vector<uint8_t> bytes;
       if (!ResolveNumber(c, "species", "pokemon_data", spec, &row, other) || !RowBytes(c, "pokemon_data", other, bytes) || bytes.size() < 0x14) {
-        problem(row, "cry", "\"" + spec + "\" is not a species the game has (or one the mod adds before this one) and not a .wav file of the mod; the species keeps the cry of the one it copies.");
+        problem(row, "cry", "\"" + spec + "\" is not a species the game has (or one the mod adds before this one) and not a .wav file of the mod; the species keeps its current cry.");
         continue;
       }
       std::memcpy(&row.bytes[0x0C], &bytes[0x0C], 2);
@@ -485,7 +560,7 @@ void BuildRows(em::RowsJob& job) {
   if (!cryList.empty()) {
     std::vector<uint8_t> probe;
     if (!RowBytes(c, "snd_data", 1268, probe) || probe.size() != 12) {
-      Say(c, em::Message::Level::Problem, "Cries of added species: the game's sound table could not be found on this disc; the species keep the cry of the one they copy.");
+      Say(c, em::Message::Level::Problem, "Species cries: the game's sound table could not be found on this disc; the species keep their current cries.");
       pending.clear();
       cryList.clear();
     }
@@ -529,7 +604,7 @@ void BuildRows(em::RowsJob& job) {
     FsysArchive after{};
     if (built == nullptr || !Fsys_Open(built, builtSize, &after) || after.count != fsys.count + additions.size()) {
       std::free(built);
-      Say(c, em::Message::Level::Problem, "Cries of added species: the game's cry archive could not be made longer (an unknown layout?); the species keep the cry of the one they copy.");
+      Say(c, em::Message::Level::Problem, "Species cries: the game's cry archive could not be made longer (an unknown layout?); the species keep their current cries.");
       pending.clear();
       cryList.clear();
     } else {
@@ -538,23 +613,23 @@ void BuildRows(em::RowsJob& job) {
         const uint32_t at = Be32(built + after.entryTable + 4 * (fsys.count + k));
         words[k] = Be32(built + at);
       }
-      std::free(built);
-      built = Fsys_RebuildAdded(archive.data(), archive.size(), additions.data(), additions.size(), &builtSize);
-      WriteOut(c, archiveName, std::vector<uint8_t>(built, built + builtSize));
+      std::vector<uint8_t> rebuilt(built, built + builtSize);
       std::free(built);
       for (size_t k = 0; k < cryList.size(); k++) {
         const uint32_t fileRow = kDiscSndFile + sTaken.sndFiles + static_cast<uint32_t>(k), dataRow = kDiscSndData + sTaken.sndData + static_cast<uint32_t>(k),
                        waveRow = kDiscWaves + sTaken.waves + static_cast<uint32_t>(k);
         uint32_t copyOf = 1268;
+        const em::AddedRow* owner = nullptr;
         for (const Pending& p : pending) {
-          if (cryByFile[p.file].sndData == dataRow && p.copyOfVoice < kDiscSndData) copyOf = p.copyOfVoice;
+          if (cryByFile.at(p.file).sndData != dataRow) continue;
+          if (owner == nullptr) owner = &c.rows[p.species];
+          if (p.copyOfVoice < kDiscSndData) copyOf = p.copyOfVoice;
         }
-        const em::AddedRow& first = c.rows[pending.empty() ? species[0] : pending[0].species];
         em::AddedRow f, d, w;
         f.table = "snd_file", f.id = f.row = fileRow, f.copyOf = 0, f.key = "cry file " + std::to_string(k + 1);
         d.table = "snd_data", d.id = d.row = dataRow, d.copyOf = copyOf, d.key = "cry " + std::to_string(k + 1);
         w.table = "pokemon_nakigoe_data", w.id = w.row = waveRow, w.copyOf = 0, w.key = "cry waveform " + std::to_string(k + 1);
-        for (em::AddedRow* r : {&f, &d, &w}) r->mod = first.mod, r->modName = first.modName, r->where = first.where;
+        for (em::AddedRow* r : {&f, &d, &w}) r->mod = owner->mod, r->modName = owner->modName, r->where = owner->where;
         f.bytes.assign(12, 0);
         PutBe32(f.bytes.data(), group), PutBe32(f.bytes.data() + 4, words[2 * k]), PutBe32(f.bytes.data() + 8, words[2 * k + 1]);
         std::vector<uint8_t> base;
@@ -574,6 +649,7 @@ void BuildRows(em::RowsJob& job) {
         PutBe16(&row.bytes[0x10], m.sndData);
         Note(c, row);
       }
+      WriteOut(c, archiveName, std::move(rebuilt));
     }
   }
 
@@ -671,6 +747,7 @@ void BuildRows(em::RowsJob& job) {
   }
 
   if (!newGroups.empty()) WriteOut(c, tocPath, xd::toc::Add(toc, newGroups));
+  CommitExistingMedia(c, media, addedCount);
   for (em::AddedRow& r : c.added) c.rows.push_back(std::move(r));
 }
 

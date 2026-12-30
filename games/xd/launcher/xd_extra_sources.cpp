@@ -7,6 +7,11 @@
 #include "xd_n3ds_dump.h"
 #include "xd_languages.h"
 #include "pack_match.h"
+#include "pack_spot_defaults.h"
+#include "pack_tables.h"
+
+#include <algorithm>
+#include <sstream>
 
 #include <cstdlib>
 #include <filesystem>
@@ -60,6 +65,8 @@ std::string Gen57RemakeWhy(const std::filesystem::path& folder) {
             "is not just other colours). It still works until then.") + also;
 }
 }
+
+#include "../../../launcher/launcher_pack_catalog.inc"
 
 const std::vector<launcher::GameInfo::ExtraSource>& ExtraSources() {
   static const std::vector<launcher::GameInfo::ExtraSource> sources = [] {

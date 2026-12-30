@@ -281,8 +281,11 @@ struct Reader {
     if (std::find(warnings.begin(), warnings.end(), t) == warnings.end()) warnings.push_back(t);
   }
 
-  void read_joints(uint32_t o, int parent) {
+  bool room_preview = false;
+  int preview_root = -1;
+  void read_joints(uint32_t o, int parent, bool single = false, unsigned depth = 0) {
     while (o) {
+      if (room_preview && (depth > 128 || model.joints.size() >= 16384)) fail("room joint tree exceeds preview limits");
       model.joints.emplace_back();
       int idx = (int)model.joints.size() - 1;
       joint_at[o] = idx;
@@ -306,7 +309,8 @@ struct Reader {
         robj_off.push_back(constraints ? u32(o + 0x3C) : 0);
         if (u32(o + 0x3C) && !constraints) warnings.push_back("joint " + std::to_string(idx) + " has a constraint (robj): not carried over");
       }
-      read_joints(u32(o + 8), idx);
+      read_joints(u32(o + 8), idx, room_preview && (u32(o + 4) & 0x1000), depth + 1);
+      if (single) break;
       o = u32(o + 0xC);
     }
   }
@@ -405,6 +409,7 @@ struct Reader {
       a.frac = byte(o + 16);
       a.stride = u16(o + 18);
       a.ptr = u32(o + 20);
+      if (room_preview && a.attr == 25) a.attr = 10;
       lay.push_back(a);
       o += 0x18;
     }
@@ -471,6 +476,11 @@ struct Reader {
     }
     int x = jidx;
     while (x >= 0 && !(*m.joints[x].flags & (JOBJ_SKELETON | JOBJ_SKELETON_ROOT))) x = m.joints[x].parent;
+    if (room_preview && x < 0) {
+      *root = -1;
+      conv->reset();
+      return;
+    }
     if (x < 0) fail("skinned mesh on joint " + std::to_string(jidx) + " has no skeleton above it");
     if (x == jidx || !(*m.joints[x].flags & JOBJ_SKELETON_ROOT)) {
       if (!m.joints[x].inv_bind) fail("skinned mesh on joint " + std::to_string(jidx) + ": joint " + std::to_string(x) + " has no inverse bind matrix");
@@ -506,8 +516,9 @@ struct Reader {
     if (kind == 2) {
       int root;
       skin_space(me.joint, &root, &conv);
+      preview_root = root;
       if (root >= 0) {
-        if (!skeleton_root_none && model.skeleton_root != root && skin_root_set) fail("two skeleton roots in one model: not handled");
+        if (!room_preview && !skeleton_root_none && model.skeleton_root != root && skin_root_set) fail("two skeleton roots in one model: not handled");
         model.skeleton_root = root;
         skeleton_root_none = false;
         skin_root_set = true;
@@ -518,6 +529,10 @@ struct Reader {
         Weights ws;
         while (u32(e)) {
           auto it = joint_at.find(u32(e));
+          if (room_preview && it == joint_at.end()) {
+            me.rigid = true;
+            break;
+          }
           if (it == joint_at.end()) fail("KeyError");
           ws.emplace_back(it->second, f32(e + 4));
           e += 8;
@@ -552,7 +567,7 @@ struct Reader {
             p += 1;
             continue;
           }
-          if (constraints && 1 <= a.attr && a.attr <= 8 && t == 1) {
+          if ((constraints || room_preview) && 1 <= a.attr && a.attr <= 8 && t == 1) {
             p += 1;
             continue;
           }
@@ -674,6 +689,10 @@ struct Reader {
       if (m) {
         p = mat_point(*m, p);
         if (n) n = mat_vec(*m, *n);
+      }
+      if (room_preview && preview_root >= 0) {
+        p = mat_point(world[preview_root], p);
+        if (n) n = mat_vec(world[preview_root], *n);
       }
     }
     Vertex v;
@@ -894,9 +913,10 @@ ReadResult hsd_read_pkx(const std::vector<uint8_t>& b, bool meshes, bool constra
   return r;
 }
 
-ReadResult hsd_read_archive(const std::vector<uint8_t>& archive, bool meshes, bool constraints) {
+ReadResult hsd_read_archive(const std::vector<uint8_t>& archive, bool meshes, bool constraints, bool roomPreview) {
   ReadResult r;
   Reader rd(archive);
+  rd.room_preview = roomPreview;
   rd.constraints = constraints;
   rd.read(meshes);
   r.model = std::move(rd.model);

@@ -33,6 +33,8 @@ uint8_t SelectAction(void* trainer, uint32_t fightType, uint8_t (*real)(void*, u
 int16_t SelectIrekae(void* trainer, uint32_t a, uint32_t b, uintptr_t c, int16_t (*real)(void*, uint32_t, uint32_t, uintptr_t));
 
 bool SplitOn();
+bool SureHits();
+void SureHitUsed();
 void NoteTurn(uint32_t turn);
 void LogicDraw();
 void CosmeticDrawn();
@@ -49,6 +51,7 @@ void OnlineTurn(uint32_t turn, uint64_t digest);
 void OnlineEnd(uint32_t result, bool desync);
 
 void TurnEnd();
+void DiscardForcedFinish();
 void BattleEnd(uint32_t result);
 
 std::string DescribeFile(const std::string& path, std::string* why);

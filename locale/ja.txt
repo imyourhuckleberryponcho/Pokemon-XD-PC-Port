@@ -821,6 +821,9 @@
 = story flag
 > ストーリーフラグ
 
+= room
+> ルーム
+
 = entry
 > 項目
 
@@ -959,6 +962,12 @@
 = A key (Photo mode key, F8 at first) pauses the game and lets you move the camera freely, hide the menus and text, and save pictures (PNG, in the photos folder) at full or higher resolution. The game carries on as if no time had passed.
 > キー(フォトモードキー、最初はF8)でゲームを止め、カメラを自由に動かし、メニューや文字を隠し、等倍またはそれ以上の解像度で写真(PNG、photosフォルダ)を保存できます。ゲームは時間がたっていないかのように続きます。
 
+= Free camera without pause
+> 一時停止なしのフリーカメラ
+
+= With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen changes: the game does not notice the camera. It is not available in online battles or while a replay plays.
+> フォトモードがオンのとき、フォトキー(最初はF8)でゲームを止めずに続けたままフリーカメラが使えます。もう一度同じキーかEscで終わります。マウス(右ボタンを押したまま)で見回し、W・A・S・D・Q・Eで動かします。そのあいだはコントローラーで遊んでください。変わるのは画面に映る絵だけで、ゲームはカメラに気づきません。オンライン対戦やリプレイ再生中は使えません。
+
 = Mega Evolution light show
 > メガシンカの光の演出
 
@@ -1041,7 +1050,7 @@
 > スピードラン100%チェックリスト
 
 = In the 100% category, a list of the run's requirements under the timer (Shadow Pokemon snagged and purified, Battle CD Sim Battles, Bingo cards, ...) with what the game's own state says is done. Draw only.
-> 100%カテゴリーで、走りの条件(ダークポケモンのスナッチときよめ、バトルCDシミュレーターの対戦、ビンゴカードなど)の一覧を、ゲーム自身の状態でできたかどうかとともにタイマーの下に表示します。表示のみ。
+> 100%カテゴリーで、走りの条件(ダークポケモンのスナッチとリライブ、バトルCDシミュレーターの対戦、ビンゴカードなど)の一覧を、ゲーム自身の状態でできたかどうかとともにタイマーの下に表示します。表示のみ。
 
 = Speedrun timer for new games
 > 新規ゲームのスピードランタイマー
@@ -1110,10 +1119,10 @@
 > ウィンドウが前面にないとき(たとえば別のプログラムに切りかえたとき)、ゲームと音を止めます。戻ってくると、時間がたっていないかのように続きます。オフ: 本体と同じように動き続けます。
 
 = Controller in the background
-> Controller in the background
+> バックグラウンドでのコントローラー
 
 = Lets a controller keep working while the game's window isn't in front, for example when you watch the game through a streaming overlay in another program. Controllers only: the keyboard is never read in the background. It needs "Pause in the background" to be off, or the game waits for you instead.
-> Lets a controller keep working while the game's window isn't in front, for example when you watch the game through a streaming overlay in another program. Controllers only: the keyboard is never read in the background. It needs "Pause in the background" to be off, or the game waits for you instead.
+> ゲームのウィンドウが前面にないときも、コントローラーが使えます。たとえば、別のプログラムの配信用オーバーレイ越しにゲームを見る場合です。コントローラーだけで、キーボードはバックグラウンドでは読み取りません。「バックグラウンドで一時停止」をオフにする必要があります。オンのままだと、ゲームはあなたを待って止まります。
 
 = Loading speed
 > 読みこみ速度
@@ -1313,6 +1322,18 @@
 = The Pokédex entry texts come from the Ultra Sun or Ultra Moon you added on the Extra assets page. With both added it uses Ultra Sun's; turn this on for Ultra Moon's.
 > ポケモンずかんのせつめいは、Extra assetsでついかしたウルトラサンかウルトラムーンのものです。りょうほうあるときはウルトラサン。オンでウルトラムーン。
 
+= PC box grid
+> PCボックス一覧
+
+= On the PC's Pokemon Storage screen the X button shows every box at once, each as a small copy of the box with its Pokemon's pictures. Pick one with the d-pad and press A to go to that box, B to stay where you are. With more than eight boxes (the More PC boxes option or a mod) the boxes are shown smaller. It only moves the screen between boxes and never changes a box. The game's own use of X on that screen (switching quick mode) is taken over while it is on; Y still switches it.
+> PCのポケモンあずかりの画面で、Xボタンを押すとすべてのボックスがひとつの画面に並びます。それぞれのボックスは、中のポケモンの絵が入った小さな見本です。十字ボタンでえらび、Aでそのボックスへ、Bでそのまま戻ります。ボックスが8つより多いとき(PCボックスをふやすオプションやMod)は、さらに小さく表示されます。画面を切りかえるだけで、ボックスの中身は変わりません。この画面でのXの元の働き(はやいモードの切りかえ)は、このオプションがオンの間は置きかわります。Yでは今までどおり切りかえられます。
+
+= Physical / special signs
+> ぶつり・とくしゅのしるし
+
+= In the battle's move menu a small sign follows every move's name: a red-orange burst for a physical move, a blue swirl for a special move and a grey disc for a move that does no damage. The sign shows what the battle will really use, so it follows the Physical/special split and the rule set of your playthrough. Only a drawing: nothing in the battle changes.
+> バトルのわざメニューで、わざの名前のあとに小さなしるしが付きます。赤とオレンジのとげとげは ぶつりのわざ、青いうずまきは とくしゅのわざ、灰色の丸はダメージのないわざです。しるしは実際のバトルで使われる分類を示すので、ぶつり・とくしゅのぶんかつや、プレイのルールセットに合わせて変わります。表示だけで、バトルは何も変わりません。
+
 = Fast-forward key
 > 早送りキー
 
@@ -1336,6 +1357,30 @@
 
 = How many times faster the game runs while fast-forwarding (the key, and Fast battle animations).
 > 早送りのあいだ(キー、および戦闘アニメの高速化)、ゲームが何倍の速さで動くか。
+
+= Slow-motion key
+> スローモーションキー
+
+= While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when both are held.
+> スローモーションキーを押しているあいだ(操作ページで設定)、ゲーム全体がゆっくり動き(スローモーションの速さ)、音も同じ高さのまま引き伸ばして再生されます。ゲーム自体はまったく同じように進み、ただ遅くなるだけです。オンライン対戦やリプレイ再生中は使えません。両方を押したときは早送りキーが優先されます。
+
+= Slow-motion key works
+> スローモーションキーの動作
+
+= Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.
+> ホールド: キーを押しているあいだ遅くなります。トグル: 1回押すとスローモーションがオン、次でオフ。
+
+= Slow-motion speed
+> スローモーションの速さ
+
+= How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.
+> スローモーション中にゲームがどれだけ遅く動くか: 通常の速さの4分の1、半分、または4分の3。
+
+= Full faint animation
+> きぜつアニメを最後まで
+
+= A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
+> ひんしになったポケモンは、途中で戻されるのではなく、きぜつのアニメを最後まで見せてからボールに戻ります。バトルが少し長くなります。オンライン対戦とバトルのリプレイでは使いません(両側の進行をそろえるため)。
 
 = Keep battle replays
 > バトルのリプレイを残す
@@ -1671,7 +1716,7 @@
 > ゲームキューブのゲームそのまま: 同じ速さ、同じ読みこみ時間、同じ絵、同じバグ。ゲームの中に余計なものは出ません。
 
 = The recommended improvements: a sharper, wider picture, smoother movement and shorter waits. The game's own rules (battles, bugs, purification) stay as they were. Some of these don't work yet.
-> おすすめの改善: よりくっきりしたワイドな絵、なめらかな動き、短い待ち時間。ゲーム本来のルール(戦闘、バグ、きよめ)は変わりません。一部はまだ動きません。
+> おすすめの改善: よりくっきりしたワイドな絵、なめらかな動き、短い待ち時間。ゲーム本来のルール(戦闘、バグ、リライブ)は変わりません。一部はまだ動きません。
 
 = Your own choice: starts from Original or Enhanced, and you change single settings on the Settings page.
 > 自分で選びます: オリジナルか強化から始め、せっていページで個々の設定を変えます。
@@ -2518,6 +2563,9 @@
 
 = (in the folder %s)
 > (フォルダ %s の中)
+
+= RecompLauncher installs the updates for this copy.
+> このコピーの更新はRecompLauncherがインストールします。
 
 = Check for updates when the launcher starts
 > ランチャーの起動時にアップデートを確認する
@@ -3503,6 +3551,12 @@
 = The New Game screen starts with these. Each playthrough keeps its own choices; only pictures change with Looks.
 > ニューゲーム画面はこの設定で始まります。プレイごとに自分の設定を持ち、見た目は画像だけを変えます。
 
+= Battle rules
+> バトルルール
+
+= XG rules. Choose Mega Evolution in New Game with Gen 5-7 Pokemon.
+> XGルール。ニューゲームでGen 5-7のポケモンと一緒にメガシンカを選んでください。
+
 = Preset: %s. Changing a game setting switches to Custom; volumes, window and controls never do.
 > プリセット: %s。ゲーム設定を変えるとカスタムに切りかわります。音量、ウィンドウ、操作では切りかわりません。
 
@@ -3700,6 +3754,12 @@
 
 = Browse
 > 探す
+
+= Mod Tools open
+> MODツールを開きました
+
+= Mod Tools
+> MODツール
 
 = Mods change the game's files (on top of your disc; the disc itself is never changed). A mod is only used when it is switched on here. Further down the list wins when two mods change the same thing.
 > MODはゲームのファイルを変更します(ディスクの上に重ねます。ディスク自体は変更されません)。MODはここでオンにしたときだけ使われます。2つのMODが同じものを変更するときは、リストの下のほうが優先されます。
@@ -4041,7 +4101,7 @@
 > 日本版のセーブを取りこむ...
 
 = Picture
-> Picture
+> 画像
 
 = Trainer
 > トレーナー
@@ -4097,6 +4157,57 @@
 = Delete it
 > 削除する
 
+= Move one Pokemon between this save and a save of a Nintendo DS game (Diamond to White 2) or a 3DS game (X, Y, Omega Ruby, Alpha Sapphire). From Sun, Moon, Ultra Sun and Ultra Moon a Pokemon can only come here. The save you choose never changes: a Pokemon you send goes into a new copy of it. Pick a Pokemon to see what changes before you confirm.
+> このセーブと、ニンテンドーDSのゲーム（ダイヤモンド～ホワイト2）か3DSのゲーム（X、Y、オメガルビー、アルファサファイア）のセーブの間で、ポケモンを1匹移します。サン、ムーン、ウルトラサン、ウルトラムーンからは、ここへ連れてくることだけができます。選んだセーブは変わりません。送るポケモンは、そのコピーに入ります。ポケモンを選ぶと、確定する前に変わる点を確認できます。
+
+= Choose the DS / 3DS save...
+> DS / 3DSのセーブを選ぶ...
+
+= Bring into this save
+> このセーブへ連れてくる
+
+= Send to the DS / 3DS save
+> DS / 3DSのセーブへ送る
+
+= only read, never changed
+> 読み込むだけで、変更しません
+
+= Trainer in that save: %s
+> そのセーブのトレーナー: %s
+
+= There are no Pokemon in that save.
+> そのセーブにはポケモンがいません。
+
+= In this XD save (party and PC boxes)
+> このXDのセーブ（てもちとパソコンのボックス）
+
+= In that save (party and boxes)
+> そのセーブ（手持ちとボックス）
+
+= can't go: %s
+> 送れません: %s
+
+= can't come: %s
+> 連れてこられません: %s
+
+= %s - what changes
+> %s - 変わる点
+
+= Kept: %s.
+> Kept: %s.
+
+= Pick a Pokemon on the left.
+> 左でポケモンを選んでください。
+
+= Goes to: %s
+> Goes to: %s
+
+= Send %s to a new copy of the DS / 3DS save
+> DS / 3DSのセーブの新しいコピーへ %s を送る
+
+= Bring %s into this save
+> %s をこのセーブへ連れてくる
+
 = The game does not load this save (its circle is not ticked).
 > ゲームはこのセーブを読みこみません(丸印がついていません)。
 
@@ -4116,10 +4227,13 @@
 > 複製
 
 = Edit save...
-> Edit save...
+> セーブを編集...
 
 = Change Pokemon, the trainer and the bag of this save, while the game is closed. A backup is made first.
-> Change Pokemon, the trainer and the bag of this save, while the game is closed. A backup is made first.
+> ゲームを閉じている間に、このセーブのポケモン、トレーナー、バッグを変更します。先にバックアップを作ります。
+
+= Move a Pokemon between this save and the save of a Nintendo DS or 3DS game. The save you choose is never changed.
+> このセーブと、ニンテンドーDSか3DSのゲームのセーブの間でポケモンを移します。選んだセーブは変更されません。
 
 = Export...
 > 書き出し...
@@ -4143,58 +4257,58 @@
 > 削除...
 
 = The save can't be opened for editing.
-> The save can't be opened for editing.
+> このセーブは編集用に開けません。
 
 = Edit save
-> Edit save
+> セーブを編集
 
 = Change Pokemon, the trainer and the bag. Nothing is written until you press Save changes, and a backup of the save as it is goes first.
-> Change Pokemon, the trainer and the bag. Nothing is written until you press Save changes, and a backup of the save as it is goes first.
+> ポケモン、トレーナー、バッグを変更します。「変更を保存」を押すまで何も書き込まれず、先に今のセーブのバックアップを取ります。
 
 = No changes waiting.
-> No changes waiting.
+> 保留中の変更はありません。
 
 = %d change waiting.
-> %d change waiting.
+> 保留中の変更: %d件
 
 = %d changes waiting.
-> %d changes waiting.
+> 保留中の変更: %d件
 
 = Discard changes and go back
-> Discard changes and go back
+> 変更を破棄して戻る
 
 = Undo all changes
-> Undo all changes
+> すべての変更を元に戻す
 
 = Save changes...
-> Save changes...
+> 変更を保存...
 
 = Save changes
-> Save changes
+> 変更を保存
 
 = changes the game
-> changes the game
+> ゲーム内容が変わります
 
 = no effect on the game
-> no effect on the game
+> ゲームに影響しません
 
 = The save as it is now is kept in the save's backups first, so you can always put it back.
-> The save as it is now is kept in the save's backups first, so you can always put it back.
+> 先に今のセーブをバックアップに残すので、いつでも元に戻せます。
 
 = I understand: mark this playthrough as cheats used
-> I understand: mark this playthrough as cheats used
+> 了解しました: このプレイを「チート使用」にする
 
 = Discard the changes?
-> Discard the changes?
+> 変更を破棄しますか？
 
 = The changes that were not saved are lost. The save itself is not changed.
-> The changes that were not saved are lost. The save itself is not changed.
+> 保存していない変更は失われます。セーブ自体は変わりません。
 
 = Discard
-> Discard
+> 破棄
 
 = Keep editing
-> Keep editing
+> 編集を続ける
 
 = no picture yet
 > まだ絵がありません
@@ -4547,6 +4661,9 @@
 = Keep this window open
 > このウィンドウを開いたままにする
 
+= Make a shortcut
+> ショートカットを作る
+
 = none chosen
 > 未選択
 
@@ -4598,6 +4715,9 @@
 = Game text needs the European disc pack; menus added by this port are translated.
 > ゲームの文章にはヨーロッパ版ディスクのパックが必要です。このポートが追加したメニューは翻訳されています。
 
+= Puts a shortcut on your desktop that starts the game at once with this disc, without this window.
+> このウィンドウを開かずに、このディスクですぐにゲームを始めるショートカットをデスクトップに作ります。
+
 = Getting the game ready for your PC (once, about a minute): %d%%
 > ゲームをお使いのPC向けに準備しています(一度だけ、1分ほど): %d%%
 
@@ -4615,6 +4735,15 @@
 
 = Don't start
 > 始めない
+
+= Finish the current import first.
+> 先に今の読み込みを終わらせてください。
+
+= Use Open PKX to replace your current edits.
+> 今の編集内容を置きかえるには「PKXを開く」を使ってください。
+
+= Select a base model before dropping a mesh.
+> メッシュをドロップする前にベースモデルを選んでください。
 
 = just now
 > たった今
@@ -5006,6 +5135,267 @@
 = See it in your mods
 > MODの一覧で見る
 
+= Back to assets
+> 素材に戻る
+
+= Select / move
+> 選択・移動
+
+= Reading room archives...
+> 部屋のデータを読み込み中...
+
+= No room particle files found on the disc.
+> ディスクに部屋用のパーティクルファイルがありません。
+
+= Loop
+> ループ
+
+= One shot
+> 1回
+
+= Approximate preview
+> 簡易プレビュー
+
+= This effect can skip a burst at random. Try Replay.
+> このエフェクトはランダムに発生します。表示されない場合はもう一度再生してください。
+
+= Place effect
+> エフェクトを配置
+
+= Replay
+> 再生し直す
+
+= End preview
+> プレビューを終了
+
+= Preview in room
+> 部屋でプレビュー
+
+= Preview only. End preview to restore placed effects.
+> プレビュー専用です。終了すると、配置したエフェクトが元に戻ります。
+
+= Clear search
+> 検索をクリア
+
+= Search effects or rooms
+> エフェクトや部屋を検索
+
+= No matches
+> 該当なし
+
+= Particle effects
+> パーティクルエフェクト
+
+= Converting prop in Blender...
+> Blenderでオブジェを変換中...
+
+= Room changed. Drop the model again in this room.
+> 部屋が変わりました。この部屋にもう一度モデルをドロップしてください。
+
+= Import asset...
+> 素材を読み込む...
+
+= Drop GLB or PNG here. Blender can convert .blend, FBX, OBJ and glTF.
+> GLBまたはPNGをここにドロップします。Blenderで.blend、FBX、OBJ、glTFを変換できます。
+
+= Import failed.
+> 読み込みに失敗しました。
+
+= Props
+> 小物
+
+= Textures
+> テクスチャ
+
+= Favorites
+> お気に入り
+
+= Recent
+> 最近
+
+= All rooms
+> すべての部屋
+
+= Imported
+> 読込済み
+
+= All categories
+> すべてのカテゴリ
+
+= Clear filters
+> 絞り込みを解除
+
+= Floor
+> 床
+
+= Wall
+> 壁
+
+= Trim
+> 縁取り
+
+= Exterior
+> 外壁
+
+= Ceiling
+> 天井
+
+= Doorstep
+> 敷居
+
+= Starter picks
+> おすすめ
+
+= Turn off to see every piece. Search always includes the full library.
+> オフにすると全件表示します。検索は常に全件が対象です。
+
+= Full images
+> 画像全体
+
+= Copy current surface
+> 今の面をコピー
+
+= Copy this surface's crop, size, tint and orientation to another slot.
+> この面の切り抜き・大きさ・色合い・向きを、別のわくにコピーします。
+
+= Copy to
+> コピー先
+
+= Surface copied
+> 面をコピーしました
+
+= Preview unavailable
+> プレビューなし
+
+= Drag onto the plan. Right-click to favorite.
+> 図にドラッグ。右クリックでお気に入り登録。
+
+= Drag to crop. Double-click to reset.
+> ドラッグで切り抜き、ダブルクリックでリセット。
+
+= Reset
+> リセット
+
+= Save failed. Check the file for outside changes.
+> 保存できません。外部での変更を確認してください。
+
+= Unfavorite
+> 登録解除
+
+= Favorite
+> お気に入り登録
+
+= Browse source room
+> 元の部屋を見る
+
+= Show other assets from this room.
+> この部屋のほかの素材を表示します。
+
+= Find similar
+> 似たものを探す
+
+= Search all rooms using this asset's catalog name.
+> この素材のカタログ名で、すべての部屋を検索します。
+
+= Browse effects
+> エフェクトを探す
+
+= Reset crop
+> 切り抜きを解除
+
+= Apply texture
+> テクスチャを適用
+
+= Place
+> 配置
+
+= Collision preview needs a valid room.
+> 当たり判定のプレビューには、正しい部屋が必要です。
+
+= Walkable
+> 歩ける場所
+
+= Blockers
+> 障害物
+
+= Exits
+> 出口
+
+= Skeleton fit
+> スケルトンの相性
+
+= Compare motions
+> 動きを比べる
+
+= Find similar bases
+> 似たベースを探す
+
+= Closest proportions first
+> 体形が近い順
+
+= Clear motion and weight edits before switching bases.
+> ベースを切りかえる前に、動きとウェイトの編集を消してください。
+
+= Idle
+> 待機
+
+= Physical attack
+> 物理攻撃
+
+= Special attack
+> 特殊攻撃
+
+= Faint
+> ひんし
+
+= Previous
+> 前
+
+= Current
+> 今
+
+= Unavailable
+> 使えません
+
+= Motions play in sync. Try another base and compare again to see both versions.
+> 動きは同時に再生されます。別のベースを試してもう一度比べると、両方の版を見られます。
+
+= Back to import
+> 読み込みに戻る
+
+= Item
+> どうぐ
+
+= Last battle won?
+> 直前のバトルに勝った？
+
+= Add a step to begin.
+> ステップを追加して始めます。
+
+= Select a step to edit its actions and connections.
+> ステップを選ぶと、その動作と接続を編集できます。
+
+= Player message
+> プレイヤーへのメッセージ
+
+= A queued battle begins when this story function returns.
+> 予約したバトルは、このストーリー関数が終わると始まります。
+
+= Checks the most recent battle. Run this event after the battle ends.
+> 直前のバトルを調べます。このイベントはバトルが終わったあとに実行してください。
+
+= Connections
+> 接続
+
+= End event
+> イベント終了
+
+= Set as start
+> 開始にする
+
+= Remove step
+> ステップを削除
+
 = Making the Gen 4 pack needs the plain Pokemon XD disc once. Choose it on the Disc page, press Make, then choose your Pokemon XG disc again: you can play XG afterwards
 > 第4世代パックを作るには、ふつうのポケモンXDのディスクが一度だけ必要です。ディスクのページでそれを選んで「作る」を押し、そのあとポケモンXGのディスクをもう一度選んでください。そうすればXGを遊べます
 
@@ -5111,6 +5501,774 @@
 = The converter stopped without saying why (exit code %d).
 > コンバーターは、理由を伝えずに停止しました(終了コード %d)。
 
+= Connected. Save the destination room to update this link.
+> 接続しました。このリンクを更新するには、行き先の部屋を保存してください。
+
+= Room graph
+> 部屋のつながり図
+
+= Original Agate exit
+> もとのアゲトの出口
+
+= Orre world map
+> オーレ地方の全体マップ
+
+= Departure room
+> 出発する部屋
+
+= Drag a door to a destination, or select both.
+> ドアを行き先までドラッグするか、両方を選んでください。
+
+= Filter saved rooms
+> 保存した部屋を絞り込む
+
+= Connected both ways
+> 双方向に接続
+
+= One-way connection
+> 一方通行の接続
+
+= Incoming only
+> 入ってくるだけ
+
+= In this project
+> このプロジェクト内
+
+= Existing exit
+> 今ある出口
+
+= Saved room
+> 保存した部屋
+
+= Current room
+> 今の部屋
+
+= Destinations
+> 行き先
+
+= doors
+> ドア
+
+= Player start
+> プレイヤー開始位置
+
+= This door has no walkable exit.
+> このドアには、歩いて出られる出口がありません。
+
+= No destinations
+> 行き先がありません
+
+= Connect rooms
+> 部屋をつなぐ
+
+= Save a second standalone room in Room Builder to add a destination.
+> 行き先を追加するには、ルームエディターで別の独立した部屋を保存してください。
+
+= No saved rooms match the filter.
+> 条件に合う保存した部屋がありません。
+
+= Choose a source door
+> 出発するドアを選ぶ
+
+= Choose a room
+> 部屋を選ぶ
+
+= Choose a door
+> ドアを選ぶ
+
+= Arrival door
+> 到着するドア
+
+= Return through this door
+> このドアから戻れるようにする
+
+= A new project keeps the connected rooms together. The current project stays unchanged.
+> 新しいプロジェクトに、つないだ部屋がまとめられます。今のプロジェクトは変わりません。
+
+= The return route replaces the arrival door's existing exit.
+> 戻り道は、到着するドアの今の出口を置きかえます。
+
+= The selected door's exit changes in the linked project.
+> 選んだドアの出口は、リンク先プロジェクトで変わります。
+
+= Create linked project
+> リンクプロジェクトを作成
+
+= Finish the room layout before connecting doors.
+> ドアをつなぐ前に、部屋の間取りを仕上げてください。
+
+= Connect in room graph...
+> 部屋のつながり図で接続...
+
+= Test failed.
+> テスト失敗。
+
+= Refresh
+> 更新
+
+= Check and pack
+> チェックしてパッケージ化
+
+= Edit
+> 編集
+
+= Undo
+> 取り消す
+
+= Redo
+> やり直す
+
+= Run all
+> すべて実行
+
+= Models
+> モデル
+
+= Room Builder
+> ルームエディター
+
+= Script Lab
+> スクリプトラボ
+
+= Help
+> ヘルプ
+
+= Getting started
+> はじめに
+
+= Switch tabs
+> タブを切りかえる
+
+= Focus tabs
+> タブに移動
+
+= Local mod
+> ローカルMod
+
+= Create Pokémon
+> ポケモンを作る
+
+= Stop test
+> テストを停止
+
+= Project validation
+> プロジェクトの検証
+
+= Check room connections, imports and mod conflicts. Open the report to review unused and duplicate imports. Packing runs the checks again and stops if there are problems.
+> 部屋の接続、読み込んだ素材、MODの競合を調べます。レポートを開くと、未使用や重複した素材を確認できます。パッケージ化のときも調べ直し、問題があれば中止します。
+
+= Filter projects
+> プロジェクトを絞り込む
+
+= Project
+> プロジェクト
+
+= Last result
+> 前回の結果
+
+= Actions
+> 操作
+
+= ZIP saved
+> ZIPを保存しました
+
+= No recent result
+> 最近の結果はありません
+
+= No matching projects.
+> 一致するプロジェクトがありません。
+
+= Could not create a private model preview folder.
+> 専用のプレビューフォルダーを作成できませんでした。
+
+= Cannot start %s. %s
+> %sを起動できません。%s
+
+= Cannot save weight corrections.
+> ウェイトの修正を保存できません。
+
+= Cannot save painted weights.
+> 塗ったウェイトを保存できません。
+
+= Cannot save the bone mapping.
+> ボーンの対応表を保存できません。
+
+= Cannot save motion keys.
+> モーションキーを保存できません。
+
+= Conversion failed. See %s
+> 変換に失敗しました。%sを確認してください。
+
+= No compatible bases found.
+> 合うベースが見つかりません。
+
+= Blender guide saved to %s
+> Blender用ガイドの保存先は%sです。
+
+= Could not read bone mapping suggestions.
+> ボーン対応の候補を読めませんでした。
+
+= Could not read the preview.
+> プレビューを読み込めません。
+
+= Converting model in Blender...
+> Blenderでモデルを変換中...
+
+= Base changed. Drop the mesh again on the intended model.
+> ベースが変わりました。使いたいモデルにもう一度メッシュをドロップしてください。
+
+= Import
+> インポート
+
+= Animations
+> アニメーション
+
+= Test in battle
+> バトルでテスト
+
+= Working...
+> 処理中…
+
+= Choose a model to enable animation tools.
+> モデルを選ぶと、アニメーションの道具が使えます。
+
+= Base model
+> ベースモデル
+
+= Mesh and rig
+> メッシュとリグ
+
+= Fit and materials
+> 位置合わせと質感
+
+= Review and convert
+> 確認して変換
+
+= Saved. Set the species model to models/%s.pkx.
+> 保存しました。種族のモデルに models/%s.pkx を指定してください。
+
+= Backup saved to %s
+> バックアップの保存先　%s
+
+= Choose a writable mod without another make script.
+> 書き込み可能で他の作成スクリプトがない MOD を選んでください。
+
+= Build a preview to inspect textures.
+> テクスチャを確認するにはプレビューを作ってください。
+
+= Solid colors
+> 単色
+
+= No image textures. For textured materials, embed the images and UVs in the GLB.
+> 画像テクスチャがありません。テクスチャ付きの質感には、画像とUVをGLBに埋め込んでください。
+
+= Deformation check
+> 変形チェック
+
+= No large stretches or collapses in the 16 sampled poses of slot %d.
+> わく%dの16ポーズを調べました。大きな伸びやつぶれはありません。
+
+= Slot %d, frame %.0f. Stretched faces: %u. Collapsed faces: %u.
+> わく%d、フレーム%.0f。伸びた面: %u。つぶれた面: %u。
+
+= Show flagged pose
+> 指摘されたポーズを表示
+
+= A face is flagged when an edge grows past twice its bind length or shrinks below 40%.
+> 辺の長さがバインド時の2倍を超えるか、40%未満に縮むと、その面が指摘されます。
+
+= Model library
+> モデル一覧
+
+= Search disc, packs and mods
+> ディスク、パック、MODを検索
+
+= %zu named models
+> 名前付きモデル %zu 個
+
+= Open PKX...
+> PKXを開く…
+
+= Pokémon
+> ポケモン
+
+= Other disc models
+> その他のディスクのモデル
+
+= Model import
+> モデル読み込み
+
+= Base
+> ベース
+
+= Choose a base model
+> ベースモデルを選択
+
+= Choose a mesh
+> メッシュを選ぶ
+
+= %d bones
+> ボーン %d
+
+= %d triangles
+> 三角形 %d
+
+= %d animation slot
+> アニメのわく %d 個
+
+= %d animation slots
+> アニメのわく %d 個
+
+= Animation slots
+> アニメーション枠
+
+= Hit
+> ダメージ
+
+= Base motion
+> 基本の動き
+
+= Clip library
+> クリップ一覧
+
+= Reset view
+> 視点リセット
+
+= Live view
+> ライブ表示
+
+= Grid
+> グリッド
+
+= Bones
+> ボーン
+
+= Unsaved offset
+> 未保存のオフセット
+
+= Game renderer
+> ゲーム描画
+
+= Starting renderer...
+> 描画を開始中...
+
+= Local preview
+> ローカルプレビュー
+
+= Drag to paint    Right-drag to orbit
+> ドラッグで塗る    右ドラッグで回転
+
+= Drag to orbit    Wheel to zoom
+> ドラッグで回転    ホイールで拡大縮小
+
+= Pause
+> 一時停止
+
+= Timeline
+> タイムライン
+
+= Scrub
+> 再生位置
+
+= Speed
+> 速さ
+
+= Slot
+> スロット
+
+= Skeleton comparison
+> スケルトン比較
+
+= %d of %d joints match the hierarchy
+> %d / %d 個の関節が階層に一致
+
+= Review the base joints in the inspector. Apply the mapping to verify the bind pose and preview the mesh.
+> インスペクターでベースの関節を確認し、対応表を適用してバインドポーズの確認とメッシュのプレビューをします。
+
+= Source bone
+> 元のボーン
+
+= Base joint
+> ベースの関節
+
+= Hierarchy
+> 階層
+
+= Unnamed
+> 名前なし
+
+= Unmapped
+> 未対応
+
+= Matches
+> 一致
+
+= Choose joint
+> 関節を選ぶ
+
+= Check parent
+> 親を確認
+
+= Building preview...
+> プレビューを作成中...
+
+= Choose a base to see the model here
+> ベースを選ぶと、ここにモデルが表示されます
+
+= Select a disc in the launcher to browse game models, or open a local PKX file here.
+> ランチャーでディスクを選ぶとゲームのモデルを見られます。または、ここで手元のPKXファイルを開きます。
+
+= Choose PKX file...
+> PKXファイルを選ぶ...
+
+= Search by Pokémon name or choose a starting point below. Match the stance and proportions of your mesh.
+> ポケモン名で検索するか、下から出発点を選びます。メッシュの姿勢と体形に合うものにしてください。
+
+= Upright
+> 直立
+
+= Four legs
+> 4本足
+
+= Wings
+> つばさ
+
+= Edit an animation
+> アニメーションを編集
+
+= Open Animations, choose a clip and move the playhead. Select a bone and add a key at the current frame.
+> 「アニメーション」を開き、クリップを選んで再生位置を動かします。ボーンを選び、今のフレームにキーを追加します。
+
+= Save your keys, then choose Test in battle to check the edited motion in the game.
+> キーを保存し、「バトルでテスト」で編集した動きをゲーム内で確認します。
+
+= Passed
+> 合格
+
+= Needs attention
+> 要確認
+
+= Choose a Pokémon whose skeleton and movements suit your model. Use a disc model if you plan to save the import to a mod.
+> モデルに合うスケルトンと動きのポケモンを選んでください。読み込みをMODに保存するなら、ディスクのモデルを使います。
+
+= Browse model library
+> モデル一覧を見る
+
+= Open a local PKX...
+> 手元のPKXを開く...
+
+= Disc base selected.
+> ディスクのベースを選びました。
+
+= Local PKX selected for preview.
+> プレビュー用に手元のPKXを選びました。
+
+= Match base skeleton
+> ベースの骨格に合わせる
+
+= Automatic rigging
+> 自動リギング
+
+= Use this for an unrigged mesh or a mesh with a different skeleton. The converter generates weights for the base skeleton and uses its animations.
+> リグがないメッシュや、骨格がちがうメッシュに使います。変換ツールがベース骨格用のウェイトを作り、そのアニメーションを使います。
+
+= Choose a base with similar proportions and limb placement. Check how the mesh bends in several animation slots before converting.
+> 体形や手足の位置が近いベースを選んでください。変換前に、いくつかのアニメのわくでメッシュの曲がり方を確認します。
+
+= Bind and weight your mesh to the base skeleton and export skinning and embedded images. Use bone mapping to review renamed joints.
+> メッシュをベース骨格にバインドしてウェイトを付け、スキン情報と埋め込み画像を書き出します。名前を変えた関節はボーン対応で確認します。
+
+= Export Blender skeleton
+> Blender用の骨格を書き出す
+
+= Drop your mesh here or choose a file. Open GLB directly, or use Blender to convert .blend, FBX, OBJ and glTF.
+> ここにメッシュをドロップするか、ファイルを選びます。GLBは直接開けます。.blend、FBX、OBJ、glTFはBlenderで変換します。
+
+= Choose mesh...
+> メッシュを選ぶ...
+
+= Reload mesh
+> メッシュを再読み込み
+
+= Remove mesh
+> メッシュを外す
+
+= Review bone mapping
+> ボーン対応を確認
+
+= Bone mapping
+> ボーンの対応
+
+= Review the suggested base joint for each source bone. Every bone needs a unique match with the same hierarchy, rest pose, and bind pose.
+> 元のボーンごとの候補を確認してください。各ボーンは、階層・基本ポーズ・バインドポーズが同じ関節に一対一で対応させる必要があります。
+
+= j%d (root)
+> j%d (ルート)
+
+= j%d (parent j%d)
+> j%d (親 j%d)
+
+= Source %d  %s
+> 元 %d  %s
+
+= Parent source %d
+> 親の元 %d
+
+= Apply your mapping to refresh the preview.
+> 対応表を適用するとプレビューが更新されます。
+
+= Choose a different base joint for each source bone.
+> 元のボーンごとに、別々のベース関節を選んでください。
+
+= Apply bone mapping and preview
+> 対応表を適用してプレビュー
+
+= The mesh is weighted to the base skeleton.
+> メッシュはベース骨格にウェイト付けされています。
+
+= The mesh skin matches the base rig.
+> メッシュのスキンはベースのリグと一致しています。
+
+= Automatic rigging matches the base model’s height, centers the mesh horizontally, and aligns the bottom of the mesh with the base. Use the controls below to refine the fit.
+> 自動リギングは高さをベースモデルに合わせ、横方向の中央に置き、下端をそろえます。下の操作で微調整してください。
+
+= Enable Bones in the local preview and orbit to inspect how the mesh aligns with the base skeleton.
+> ローカルプレビューでボーンを表示し、回転してメッシュがベース骨格に合っているか確認します。
+
+= Reset painted weights in Mesh and rig to change the fit.
+> 位置合わせを変えるには、「メッシュとリグ」で塗ったウェイトをリセットしてください。
+
+= Fit height to base model
+> 高さをベースに合わせる
+
+= Scale
+> 倍率
+
+= Yaw
+> ヨー
+
+= Pitch
+> ピッチ
+
+= Reset fit
+> 調整をリセット
+
+= Apply fit
+> 調整を適用
+
+= Materials
+> 質感
+
+= Texture size  %d × %d
+> テクスチャサイズ  %d × %d
+
+= %zu textures in preview
+> プレビューのテクスチャ %zu 枚
+
+= Mesh and rig converted successfully.
+> メッシュとリグを変換しました。
+
+= Apply your changes in Fit and materials.
+> 「位置合わせと質感」で変更を適用してください。
+
+= Fix the mesh or rig and build the preview again.
+> メッシュかリグを直して、もう一度プレビューを作ってください。
+
+= %d / 614400 bytes
+> %d / 614400 バイト
+
+= A successful preview is needed to check the game’s model size limit.
+> ゲームのモデルサイズ上限を確認するには、プレビューの成功が必要です。
+
+= Lower the texture size or reduce the triangle count.
+> テクスチャを小さくするか、三角形を減らしてください。
+
+= Choose a disc base to save this model as a mod recipe.
+> このモデルをMODのレシピとして保存するには、ディスクのベースを選んでください。
+
+= Restore base motions or remove borrowed motions and slot swaps before saving.
+> 保存する前に、基本の動きに戻すか、借りた動きとわくの入れかえを削除してください。
+
+= Destination
+> 保存先
+
+= Choose local mod
+> 手元のMODを選ぶ
+
+= No local mods available.
+> 手元に使えるMODがありません。
+
+= File name
+> ファイル名
+
+= Model path: models/%s.pkx
+> モデルのパス　models/%s.pkx
+
+= Use 1 to 79 letters, numbers, underscores or dashes.
+> 英数字・アンダーバー・ハイフンを1～79文字で入力してください。
+
+= Saving keeps a backup next to the mod folder.
+> 保存時にMODフォルダーと同じ階層にバックアップを作成します。
+
+= Convert model
+> モデルを変換
+
+= Copy model path
+> モデルのパスをコピー
+
+= Create Pokémon with this model
+> このモデルでポケモンを作る
+
+= Attach to open Pokémon
+> 開いているポケモンに付ける
+
+= Inspector
+> プロパティ
+
+= Triangles
+> 三角形
+
+= File size
+> ファイルサイズ
+
+= Motion keys
+> モーションキー
+
+= Previous authored key on this joint and axis
+> この関節と軸の前のキー
+
+= Next authored key on this joint and axis
+> この関節と軸の次のキー
+
+= Frame
+> フレーム
+
+= Offset
+> オフセット
+
+= Update key
+> キーを更新
+
+= Add key
+> キーを追加
+
+= Copy key
+> キーをコピー
+
+= Pause on an authored key to copy its saved offset.
+> 保存したキーで一時停止すると、そのずれをコピーできます。
+
+= Replace key
+> キーを置きかえ
+
+= Paste key
+> キーを貼り付け
+
+= Copy an authored key first.
+> 先に保存したキーをコピーしてください。
+
+= Pause to paste a key.
+> 貼り付けるには一時停止してください。
+
+= Paste onto the same kind of axis (rotation, position, or scale).
+> 同じ種類の軸（回転・位置・拡大縮小）に貼り付けてください。
+
+= This key already has the copied offset.
+> このキーにはコピーしたずれがすでにあります。
+
+= This model has reached the motion key limit.
+> このモデルは動きのキーの上限に達しました。
+
+= Replace the offset with %+.3f. Undo can restore the original.
+> ずれを %+.3f に置きかえます。元に戻すで復元できます。
+
+= Paste offset %+.3f at this frame.
+> このフレームにずれ %+.3f を貼り付けます。
+
+= Move key
+> キーを移動
+
+= Save keys
+> キーを保存
+
+= Load keys
+> キーを読込
+
+= To change stats, moves or encounters, open the Pokémon wizard. No mesh is required.
+> 能力値・わざ・出現を変えるには、ポケモンのウィザードを開きます。メッシュは不要です。
+
+= Create or edit Pokémon
+> ポケモンを作成・編集
+
+= Import model
+> モデルをインポート
+
+= Inspect model
+> モデルを確認
+
+= Skeleton
+> スケルトン
+
+= Base model: %s
+> ベースモデル　%s
+
+= Use Import for automatic rigging or a matching skeleton. GLB opens directly. Blender can convert .blend, FBX, OBJ and glTF.
+> 自動リギングや同じ骨格なら「読み込み」を使います。GLBは直接開けます。.blend、FBX、OBJ、glTFはBlenderで変換できます。
+
+= Reload
+> 再読み込み
+
+= Motion
+> 動き
+
+= Texture size
+> テクスチャサイズ
+
+= Slot %d of %d
+> わく %d / %d
+
+= Slot %d of %d   /   %d file clips
+> スロット %d / %d　クリップ数 %d
+
+= Borrowed motion
+> 流用した動き
+
+= Other slot
+> 別のスロット
+
+= Borrow other slot from PKX...
+> PKXの別のスロットを流用…
+
+= Borrowing %d from %s
+> スロット%dの流用元　%s
+
+= Swap slots
+> スロットを入れ替える
+
+= Swap after assignment   %s
+> 割り当て後の入れ替え　%s
+
+= Restore base motions
+> 基本の動きに戻す
+
+= Choose destination
+> 保存先を選択
+
+= Save motion keys with a disc base.
+> ディスクのベースモデルとモーションキーを保存します。
+
+= Save a disc base and your GLB as a recipe. Borrowed motions and swaps are preview only.
+> ディスクのベースと GLB をレシピとして保存します。借用と入れ替えはプレビュー専用です。
+
+= Use letters A-Z, numbers, underscores or dashes.
+> 英字A-Z、数字、アンダースコア、ハイフンを使用してください。
+
+= Select your local mod folder to enable saving.
+> 保存するにはローカルMODフォルダーを選んでください。
+
+= Re-convert model
+> モデルを再変換
+
 = the mod
 > MOD
 
@@ -5147,8 +6305,44 @@
 = the launcher is still reading the disc; try again in a moment
 > ランチャーはまだディスクを読んでいます。少ししてからもう一度お試しください
 
+= No files moved. The import changed, is in use, or its destination is unavailable: %s
+> ファイルは移動していません。素材が変更されたか使用中、または移動先が使えません: %s
+
+= Stopped because the import or destination changed: %s
+> 素材か移動先が変わったので中止しました: %s
+
+= Stopped at %s: %s
+> %s で中止しました: %s
+
+= Restored: %s
+> 復元しました: %s
+
+= Moved to backup: %s
+> バックアップへ移動しました: %s
+
 = Checked "%s" before switching it on: nothing wrong found.
 > オンにする前に "%s" をチェックしました: 問題は見つかりませんでした。
+
+= Review unused and duplicate imports
+> 未使用・重複した素材を確認
+
+= Select imports to move to a backup outside the mods directory. Restore backed-up imports here.
+> MODフォルダ外のバックアップに移す素材を選びます。移した素材はここで復元できます。
+
+= Project imports
+> プロジェクトの素材
+
+= Unavailable for cleanup
+> 整理できない素材
+
+= Backed-up imports
+> バックアップした素材
+
+= Move selected to backup
+> 選んだものをバックアップへ
+
+= Restore selected
+> 選んだものを復元
 
 = Pack: %s
 > まとめ: %s
@@ -5212,6 +6406,9 @@
 
 = Switch it on
 > オンにする
+
+= Show finding folder
+> 該当フォルダを表示
 
 = Show the zip
 > zipを表示する
@@ -5462,6 +6659,375 @@
 = Download %d...
 > %d 個ダウンロードする...
 
+= Gen 4
+> 第4世代
+
+= Gen 5
+> 第5世代
+
+= Gen 6
+> 第6世代
+
+= Gen 7
+> 第7世代
+
+= Alola
+> アローラ
+
+= Create a room
+> 部屋を作る
+
+= Select a game disc in the launcher to start building.
+> ランチャーでゲームディスクを選択してください。
+
+= Build a room, check clearances in Walk, then choose Play to try it in game.
+> 部屋を作り、「歩く」で通り道を確認してから「プレイ」でゲーム内で試します。
+
+= Unsaved room available
+> 未保存の部屋があります
+
+= Recover draft
+> 下書きを復元
+
+= The draft could not be opened. Your saved rooms are unchanged.
+> 下書きを開けませんでした。保存した部屋は変わりません。
+
+= Discard draft
+> 下書きを破棄
+
+= Delete this unsaved room draft?
+> この未保存の部屋の下書きを削除しますか？
+
+= Delete draft
+> 下書きを削除
+
+= Empty room
+> 空の部屋
+
+= Draw a floor plan
+> 間取りを描く
+
+= Reading room
+> 読書室
+
+= Start with four walls and a door. Pick furniture and click to place it.
+> 壁とドアがある部屋です。家具を選び、クリックして配置します。
+
+= Click to add corners. Close the outline to build the walls.
+> クリックで角を追加し、輪郭を閉じると壁ができます。
+
+= Explore a furnished example. Move a chair or change the floor.
+> 家具のある部屋です。椅子の移動や床の変更を試しましょう。
+
+= Furnish a room
+> 家具を置く
+
+= Start drawing
+> 描き始める
+
+= Edit example
+> 作例を編集
+
+= Edit a game room
+> ゲーム内の部屋を編集
+
+= Place people and chests in an existing room.
+> 既存の部屋に人物や宝箱を配置します。
+
+= Discard changes
+> 変更を破棄
+
+= Room ID
+> 部屋ID
+
+= Save room
+> 部屋を保存
+
+= Saved
+> セーブ日時
+
+= Build
+> 建築
+
+= Edit and furnish the room.
+> 部屋を編集して家具を置きます。
+
+= Walk
+> 歩く
+
+= Check the floor and collision inside the editor.
+> エディター内で床と当たり判定を確認します。
+
+= Finish the room layout to walk through it.
+> 歩いて確認するには、部屋の間取りを仕上げてください。
+
+= Test in game from the walk marker on a temporary card.
+> 一時メモリーカードで、歩行マーカーの位置からゲームで試します。
+
+= Test in game from the entrance on a temporary card.
+> 一時メモリーカードで、入口からゲームで試します。
+
+= Earlier draft kept
+> 前の下書きを残しました
+
+= Backup failed
+> バックアップに失敗
+
+= Backing up...
+> バックアップ中...
+
+= Draft backed up
+> 下書きをバックアップしました
+
+= Automatic backup paused. Recover or discard the previous draft on the room home screen.
+> 自動バックアップは停止中です。部屋のホーム画面で前の下書きを復元か破棄してください。
+
+= No space nearby for a copy.
+> 近くにコピーを置く場所がありません。
+
+= Use letters, numbers and underscores.
+> 半角英数字とアンダースコアを使ってください。
+
+= Click the floor to move the start marker. Play opens the game at that spot.
+> 床をクリックして開始マーカーを移動します。「プレイ」はその場所から始まります。
+
+= Choose a destination under the preview. Use Select / move to drag a door.
+> プレビューの下で行き先を選びます。ドアを動かすには「選択／移動」を使います。
+
+= Pick a piece of furniture, then click inside the floor plan. Drag a corner to resize the room.
+> 家具を選び、間取りをクリックします。角をドラッグすると部屋の大きさを変更できます。
+
+= Click corners, then click the first point to finish.
+> 角を順にクリックし、最初の点をクリックして閉じます。
+
+= Click both ends of a wall.
+> 壁の両端をクリックします。
+
+= Click an outer wall. The first door sets the entrance.
+> 外壁をクリックします。最初のドアが入口になります。
+
+= Click inside the room to place an effect. R rotates. Esc finishes.
+> 部屋の中をクリックして配置。Rで回転、Escで終了。
+
+= Click inside the room to place the group. R rotates. Esc finishes.
+> 部屋の中をクリックしてグループを置きます。Rで回転、Escで終了。
+
+= Click to place furniture. R rotates. Esc finishes.
+> クリックで家具を配置。Rで回転、Escで終了。
+
+= Drag to move. Shift-click to group. R rotates. Ctrl+D duplicates. I samples a piece.
+> ドラッグで移動。Shift+クリックでグループ化。Rで回転。Ctrl+Dで複製。Iで家具をスポイト。
+
+= Bookcase
+> 本棚
+
+= Chair
+> 椅子
+
+= Table
+> テーブル
+
+= Sofa
+> ソファ
+
+= Side table
+> サイドテーブル
+
+= Counter
+> カウンター
+
+= Rug
+> ラグ
+
+= Shelves
+> 棚
+
+= Walk test
+> 歩行テスト
+
+= Move with WASD, the arrow keys or the left stick. The marker stops at walls and solid furniture.
+> WASD、矢印キー、左スティックで移動します。壁や固い家具の前で止まります。
+
+= Choose a clear spot on the floor to start walking.
+> 歩き始める場所として、床の空いた所を選んでください。
+
+= Reset to entrance
+> 入口にもどる
+
+= Back to building
+> 作成に戻る
+
+= Asset browser
+> 素材一覧
+
+= Furniture groups
+> 家具グループ
+
+= Draw floor
+> 床を描く
+
+= Door
+> ドア
+
+= Furniture
+> 家具
+
+= Rotate
+> 回転
+
+= Floor plan
+> 間取り
+
+= Snap
+> 間隔
+
+= Zoom
+> ズーム
+
+= Collision preview
+> 当たり判定プレビュー
+
+= Collision
+> 当たり判定
+
+= Close outline
+> 輪郭を閉じる
+
+= Smart snap
+> スマートスナップ
+
+= Align furniture with nearby centers as you drag.
+> ドラッグ中、近くの中心に家具をそろえます。
+
+= Eyedropper
+> スポイト
+
+= Entrance
+> 入口
+
+= Agate
+> アゲト
+
+= Move all group pieces inside the room.
+> グループのすべての家具を部屋の中に移動してください。
+
+= 3D preview
+> 3Dプレビュー
+
+= Local preview while game loads
+> ゲーム読み込み中はローカル表示
+
+= Slow motion
+> スローモーション
+
+= Click three or more corners on the grid to preview your room.
+> グリッド上で角を3つ以上クリックすると部屋が表示されます。
+
+= Use Undo to remove the last point. Choose Close outline to finish.
+> 元に戻すと最後の点が消えます。「輪郭を閉じる」で完了します。
+
+= Walk marker   /   Right-drag to orbit
+> 歩行マーカー   /   右ドラッグで回転
+
+= Click to place   /   Right-drag to orbit
+> クリックで配置   /   右ドラッグで回転
+
+= Drag a marker to move   /   Right-drag to orbit
+> マーカーをドラッグで移動   /   右ドラッグで回転
+
+= Orbit
+> 回転
+
+= Tilt
+> かたむき
+
+= Show ceiling
+> 天井を表示
+
+= Remove ceiling
+> 天井を削除
+
+= Door destination
+> ドアの行き先
+
+= Find a room by name or ID
+> 名前かIDで部屋を検索
+
+= Reading rooms from disc...
+> ディスクから部屋を読み込み中...
+
+= No matching rooms
+> 一致する部屋はありません
+
+= Start with entrance 0. Test the exit in game to check the landing spot.
+> まず入口0を使います。ゲームで出口を試し、出る位置を確認してください。
+
+= Player starts here
+> プレイヤーはここから開始
+
+= Start player here
+> ここから開始する
+
+= Particle effect
+> パーティクルエフェクト
+
+= Height
+> たかさ
+
+= Placed effects
+> 配置済みのエフェクト
+
+= pieces selected
+> 個の家具を選択中
+
+= Rotate group
+> グループを回転
+
+= Delete group
+> グループを削除
+
+= Save as furniture group
+> 家具グループとして保存
+
+= Box
+> 直方体
+
+= Mesh
+> メッシュ
+
+= Save selection
+> 選択を保存
+
+= selected
+> 個選択
+
+= Group name
+> グループ名
+
+= Use up to 40 letters, numbers, spaces, hyphens or underscores.
+> 英数字・空白・ハイフン・アンダーバーを40文字まで使えます。
+
+= Save group
+> グループを保存
+
+= Could not save the group. Check the name is unused and its models are available.
+> グループを保存できませんでした。名前が未使用で、モデルが使えるか確認してください。
+
+= Shift-click furniture in the floor plan to select a group to save.
+> 間取り図の家具をShift+クリックして、保存するグループを選びます。
+
+= Saved groups
+> 保存したグループ
+
+= Select a group, then click the floor to place it. Press R to rotate.
+> グループを選び、床をクリックして置きます。Rで回転。
+
+= No saved groups
+> 保存したグループはありません
+
+= Could not open the group. Check its files and imported models.
+> グループを開けませんでした。ファイルと読み込んだモデルを確認してください。
+
 = When and where it happened, and which version of the game program was running.
 > いつ、どこで起きたか、そしてどのバージョンのゲームプログラムが動いていたか。
 
@@ -5579,6 +7145,732 @@
 = Could not delete the report (%s). Is one of its files open in another program?
 > レポートを削除できませんでした(%s)。ファイルの1つがほかのプログラムで開かれていませんか?
 
+= Choose an asset file under 16 MB.
+> 16MB未満の素材ファイルを選んでください。
+
+= Choose a mono or stereo WAV file for the cry.
+> 鳴き声にはモノラルかステレオのWAVファイルを選んでください。
+
+= Choose an 8-bit, non-interlaced PNG no larger than 4096 pixels on either side.
+> 縦横4096ピクセル以下の8ビット非インターレースPNGを選んでください。
+
+= The saved mod is missing an original project file.
+> 保存したMODに元のプロジェクトファイルがありません。
+
+= Enter a unique species name of up to 48 UTF-8 bytes.
+> UTF-8で48バイト以内の、重複しない種族名を入力してください。
+
+= Enter a valid mod folder name.
+> 正しいMODフォルダ名を入力してください。
+
+= Choose a base species from your disc.
+> ディスクからベースの種族を選んでください。
+
+= Choose valid Pokémon types.
+> 正しいポケモンのタイプを選んでください。
+
+= Choose abilities available on your disc.
+> ディスクにあるとくせいを選んでください。
+
+= Choose a move and a level from 1 to 100 for every learnset entry.
+> おぼえる一覧の各欄に、わざと1～100のレベルを指定してください。
+
+= Choose a valid evolution method.
+> 正しい進化方法を選んでください。
+
+= Choose a target species for every evolution.
+> 各進化の進化先を選んでください。
+
+= Choose a level or stone for the evolution.
+> 進化のレベルか石を選んでください。
+
+= Convert a mesh using a disc base before attaching it.
+> 付ける前に、ディスクのベースでメッシュを変換してください。
+
+= Could not write the local rebuild recipe.
+> 再作成用のレシピを書き込めませんでした。
+
+= Choose a mod and a Pokémon to reopen.
+> 開き直すMODとポケモンを選んでください。
+
+= Save changes before packing this version.
+> この版をまとめる前に変更を保存してください。
+
+= Choose a disc, a species name and a valid mod folder name.
+> ディスク、種族名、正しいMODフォルダ名を指定してください。
+
+= Wait for the mod checker to finish.
+> MODのチェックが終わるまでお待ちください。
+
+= A mod already uses that folder name.
+> そのフォルダ名は別のMODが使っています。
+
+= The mod changed on disk. Reopen it before saving.
+> ディスク上のMODが変更されています。保存する前に開き直してください。
+
+= Could not create a staging folder.
+> 作業用フォルダを作れませんでした。
+
+= The mod checker found a problem. See the launcher log.
+> MODのチェックで問題が見つかりました。ランチャーのログを確認してください。
+
+= Choose a backup folder without links.
+> リンクを含まないバックアップフォルダを選んでください。
+
+= Original mod kept at %s
+> 元のMODは %s に残しました
+
+= Saved %s
+> %s を保存しました
+
+= Saved %s. Original kept in %s
+> %s を保存しました。元のものは %s にあります
+
+= Identity
+> 基本情報
+
+= Typing and stats
+> タイプと能力値
+
+= Moves and evolutions
+> わざと進化
+
+= Appearance and cry
+> 見た目と鳴き声
+
+= Encounters
+> 出現
+
+= Review and save
+> 確認して保存
+
+= Edit Pokémon
+> ポケモンを編集
+
+= Open Pokémon…
+> ポケモンを開く…
+
+= Search Pokémon or mods
+> ポケモンやMODを検索
+
+= Local mods
+> 手元のMOD
+
+= Pokémon on the disc
+> ディスクのポケモン
+
+= Edit saved Pokémon
+> 保存したポケモンを編集
+
+= Unsaved changes
+> 未保存の変更
+
+= Create another Pokémon
+> 別のポケモンを作る
+
+= Discard unsaved changes?
+> 未保存の変更を破棄しますか？
+
+= Switching Pokémon will discard your current changes.
+> ポケモンを切りかえると、今の変更は破棄されます。
+
+= Pokémon name
+> ポケモンの名前
+
+= Mod folder name
+> MODフォルダ名
+
+= Base species
+> ベースの種族
+
+= The base supplies the original model, pictures and cry until you add your own.
+> 自分のものを追加するまで、モデル・画像・鳴き声はベースのものを使います。
+
+= Pokédex category
+> ずかんの分類
+
+= Height (tenths of a metre)
+> 高さ（10分の1メートル）
+
+= Weight (tenths of a kilogram)
+> 重さ（10分の1キロ）
+
+= Pokédex description
+> ずかんの説明文
+
+= Some text is shared on the disc. Only this Pokémon's own messages can be edited here.
+> 一部の文章はディスクで共用されています。ここで直せるのは、このポケモン専用のメッセージだけです。
+
+= Primary type
+> タイプ1
+
+= Secondary type
+> タイプ2
+
+= Ability 1
+> とくせい1
+
+= Ability 2
+> とくせい2
+
+= Base stats
+> 種族値
+
+= Level-up moves
+> レベルアップで覚えるわざ
+
+= Level
+> レベル
+
+= Remove
+> 削除
+
+= Add move
+> わざを追加
+
+= Evolutions
+> 進化
+
+= Original evolution method %d
+> 元の進化方法 %d
+
+= Method
+> 方法
+
+= Stone
+> 石
+
+= Evolves into
+> 進化先
+
+= Add evolution
+> 進化を追加
+
+= Battle model
+> バトルモデル
+
+= Import model...
+> モデルを読み込む...
+
+= Attach the converted model
+> 変換したモデルを付ける
+
+= Keep custom model
+> 独自モデルを保持
+
+= Restore disc model
+> ディスクのモデルに戻す
+
+= Uses the original disc model.
+> ディスクの元のモデルを使います。
+
+= Custom model: %s
+> 独自モデル: %s
+
+= Convert a mesh with a disc base in Import to attach it here.
+> 「読み込み」でディスクのベースを使ってメッシュを変換すると、ここに付けられます。
+
+= Choose WAV...
+> WAVを選ぶ...
+
+= Choose PNG...
+> PNGを選ぶ...
+
+= Undo change
+> 変更を元に戻す
+
+= Selected: %s
+> 選択中: %s
+
+= Custom cry
+> 独自の鳴き声
+
+= Custom image
+> 独自の画像
+
+= Original cry
+> 元の鳴き声
+
+= Original image
+> 元の画像
+
+= Enter a Pokémon name to continue.
+> 続けるにはポケモンの名前を入力してください。
+
+= Enable the mod when starting a new playthrough. You can use the species in trainer teams and encounter data.
+> 新しくゲームを始めるときにMODを有効にしてください。トレーナーのてもちや出現データでこの種族を使えます。
+
+= The package rebuilds the attached model from the player's own disc.
+> 付けたモデルは、遊ぶ人のディスクから作り直されます。
+
+= Choose a readable XD disc to load the Pokémon, moves, abilities and stones.
+> ポケモン、わざ、とくせい、石を読み込むには、読めるXDのディスクを選んでください。
+
+= Species preview
+> 種族のプレビュー
+
+= New Pokémon
+> 新しいポケモン
+
+= Saved model from %s
+> %s の保存モデル
+
+= Test in battle uses the saved version.
+> 「バトルでテスト」は保存した版を使います。
+
+= Use Test in battle on the review step to see the saved model in game.
+> 確認の画面で「バトルでテスト」を使うと、保存したモデルをゲームで見られます。
+
+= Build the converted model preview to attach it.
+> 付けるには、変換したモデルのプレビューを作ってください。
+
+= HP
+> HP
+
+= Attack
+> こうげき
+
+= Defense
+> ぼうぎょ
+
+= Sp. Atk
+> とくこう
+
+= Sp. Def
+> とくぼう
+
+= Base stat total: %d
+> 種族値の合計: %d
+
+= Level-up moves: %d
+> レベルアップわざ: %d
+
+= Evolutions: %d
+> 進化: %d
+
+= Custom pictures and sounds: %d / 3
+> 独自の画像と音: %d / 3
+
+= Encounter assignments: %d
+> 出現の割り当て: %d
+
+= Mod saved
+> MODを保存しました
+
+= The Pokémon project contains an unreadable data file.
+> ポケモンのプロジェクトに読めないデータファイルがあります。
+
+= Could not read the Pokémon project.
+> ポケモンのプロジェクトを読めませんでした。
+
+= Choose a local mod folder without links.
+> リンクを含まない手元のMODフォルダを選んでください。
+
+= Choose a readable XD disc before opening a Pokémon.
+> ポケモンを開く前に、読めるXDのディスクを選んでください。
+
+= The Pokémon was not found on this disc.
+> このディスクにはそのポケモンが見つかりません。
+
+= Another mod already uses this override's folder name.
+> この上書き用のフォルダ名は別のMODが使っています。
+
+= Choose a Pokémon defined once in a local mod.
+> 手元のMODで一度だけ定義されたポケモンを選んでください。
+
+= Opened %s
+> %s を開きました
+
+= Reopen the Pokémon using the current disc.
+> 今のディスクでポケモンを開き直してください。
+
+= Enter a species name of up to 48 UTF-8 bytes.
+> UTF-8で48バイト以内の種族名を入力してください。
+
+= This message is shared by the disc and cannot be changed here.
+> このメッセージはディスクで共用のため、ここでは変更できません。
+
+= Choose a value for every move and evolution entry.
+> わざと進化のすべての欄に値を指定してください。
+
+= This model uses an edited build script. Keep it or edit the script directly.
+> このモデルは編集されたビルドスクリプトを使っています。そのまま使うか、スクリプトを直接編集してください。
+
+= This model recipe belongs to a mod with multiple Pokémon.
+> このモデルのレシピは、複数のポケモンを含むMODのものです。
+
+= Choose an encounter slot from an installed Poké Spot pool.
+> 入っているポケスポットの出現わくを選んでください。
+
+= Only one Pokémon can be assigned to each slot.
+> 1つのわくに割り当てられるポケモンは1匹だけです。
+
+= Set a level range from 1 to 100 with the minimum first.
+> レベルは1～100で、最小値を先に指定してください。
+
+= Set a bait consumption rate from 1 to 65535 steps.
+> エサの消費間隔は1～65535歩にしてください。
+
+= Set each encounter chance from 1% to 100%.
+> 各出現率は1%～100%にしてください。
+
+= Give the Pokémon a name before assigning it to an encounter.
+> 出現に割り当てる前に、ポケモンに名前を付けてください。
+
+= Each Pokémon can appear only once in this Poké Spot pool.
+> このポケスポットの出現グループでは、同じポケモンは1回だけです。
+
+= Set the assigned encounter chances to a total of 100%.
+> 割り当てた出現率の合計を100%にしてください。
+
+= Leave at least 1% for every unassigned encounter.
+> 未割り当ての出現には1%以上を残してください。
+
+= The saved Poké Spot assignments could not be read.
+> 保存したポケスポットの割り当てを読めませんでした。
+
+= Use a spot name, optional pack group and slot number, plus minimum level, maximum level, chance, bait rate and optional Pokémon when assigning an encounter.
+> 出現を割り当てるときは、スポット名（任意でパックのグループと番号）に加え、最小レベル、最大レベル、出現率、エサの消費間隔、任意でポケモンを指定してください。
+
+= This mod already has a different assignment at the %s Poké Spot.
+> このMODは、ポケスポット「%s」に別の割り当てがすでにあります。
+
+= %s Poké Spot. %s
+> ポケスポット「%s」。%s
+
+= Select a pool and slot to choose its Pokémon. Unassigned encounters share the remaining chance within that pool.
+> グループとわくを選んでポケモンを指定します。未割り当ての出現は、そのグループの残りの確率を分け合います。
+
+= Rock
+> いわ
+
+= Oasis
+> オアシス
+
+= Cave
+> ドーインド
+
+= Poké Spot
+> ポケスポット
+
+= Standard
+> 標準
+
+= Encounter pool
+> 出現グループ
+
+= Choose a readable XD disc to view this spot's encounter slots.
+> このスポットの出現わくを見るには、読めるXDのディスクを選んでください。
+
+= Install the matching Pokémon asset pack to view these slots.
+> このわくを見るには、対応するポケモン素材パックを入れてください。
+
+= Remove assignments in this pool
+> このグループの割り当てを削除
+
+= Some saved slots are missing from this pack. Their assignments are kept but inactive.
+> このパックにない保存済みのわくがあります。割り当ては残りますが無効です。
+
+= Remove inactive assignments in this pool
+> このグループの無効な割り当てを削除
+
+= Levels
+> レベル
+
+= Chance
+> 出現率
+
+= Default: %s, Lv. %d–%d (%d%%), %u steps per Poké Snack
+> 初期値: %s、Lv. %d～%d（%d%%）、ポケスナック1個あたり%u歩
+
+= Replacement Pokémon
+> 置きかえるポケモン
+
+= Search Pokémon
+> ポケモンを検索
+
+= Minimum level
+> 最小レベル
+
+= Maximum level
+> 最大レベル
+
+= Chance in this pool (%)
+> このグループでの出現率（%）
+
+= Steps per Poké Snack
+> ポケスナック1個あたりの歩数
+
+= Wild encounter testing is unavailable here.
+> ここでは野生の出現テストはできません。
+
+= Stop the running test before starting another.
+> 別のテストを始める前に、実行中のテストを止めてください。
+
+= Test wild encounter
+> 野生の出現をテスト
+
+= Remove assignment
+> 割り当てを削除
+
+= Find a function
+> 関数を検索
+
+= No matching functions.
+> 一致する関数はありません。
+
+= Paste inside a story function.
+> ストーリー関数の中に貼り付けてください。
+
+= Copy example
+> 例をコピー
+
+= Copied to clipboard.
+> クリップボードにコピーしました。
+
+= Could not copy to clipboard.
+> クリップボードにコピーできませんでした。
+
+= Saved rooms
+> 保存した部屋
+
+= Choose a project created with New room.
+> 「新しい部屋」で作成したプロジェクトを選んでください。
+
+= Rooms you save will appear here.
+> 保存した部屋がここに表示されます。
+
+= Create gift mod
+> ギフトModを作成
+
+= Cannot create visitor-gift. Check for an existing folder.
+> visitor-gift を作成できません。既存のフォルダーを確認してください。
+
+= New room
+> 新しい部屋
+
+= Open design
+> 設計を開く
+
+= Scripts
+> スクリプト
+
+= Open or create
+> 開く・作成
+
+= Choose a local mod and a valid file name.
+> ローカルModと有効なファイル名を選択してください。
+
+= Test cases
+> テスト条件
+
+= Bag full
+> バッグがいっぱい
+
+= Already taken
+> 受け取り済み
+
+= At start
+> 開始時
+
+= Bag has space
+> バッグに空きあり
+
+= No battle
+> バトルなし
+
+= Won
+> 勝ち
+
+= Lost
+> 負け
+
+= Previous battle
+> 前のバトル
+
+= Temporary items and flags. No save file is used.
+> 一時的な道具とフラグを使用します。セーブデータは使いません。
+
+= The event script is too large to save.
+> イベントスクリプトが大きすぎて保存できません。
+
+= Could not update the project's script settings or flags.
+> プロジェクトのスクリプト設定やフラグを更新できませんでした。
+
+= Revert
+> 元に戻す
+
+= Run all three cases with temporary items and flags.
+> 一時的な道具とフラグを使って、3つのケースをすべて実行します。
+
+= Add step
+> ステップを追加
+
+= This file contains custom Luau. Create a new script to build a visual event.
+> このファイルには独自のLuauがあります。ビジュアルイベントを作るには、新しいスクリプトを作成してください。
+
+= Run history
+> 実行履歴
+
+= No script errors in the three test cases.
+> 3つのテストケースでスクリプトのエラーはありません。
+
+= Step
+> ステップ
+
+= Test result
+> テスト結果
+
+= Run completed
+> 実行完了
+
+= No message
+> メッセージなし
+
+= Before / after
+> 実行前 / 実行後
+
+= Value
+> 値
+
+= After
+> 実行後
+
+= Super Potion
+> いいきずぐすり
+
+= Queued battle
+> 予約したバトル
+
+= API reference
+> APIリファレンス
+
+= Load room
+> 部屋を読み込む
+
+= Check the disc, room name and object file.
+> ディスク、部屋名、オブジェクトファイルを確認してください。
+
+= Scene
+> シーン
+
+= Find object...
+> オブジェクトを検索...
+
+= People
+> 人物
+
+= Chests
+> 宝箱
+
+= Floor ID
+> 部屋ID
+
+= Layers
+> レイヤー
+
+= Walkable floor
+> 歩行可能な床
+
+= Camera paths
+> カメラ経路
+
+= Right drag to orbit. Middle drag to pan. Scroll to zoom.
+> 右ドラッグで回転、中央ドラッグで移動、ホイールで拡大縮小。
+
+= Load a room from the disc. Choose a local mod to save changes.
+> ディスクから部屋を読み込みます。保存先のローカルModを選んでください。
+
+= Center the view on a walkable floor.
+> 歩ける床を中央にしてください。
+
+= Add chest
+> 宝箱を追加
+
+= Add person
+> 人物を追加
+
+= Check data/story_flags.json and the flag names.
+> data/story_flags.json とフラグ名を確認してください。
+
+= Select
+> 選択
+
+= Move
+> 移動
+
+= Test from here
+> ここからテスト
+
+= Show capture
+> 画像を表示
+
+= Add camera key
+> カメラキーを追加
+
+= Remove key
+> キーを削除
+
+= Preview
+> プレビュー
+
+= Key time
+> キー時刻
+
+= Game view captures the current edits. Refresh after changes.
+> ゲーム画面には現在の編集内容が反映されます。変更後は更新してください。
+
+= Drag an axis to move. Shift for fine adjustments. F to focus.
+> 軸をドラッグして移動。Shiftで微調整。Fで中央に表示。
+
+= On walkable floor
+> 歩ける床の上
+
+= Check floor placement
+> 床の位置を確認
+
+= Select a person or chest to edit its properties.
+> 人物または宝箱を選択すると、プロパティを編集できます。
+
+= On room entry
+> 入室時
+
+= Once per save
+> セーブごとに一度
+
+= Create arrival script
+> 入室スクリプト作成
+
+= Transform
+> 変形
+
+= Focus
+> 中央に表示
+
+= Snap to floor
+> 床に合わせる
+
+= Facing
+> 向き
+
+= Quantity
+> 個数
+
+= Model
+> モデル
+
+= Properties
+> プロパティ
+
+= Name
+> Name
+
+= Opened flag
+> 開封フラグ
+
+= Talk script
+> 会話スクリプト
+
 = a phone app cannot start another program
 > スマートフォンのアプリは別のプログラムを起動できません
 
@@ -5639,6 +7931,312 @@
 = Shortcut made: %s
 > ショートカットを作りました: %s
 
+= Build your first mod
+> 最初のMODを作る
+
+= Dismiss guide
+> ガイドを閉じる
+
+= Select your game disc in the launcher to build rooms or preview models from the disc.
+> 部屋を作ったりディスクのモデルを見たりするには、ランチャーでゲームディスクを選んでください。
+
+= Choose Reading room to explore a furnished example, then move a piece of furniture and try Walk.
+> 「読書室」を選んで家具付きの見本を見てから、家具を1つ動かして「歩く」を試してみましょう。
+
+= Open Room Builder
+> ルームエディターを開く
+
+= Import a mesh or open Create Pokémon to edit a species, change its moves and add wild encounters.
+> メッシュを読み込むか「ポケモンを作る」を開くと、種族の編集、わざの変更、野生の出現の追加ができます。
+
+= Open Models
+> モデルを開く
+
+= Choose Create gift mod to open a starter script. Press F5 to run its test cases and inspect the results.
+> 「ギフトModを作成」で初期スクリプトを開きます。F5でテストケースを実行し、結果を確認してください。
+
+= Open Script Lab
+> スクリプトラボを開く
+
+= Select a saved project and choose Check this mod. Review the report, then use Pack for sharing to make a ZIP.
+> 保存したプロジェクトを選び「このMODをチェック」します。レポートを確認してから「共有用にまとめる」でZIPを作ります。
+
+= Open Check and pack
+> チェックとパッケージ化を開く
+
+= Choose a Poké Spot encounter first.
+> 先にポケスポットの出現を選んでください。
+
+= Starting game with a temporary card...
+> 一時メモリーカードで起動中…
+
+= Could not start test.
+> テストを開始できません。
+
+= Test finished.
+> テスト終了。
+
+= Cannot read the room's particle files.
+> 部屋のパーティクルファイルを読めません。
+
+= Some effects could not be displayed.
+> 一部のエフェクトを表示できませんでした。
+
+= Some models could not be displayed.
+> 一部のモデルを表示できませんでした。
+
+= Drag to move. Shift-click to select more.
+> ドラッグで移動。Shift+クリックで追加選択。
+
+= Weight review
+> ウェイトの確認
+
+= Show bone weights
+> ボーンのウェイトを表示
+
+= Bone j%d
+> ボーン j%d
+
+= Hide heatmap
+> ヒートマップを隠す
+
+= 0% influence
+> 影響 0%
+
+= Move to j%d
+> j%d へ移す
+
+= Paint weights
+> ウェイトを塗る
+
+= Paint on the mesh to transfer influence inside the brush. The preview updates after each stroke.
+> メッシュに塗ると、ブラシ内の影響が移ります。ひと塗りごとにプレビューが更新されます。
+
+= Brush radius %d%%
+> ブラシの半径 %d%%
+
+= Brush limit reached. Undo strokes or reset weights to continue.
+> ブラシの上限に達しました。塗りを取り消すか、ウェイトをリセットしてください。
+
+= Apply weight correction
+> ウェイト修正を適用
+
+= Transfer the selected percentage across the mesh.
+> 選んだ割合をメッシュ全体に移します。
+
+= Reset this bone
+> このボーンをリセット
+
+= Undo paint stroke
+> 塗りを元に戻す
+
+= Clear paint strokes
+> 塗りをすべて消す
+
+= Corrected bones: %zu
+> 修正したボーン: %zu
+
+= Reset all weights
+> すべてのウェイトをリセット
+
+= Egg
+> タマゴ
+
+= its data is damaged (the record's own check failed)
+> データが壊れています（データ自体のチェックに失敗）
+
+= it is marked as a bad egg
+> ダメタマゴになっています
+
+= eggs can't be traded
+> タマゴは交換できません
+
+= this is not a Pokemon number the game knows
+> ゲームが知らないポケモン番号です
+
+= needs the Gen 5-7 Pokemon pack (Extra assets), turned on in this save's game
+> このセーブのゲームで、第5～7世代のポケモンパック（追加アセット）をオンにする必要があります
+
+= needs the Gen 4 Pokemon pack (Extra assets), turned on in this save's game
+> このセーブのゲームで、第4世代のポケモンパック（追加アセット）をオンにする必要があります
+
+= Pokemon XD has no such Pokemon
+> ポケモンXDにはこのポケモンがいません
+
+= XD can't show this form
+> XDではこのすがたを表示できません
+
+= Form: its Alolan form is kept.
+> すがた: アローラのすがたは引き継がれます。
+
+= Experience: more than XD's level 100 needs, it is set to level 100's.
+> 経験値: XDのレベル100に必要な量を超えているため、レベル100の値になります。
+
+= Level: worked out from its experience on XD's curve: level %d (the DS / 3DS game shows level %d).
+> レベル: 経験値をもとにXDの成長曲線で計算し、レベル%dになります（DS / 3DSのゲームではレベル%d）。
+
+= its original trainer's name has letters that can't be read outside its own game
+> 元の親の名前に、そのゲーム以外では読めない文字があります
+
+= its original trainer's name is too long for XD (10 letters at most)
+> 元の親の名前がXDには長すぎます（10文字まで）
+
+= Nickname: XD has room for 10 letters, so it becomes "%s".
+> ニックネーム: XDは10文字までなので、「%s」になります。
+
+= Nickname: it has Japanese letters; XD's English font may not show them.
+> ニックネーム: 日本語の文字があります。XDの英語フォントでは表示できないことがあります。
+
+= Nickname: its letters can't be read outside its own game, so it gets its species' name.
+> ニックネーム: 文字がほかのゲームでは読めないため、種族名になります。
+
+= Strengths: XD has no Hyper Training, so the IVs are the ones it was born with.
+> 強さ: XDにはすごいとっくんがないので、個体値は生まれたときのままです。
+
+= Ribbons: %d that XD doesn't know are left out; %d kept.
+> リボン: XDが知らない%d個は外します。%d個は残ります。
+
+= Ribbons: %d kept.
+> リボン: %d個を残します。
+
+= Poke Ball: its ball doesn't exist in XD, it shows as a Poke Ball.
+> モンスターボール: このボールはXDにないため、モンスターボールになります。
+
+= Markings: the star and the diamond are left out.
+> マーキング: ほしとダイヤは外します。
+
+= Held item (number %d): it stays behind, XD can't tell the DS / 3DS games' item numbers yet.
+> 持ち物（番号%d）: 残していきます。XDはまだDS / 3DSのゲームの道具番号を判別できません。
+
+= its nature, gender and shininess can't be kept in XD
+> せいかく、性別、色違いをXDで保てません
+
+= Gender: XD's rules for this Pokemon decide it, not the DS / 3DS game's.
+> 性別: DS / 3DSのゲームではなく、このポケモンのXDのルールで決まります。
+
+= Personality value: adjusted a little so that its nature, gender and shininess stay the same in XD.
+> 性格値: せいかく、性別、色違いがXDでも同じになるように、少し調整します。
+
+= Ability: %s (hidden ability): kept.
+> とくせい: %s（かくれとくせい）: そのままです。
+
+= Ability: "%s" is a hidden ability XD doesn't have here. It becomes "%s", the Pokemon's normal ability.
+> とくせい: 「%s」は、ここのXDにないかくれとくせいです。このポケモンの通常のとくせい「%s」になります。
+
+= Ability: %s: kept.
+> とくせい: %s: そのままです。
+
+= Ability: "%s" is not one of its abilities in XD. It becomes "%s".
+> とくせい: 「%s」はXDではこのポケモンのとくせいではありません。「%s」になります。
+
+= Move #%d (a move of a later generation)
+> わざ番号%d（後の世代のわざ）
+
+= %s isn't in XD: swapped for "%s", the last move it learns by level that XD has.
+> %s はXDにありません。レベルで最後に覚える、XDにあるわざ「%s」に入れかえます。
+
+= %s isn't in XD and nothing fits in its place: it is left out.
+> %s はXDになく、代わりになるわざもないため、外します。
+
+= Moves %s: kept.
+> わざ %s: そのままです。
+
+= none of its moves exist in XD
+> XDにあるわざが1つもありません
+
+= its stats can't be worked out
+> 能力値を計算できません
+
+= the legality check says it could not exist in XD: %s
+> 正規チェックで、XDにはありえないと判定されました: %s
+
+= Where and when it was met: XD has none of the DS / 3DS games' places, so this is left out.
+> 出会った場所と日時: XDにはDS / 3DSのゲームの場所がないため、外します。
+
+= species, level, nature (%s), strengths (IVs and EVs), shininess, nickname, original trainer and ID, friendship
+> 種族、レベル、せいかく（%s）、強さ（個体値と努力値）、色違い、ニックネーム、元の親とID、なつき度
+
+= it is a Shadow Pokemon: purify it first
+> ダークポケモンです。先にリライブしてください
+
+= Pokemon XD doesn't know this species
+> ポケモンXDにはこの種族がいません
+
+= the DS / 3DS games don't have this form
+> DS / 3DSのゲームにはこのすがたがありません
+
+= it is a Pokemon of a mod
+> MODのポケモンです
+
+= the Generation 4 games don't know this Pokemon
+> 第4世代のゲームにはこのポケモンがいません
+
+= the Generation 5 games don't know this Pokemon
+> 第5世代のゲームにはこのポケモンがいません
+
+= the Generation 6 games don't know this Pokemon
+> 第6世代のゲームにはこのポケモンがいません
+
+= the games don't trade a Mew or Deoxys that lacks its event mark
+> イベントの印がないミュウやデオキシスは、ゲーム側で交換できません
+
+= it holds an item, and the Poke Transporter lets none through: take the item off in XD first
+> 道具を持っています。ポケムーバーは道具を通しません。先にXDで道具を外してください
+
+= it holds an item the DS games keep under another number or don't have: take the item off in XD first
+> DSのゲームで番号がちがうか、存在しない道具を持っています。先にXDで道具を外してください
+
+= it knows "%s", a move the DS / 3DS game doesn't have: let it forget the move in XD first
+> DS / 3DSのゲームにないわざ「%s」を覚えています。先にXDで忘れさせてください
+
+= it has no moves
+> わざを覚えていません
+
+= its record is not in order: %s
+> データに異常があります: %s
+
+= its experience is more than level 100 needs
+> 経験値がレベル100に必要な量を超えています
+
+= its name has letters the DS / 3DS game doesn't have: give it another nickname first
+> 名前にDS / 3DSのゲームにない文字があります。先に別のニックネームを付けてください
+
+= its original trainer's name doesn't fit in the DS / 3DS game
+> 元の親の名前がDS / 3DSのゲームに入りきりません
+
+= its ability "%s" doesn't exist in the DS / 3DS game
+> とくせい「%s」はDS / 3DSのゲームにありません
+
+= Ability: a Pokemon from Generation 3 never has a hidden ability there. "%s" becomes "%s", its normal one.
+> とくせい: 第3世代のポケモンは、そこでかくれとくせいを持つことはありません。「%s」は通常の「%s」になります。
+
+= Held item: it goes along.
+> 持ち物: いっしょに移ります。
+
+= Where it was met: it shows the Pal Park and today's date, as every Pokemon from Generation 3 does there.
+> 出会った場所: 第3世代のポケモンと同じく、パルパークと今日の日付になります。
+
+= Where it was met: it shows the Poke Transfer and today's date, as every Pokemon from an older game does there.
+> 出会った場所: 古いゲームのポケモンと同じく、ポケシフターと今日の日付になります。
+
+= Friendship: back to %d, as in every trade.
+> なつき度: 交換と同じく %d に戻ります。
+
+= species, level, nature (%s), gender, strengths (IVs and EVs), shininess, name, original trainer and ID, Poke Ball
+> 種族、レベル、性格（%s）、性別、強さ（個体値と努力値）、色違い、名前、元の親とID、モンスターボール
+
+= Effort values: the 3DS games allow 252 for one stat, the rest above that is lost.
+> 努力値: 3DSのゲームでは1つの能力につき252までで、超えた分は失われます。
+
+= Contest and Battle Tower ribbons: the 3DS games show them as one Contest Memory and one Battle Memory Ribbon.
+> コンテストとバトルタワーのリボン: 3DSのゲームでは、おもいでコンテストリボンとおもいでバトルリボンの各1つにまとまります。
+
+= it is the last Pokemon of the party that can battle
+> てもちで戦える最後のポケモンです
+
+= the trainer data of the 3DS save can't be read
+> 3DSのセーブのトレーナー情報を読めません
+
 = keep the app open and the screen on
 > アプリを開いたまま、画面をつけておいてください
 
@@ -5659,6 +8257,111 @@
 
 = It stopped. Open the app to see why.
 > 止まりました。理由はアプリを開いて確認してください。
+
+= Choose your Pokemon XD disc on the Disc page first: the trade takes its rules and names from it.
+> 先に「ディスク」ページでポケモンXDのディスクを選んでください。交換のルールと名前はディスクから読みます。
+
+= The disc can't be read: %s
+> ディスクを読めません: %s
+
+= The Pokemon XD save can't be read: %s
+> ポケモンXDのセーブを読めません: %s
+
+= This save is empty: there is no Pokemon XD save to put Pokemon into yet. Play and save once first.
+> このセーブは空です。ポケモンを入れるポケモンXDのセーブがまだありません。一度遊んでセーブしてください。
+
+= This playthrough plays with other lists than the original game's (mods, a randomizer or Pokemon of other generations). The game writes them next to the save while you play: start the game with this save once with this version, then bring Pokemon in.
+> このプレイは元のゲームと別の一覧（MOD、ランダマイザー、他の世代のポケモン）を使っています。ゲームは遊んでいる間にその一覧をセーブの横に書き出します。このバージョンで一度このセーブのゲームを起動してから、ポケモンを連れてきてください。
+
+= The file can't be read: %s
+> ファイルを読めません: %s
+
+= If it is a backup made straight from a 3DS cartridge: those are encrypted and can't be read. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+> 3DSのカートリッジから直接作ったバックアップは暗号化されていて読めません。セーブ管理ツール（Checkpoint、JKSM）でセーブを書き出し、「main」というファイルを選んでください。
+
+= This is not a save this page can read. A DS save (.sav, .dsv) has 512 KB (524,288 bytes); a 3DS save is the file "main" that a save manager (Checkpoint, JKSM) exports. Saves of Switch games, Pokemon Bank and Pokemon HOME don't work.
+> このページで読めるセーブではありません。DSのセーブ（.sav、.dsv）は512KB（524,288バイト）、3DSのセーブはセーブ管理ツール（Checkpoint、JKSM）が書き出す「main」というファイルです。Switchのゲーム、ポケモンバンク、Pokémon HOMEのセーブは使えません。
+
+= The last trade was interrupted before it was done. It was taken back: %s is still in this save, and nothing is lost.
+> 前回の交換は途中で中断されました。取り消したので、%s はこのセーブに残っており、何も失われていません。
+
+= The last trade was interrupted at its very end, but it is done: %s is in %s. Use that file in the DS / 3DS game.
+> 前回の交換は最後の最後で中断されましたが、完了しています。%s は %s にあります。そのファイルをDS / 3DSのゲームで使ってください。
+
+= The last trade was interrupted. %s is still in this save, and a copy of it is in %s too. Don't use that file: delete it.
+> 前回の交換は中断されました。%s はこのセーブに残っていて、コピーが %s にもあります。そのファイルは使わずに削除してください。
+
+= Pokemon %s (Generation %d)
+> ポケモン %s（第%d世代）
+
+= Party %s
+> 手持ち %s
+
+= Box %d, place %d
+> ボックス%d、%d番目
+
+= this save, PC box %d, place %d (the first free place).
+> このセーブのパソコンのボックス%d、%d番目（最初の空き）。
+
+= nowhere: the PC boxes are full. Make room in the XD game first.
+> どこにも入れられません: パソコンのボックスがいっぱいです。先にXDのゲームで空きを作ってください。
+
+= %s is only read: it never changes. A backup of this save is made first (save_backups\\ds_trade_<time>).
+> %s は読み込むだけで、変わりません。先にこのセーブのバックアップを作ります（save_backups\\ds_trade_<time>）。
+
+= Nothing was brought in: %s Nothing was written.
+> 何も連れてきていません: %s 何も書き込んでいません。
+
+= That Pokemon is not in the list.
+> そのポケモンは一覧にいません。
+
+= %s can't come: %s.
+> %s は連れてこられません: %s。
+
+= the new save could not be made (%s).
+> 新しいセーブを作れませんでした（%s）。
+
+= the new XD save did not pass the program's own check (%s).
+> 新しいXDのセーブがこのプログラムのチェックに通りませんでした（%s）。
+
+= the new XD save does not hold the Pokemon.
+> 新しいXDのセーブにポケモンが入っていません。
+
+= the backup copy could not be made in %s (%s).
+> %s にバックアップを作れませんでした（%s）。
+
+= the new XD save could not be written.
+> 新しいXDのセーブを書けませんでした。
+
+= the XD save could not be replaced.
+> XDのセーブを置きかえられませんでした。
+
+= %s was brought into the PC boxes of this save. The DS / 3DS save was only read. A backup of this save as it was: %s.
+> %s をこのセーブのパソコンのボックスに連れてきました。DS / 3DSのセーブは読み込んだだけです。このセーブの元のバックアップ: %s。
+
+= a new file, %s: PC box %d, place %d (the first free place).
+> 新しいファイル %s: パソコンのボックス%d、%d番目（最初の空き）。
+
+= nowhere.
+> どこにもありません。
+
+= %s never changes. The Pokemon leaves this XD save only after the new file is written and checked, and a backup of this save is made first (save_backups\\ds_trade_<time>). The party, the Pokedex and everything else in the DS / 3DS save stay as they are.
+> %s は変わりません。新しいファイルを書いて確認したあとでだけ、ポケモンはこのXDのセーブから出ます。その前にこのセーブのバックアップを作ります（save_backups\\ds_trade_<time>）。てもち、ポケモン図鑑など、DS / 3DSのセーブのほかの部分はそのままです。
+
+= You sent a Pokemon with %s before. It is in %s, not in %s. To have both Pokemon in one DS / 3DS save, choose %s instead.
+> 以前に %s でポケモンを送っています。そのポケモンは %s にあり、%s にはありません。2匹を同じDS / 3DSのセーブに入れるには、代わりに %s を選んでください。
+
+= Nothing was sent: %s Your XD save and your DS / 3DS save are as they were.
+> 何も送られていません: %s XDのセーブもDS / 3DSのセーブも元のままです。
+
+= %s can't go: %s.
+> %s は送れません: %s。
+
+= %s left this save. It is in PC box %d, place %d of the new DS / 3DS save %s. From now on use %s in the DS / 3DS game: %s is unchanged and does not have the Pokemon. The new file: %s. A backup of this XD save as it was: %s.
+> %s はこのセーブから出ました。今はパソコンのボックス%d、%d番目（新しいDS / 3DSのセーブ %s）にいます。これからはDS / 3DSのゲームで %s を使ってください。%s は変更されておらず、このポケモンは入っていません。新しいファイル: %s。このXDのセーブの元のバックアップ: %s。
+
+= The 3DS game only knows a file called "main": make a new backup folder in your save manager, put a copy of %s into it, alone, name it "main" and restore that backup. Keep your old backup.
+> 3DSのゲームは「main」というファイルしか認識しません。セーブ管理ツールで新しいバックアップフォルダを作り、%s のコピーだけを入れて、名前を「main」にしてから、そのバックアップを復元してください。古いバックアップは残してください。
 
 = Your pack was made by an older version: make it again so the Gen 5-7 Pokemon can learn the TMs and tutor moves they can learn in Ultra Sun / Ultra Moon (until then most of them can learn only the few they also learn by level up). It still works until then.
 > 古い版で作られたパックです。作り直すと、第5〜7世代のポケモンがウルトラサン／ウルトラムーンで覚えられるわざマシンと教え技を覚えられるようになります（それまでは、ほとんどのポケモンがレベルアップでも覚える一部しか覚えられません）。それまでもそのまま使えます。
@@ -5825,9 +8528,6 @@
 = its setup file can't be read
 > その設定ファイルを読めません
 
-= The file can't be read: %s
-> ファイルを読めません: %s
-
 = This Pokemon XD save is from another region's game (%s). The game here can read the USA (GXXE), the European (GXXP) and the Japanese (GXXJ) saves.
 > このポケモンXDのセーブは別の地域のゲーム(%s)のものです。ここのゲームは、アメリカ版(GXXE)、ヨーロッパ版(GXXP)、日本版(GXXJ)のセーブを読めます。
 
@@ -5951,9 +8651,6 @@
 = Poke Coupons
 > ポケクーポン
 
-= Saved
-> セーブ日時
-
 = %s time
 > %s 回
 
@@ -5963,14 +8660,8 @@
 = Nickname
 > ニックネーム
 
-= Level
-> レベル
-
 = Held item
 > もちもの
-
-= Egg
-> タマゴ
 
 = Shiny
 > 色違い
@@ -6083,6 +8774,9 @@
 = Pokemon XG
 > ポケモンXG
 
+= DS / 3DS trade
+> DS / 3DSとの交換
+
 = Take a Pokemon out of a mod
 > MODからポケモンを取り出す
 
@@ -6165,10 +8859,7 @@
 > そのダンプには読み取れるゲームコードがありません。
 
 = Choose your Pokemon XD disc on the Disc page first: the editor takes the game's lists and names from it.
-> Choose your Pokemon XD disc on the Disc page first: the editor takes the game's lists and names from it.
-
-= The disc can't be read: %s
-> The disc can't be read: %s
+> 先に「ディスク」ページでポケモンXDのディスクを選んでください。エディターはゲームの一覧と名前をディスクから読みます。
 
 = Ability #%d
 > とくせい #%d
@@ -6192,25 +8883,10 @@
 > カット
 
 = %ld hours %02ld minutes
-> %ld hours %02ld minutes
+> %ld時間 %02ld分
 
 = %s (no change)
 > %s (変化なし)
-
-= Attack
-> こうげき
-
-= Defense
-> ぼうぎょ
-
-= Speed
-> 速さ
-
-= Sp. Atk
-> とくこう
-
-= Sp. Def
-> とくぼう
 
 = %s (+%s, -%s)
 > %s (+%s, -%s)
@@ -6249,46 +8925,46 @@
 > PC box %d of %d
 
 = < Previous box
-> < Previous box
+> < 前のボックス
 
 = Next box >
 > Next box >
 
 = Box name
-> Box name
+> ボックス名
 
 = Moving a Pokemon
-> Moving a Pokemon
+> ポケモンを移動中
 
 = Pick the place it goes to (a Pokemon there swaps). Nothing here changes the game, so moving does not mark the save.
-> Pick the place it goes to (a Pokemon there swaps). Nothing here changes the game, so moving does not mark the save.
+> 移動先を選んでください（そこにポケモンがいれば入れかわります）。ゲーム内容は変わらないため、移動してもセーブに印は付きません。
 
 = Cancel the move
-> Cancel the move
+> 移動をやめる
 
 = Empty place (%s)
-> Empty place (%s)
+> 空き（%s）
 
 = party %d
-> party %d
+> 手持ち %d
 
 = box %d, place %d
-> box %d, place %d
+> ボックス%d、%d番目
 
 = Add a new Pokemon: it goes to the first free place of the PC boxes (or the party).
-> Add a new Pokemon: it goes to the first free place of the PC boxes (or the party).
+> 新しいポケモンを追加します。パソコンのボックス（または手持ち）の最初の空きに入ります。
 
 = Species
 > 種類
 
 = (choose)
-> (choose)
+> （選択）
 
 = Into the party
-> Into the party
+> 手持ちに入れる
 
 = Add this Pokemon
-> Add this Pokemon
+> このポケモンを追加
 
 = Make %s a Shadow Pokemon
 > %sを ダークポケモンに する
@@ -6336,7 +9012,7 @@
 > あいている わくが ありません。
 
 = A Shadow Pokemon: its species, nature, gender and shininess stay as they are until it is purified.
-> A Shadow Pokemon: its species, nature, gender and shininess stay as they are until it is purified.
+> ダークポケモンです。リライブするまで、種族、せいかく、性別、色違いは変わりません。
 
 = Shadow Pokemon
 > ダークポケモン
@@ -6372,31 +9048,31 @@
 > エディターで つくった ダークポケモン だけ。わくは また あきます。
 
 = Locked on a Shadow Pokemon.
-> Locked on a Shadow Pokemon.
+> ダークポケモンはロックされています。
 
 = (nothing)
-> (nothing)
+> （なし）
 
 = Friendship
-> Friendship
+> なつき度
 
 = Nature
-> Nature
+> せいかく
 
 = Gender
-> Gender
+> 性別
 
 = Female
-> Female
+> メス
 
 = Male
 > Male
 
 = Male (this species has no choice)
-> Male (this species has no choice)
+> オス（この種族は固定です）
 
 = Female (this species has no choice)
-> Female (this species has no choice)
+> メス（この種族は固定です）
 
 = Normal form
 > ノーマルフォルム
@@ -6411,7 +9087,7 @@
 > %s(かくれとくせい)
 
 = Ability
-> Ability
+> とくせい
 
 = What it does
 > こうか
@@ -6422,9 +9098,6 @@
 = Start the game once with this save (this version) to see the names of the added abilities.
 > 追加されたとくせいの名前を見るには、このセーブデータ(このバージョン)でゲームを一度起動してください。
 
-= HP
-> HP
-
 = IV %s
 > IV %s
 
@@ -6432,28 +9105,28 @@
 > EV %s
 
 = (no move)
-> (no move)
+> （わざなし）
 
 = Only moves this species can learn
-> Only moves this species can learn
+> この種族が覚えられるわざだけ
 
 = Move %d
 > Move %d
 
 = PP Ups, move %d
-> PP Ups, move %d
+> ポイントアップ、わざ%d
 
 = Heal (HP, PP, status)
-> Heal (HP, PP, status)
+> 回復（HP・PP・状態異常）
 
 = Move this Pokemon...
-> Move this Pokemon...
+> このポケモンを移動...
 
 = Release this Pokemon
-> Release this Pokemon
+> このポケモンをにがす
 
 = A Shadow Pokemon can't be released.
-> A Shadow Pokemon can't be released.
+> ダークポケモンはにがせません。
 
 = Make it a Shadow Pokemon...
 > ダークポケモンに する...
@@ -6462,58 +9135,55 @@
 > タマゴは ダークポケモンに できません。
 
 = Good to know
-> Good to know
+> 知っておきたいこと
 
 = Everything above except nickname and place changes the game: the save is then marked as cheats used.
-> Everything above except nickname and place changes the game: the save is then marked as cheats used.
-
-= Name
-> Name
+> ニックネームと場所以外は、ゲーム内容が変わり、セーブは「チート使用」になります。
 
 = Your Pokemon keep counting as yours, and the playthrough's files follow the new name.
-> Your Pokemon keep counting as yours, and the playthrough's files follow the new name.
+> あなたのポケモンは引き続きあなたのものになり、このプレイのファイルも新しい名前に従います。
 
 = Play time, hours
-> Play time, hours
+> プレイ時間（時）
 
 = Play time, minutes
-> Play time, minutes
+> プレイ時間（分）
 
 = Pockets
-> Pockets
+> ポケット
 
 = Items
 > どうぐ
 
 = Poke Balls
-> Poke Balls
+> モンスターボール
 
 = TMs & HMs
 > TMs & HMs
 
 = Berries
-> Berries
+> きのみ
 
 = Colognes
-> Colognes
+> コロン
 
 = Battle CDs
-> Battle CDs
+> バトルCD
 
 = Item #%d
 > Item #%d
 
 = Remove %s
-> Remove %s
+> %s を削除
 
 = Nothing in this pocket.
-> Nothing in this pocket.
+> このポケットには何もありません。
 
 = Add an item
-> Add an item
+> 道具を追加
 
 = How many
-> How many
+> 個数
 
 = Add to the bag
 > Add to the bag
@@ -6522,61 +9192,58 @@
 > しんちょう
 
 = These parts are tied to the story. Changing them can make events skip or repeat, leave a playthrough stuck, or make the Strategy Memo and the story disagree. Make sure you have a backup you trust (one is made when you save) and only go on if you know what you are doing.
-> These parts are tied to the story. Changing them can make events skip or repeat, leave a playthrough stuck, or make the Strategy Memo and the story disagree. Make sure you have a backup you trust (one is made when you save) and only go on if you know what you are doing.
+> これらはストーリーに結びついています。変更すると、イベントが飛んだり繰り返されたり、進行できなくなったり、ストラテジーメモとストーリーが食いちがったりすることがあります。信頼できるバックアップがあることを確認し（保存時に1つ作られます）、内容を理解している場合だけ進んでください。
 
 = I understand: show the risky changes
-> I understand: show the risky changes
+> 了解しました: 危険な変更を表示
 
 = Key items
-> Key items
+> たいせつなもの
 
 = Story items (Disc Case, Mask of Ice...). The game may check for them to start or finish an event: removing one can block the story, adding one can skip a step.
-> Story items (Disc Case, Mask of Ice...). The game may check for them to start or finish an event: removing one can block the story, adding one can skip a step.
-
-= Remove
-> Remove
+> ストーリー用の道具（ディスクケース、氷のマスクなど）です。ゲームはイベントの開始や終了にこれらを確認することがあります。削除するとストーリーが進まなくなり、追加すると手順が飛ばされることがあります。
 
 = Add a key item
-> Add a key item
+> たいせつなものを追加
 
 = Add this key item
-> Add this key item
+> このたいせつなものを追加
 
 = Strategy Memo
-> Strategy Memo
+> ストラテジーメモ
 
 = The game's list of Pokemon you have met. Adding a species lists it as met; removing one takes it out of the list. Entries past 500 are kept elsewhere and are not changed.
-> The game's list of Pokemon you have met. Adding a species lists it as met; removing one takes it out of the list. Entries past 500 are kept elsewhere and are not changed.
+> これまでに出会ったポケモンの一覧です。種族を追加すると「出会った」として載り、削除すると一覧から消えます。500件を超える分は別の場所に保存され、変更されません。
 
 = Species listed
-> Species listed
+> 登録された種族
 
 = Add a species
-> Add a species
+> 種族を追加
 
 = Add to the Strategy Memo
-> Add to the Strategy Memo
+> ストラテジーメモに追加
 
 = Remove a species
-> Remove a species
+> 種族を削除
 
 = Remove from the Strategy Memo
-> Remove from the Strategy Memo
+> ストラテジーメモから削除
 
 = Shadow Pokemon hearts
-> Shadow Pokemon hearts
+> ダークポケモンのハート
 
 = Opens the heart of a Shadow Pokemon you have caught: it is then ready to be purified. You still purify it yourself at the Relic Stone or in the Purification Chamber, so the game teaches the real moves and gives the stored experience. Nothing else about a Shadow Pokemon is changed.
-> Opens the heart of a Shadow Pokemon you have caught: it is then ready to be purified. You still purify it yourself at the Relic Stone or in the Purification Chamber, so the game teaches the real moves and gives the stored experience. Nothing else about a Shadow Pokemon is changed.
+> 捕まえたダークポケモンのハートを開き、リライブできる状態にします。リライブは、聖なるほこらかリライブホールで自分で行います。本来のわざを覚え、たまった経験値が入ります。ダークポケモンのほかの部分は変わりません。
 
 = heart open
-> heart open
+> ハートは開いています
 
 = Open the heart (gauge %d)
-> Open the heart (gauge %d)
+> ハートを開く（ゲージ %d）
 
 = No caught Shadow Pokemon with a closed heart.
-> No caught Shadow Pokemon with a closed heart.
+> 捕まえたダークポケモンで、ハートが閉じたものはいません。
 
 = %s, %s
 > %s, %s
@@ -6585,154 +9252,154 @@
 > Bag
 
 = This save can only be looked at
-> This save can only be looked at
+> このセーブは閲覧のみです
 
 = This changes your game: the save will be marked as cheats used.
-> This changes your game: the save will be marked as cheats used.
+> これはゲーム内容を変えます: セーブは「チート使用」になります。
 
 = These changes don't change the game: no mark.
-> These changes don't change the game: no mark.
+> これらの変更はゲーム内容を変えません: 印は付きません。
 
 = The save's card file can't be read.
-> The save's card file can't be read.
+> セーブのカードファイルを読めません。
 
 = The save's card file is too short.
-> The save's card file is too short.
+> セーブのカードファイルが短すぎます。
 
 = This save's Shadow Pokemon past number 127 (More Shadow Pokemon "All", Shadow Pokemon made with the editor) keep their records in a file next to the save, and that file is missing or does not belong to this version of the save. Put back a backup from the Save page, or play once with this save, then edit it here.
 > 127ばん いじょうの ダークポケモン (「ぜんいん」の ダークポケモン、エディターで つくった もの) の データは セーブの となりの ファイルに あり、そのファイルが ないか、この セーブの バージョンと あいません。セーブ ページの バックアップを もどすか、この セーブで 1かい あそんでから ここで へんしゅう してください。
 
 = This save is empty: there is nothing to edit yet. Play and save once first.
-> This save is empty: there is nothing to edit yet. Play and save once first.
+> このセーブは空です。編集するものがまだありません。一度遊んでセーブしてください。
 
 = This is a Pokemon XG save: the editor does not handle those yet.
-> This is a Pokemon XG save: the editor does not handle those yet.
+> これはポケモンXGのセーブです。エディターはまだ対応していません。
 
 = This playthrough plays with other lists than the original game's (mods, a randomizer or Pokemon of other generations). The game writes them next to the save while you play: start the game with this save once with this version, then edit it here. Until then it can only be looked at.
-> This playthrough plays with other lists than the original game's (mods, a randomizer or Pokemon of other generations). The game writes them next to the save while you play: start the game with this save once with this version, then edit it here. Until then it can only be looked at.
+> このプレイは元のゲームと別の一覧（MOD、ランダマイザー、他の世代のポケモン）を使っています。ゲームは遊んでいる間にその一覧をセーブの横に書き出します。このバージョンで一度このセーブのゲームを起動してから、ここで編集してください。それまでは閲覧のみです。
 
 = This save is in the Japanese layout: the editor does not write those yet.
-> This save is in the Japanese layout: the editor does not write those yet.
+> このセーブは日本版の形式です。エディターはまだ書き込めません。
 
 = The editor is not open.
-> The editor is not open.
+> エディターが開いていません。
 
 = Choose a species first.
-> Choose a species first.
+> 先に種族を選んでください。
 
 = Choose an item first.
-> Choose an item first.
+> 先に道具を選んでください。
 
 = move #%d
-> move #%d
+> わざ番号%d
 
 = nothing
-> nothing
+> なし
 
 = box %d slot %d
-> box %d slot %d
+> ボックス%d、%d番目
 
 = Key Items
-> Key Items
+> たいせつなもの
 
 = A name can't be empty.
-> A name can't be empty.
+> 名前は空にできません。
 
 = A name can have at most %d letters here (the game's own name entry).
-> A name can have at most %d letters here (the game's own name entry).
+> ここでは名前は%d文字までです（ゲームの名前入力と同じ）。
 
 = That name has a letter the game can't show.
-> That name has a letter the game can't show.
+> その名前には、ゲームが表示できない文字があります。
 
 = empty place
-> empty place
+> 空き
 
 = That place does not exist.
-> That place does not exist.
+> その場所はありません。
 
 = This save has no Pokemon section.
-> This save has no Pokemon section.
+> このセーブにはポケモンの区画がありません。
 
 = There is no Pokemon in that place.
-> There is no Pokemon in that place.
+> その場所にポケモンはいません。
 
 = The level must be from 1 to 100.
-> The level must be from 1 to 100.
+> レベルは1～100にしてください。
 
 = Eggs have no level to change.
-> Eggs have no level to change.
+> タマゴには変えられるレベルがありません。
 
 = The game's tables don't have that species.
-> The game's tables don't have that species.
+> ゲームの表にその種族はありません。
 
 = The game's tables have no experience curve for that species.
-> The game's tables have no experience curve for that species.
+> ゲームの表にその種族の経験値曲線がありません。
 
 = %s: level %d -> %d
-> %s: level %d -> %d
+> %s: レベル %d -> %d
 
 = A Shadow Pokemon (or one that was) keeps its species: the Shadow list in the save names it.
-> A Shadow Pokemon (or one that was) keeps its species: the Shadow list in the save names it.
+> ダークポケモン（または元ダークポケモン）は種族を変えられません。セーブのダークポケモン一覧に記録されています。
 
 = Eggs can't change species.
-> Eggs can't change species.
+> タマゴは種族を変えられません。
 
 = %s: species -> %s
-> %s: species -> %s
+> %s: 種族 -> %s
 
 = %s: nickname -> %s
-> %s: nickname -> %s
+> %s: ニックネーム -> %s
 
 = The game's tables don't have that item.
-> The game's tables don't have that item.
+> ゲームの表にその道具はありません。
 
 = %s: held item %s -> %s
-> %s: held item %s -> %s
+> %s: 持ち物 %s -> %s
 
 = %s: form %s -> %s (it follows the held Plate)
 > %s: フォルム %s -> %s (もたせたプレートに合わせます)
 
 = Friendship goes from 0 to 255.
-> Friendship goes from 0 to 255.
+> なつき度は0～255です。
 
 = %s: friendship %d -> %d
-> %s: friendship %d -> %d
+> %s: なつき度 %d -> %d
 
 = That is not a stat.
-> That is not a stat.
+> それは能力値ではありません。
 
 = An IV goes from 0 to 31.
-> An IV goes from 0 to 31.
+> 個体値は0～31です。
 
 = %s: IV %s %d -> %d
 > %s: IV %s %d -> %d
 
 = An EV goes from 0 to 255 here (the game's own highest is 100: the page says so when it is more).
-> An EV goes from 0 to 255 here (the game's own highest is 100: the page says so when it is more).
+> ここでは努力値は0～255です（ゲーム本来の最大は100で、超える場合はページに表示されます）。
 
 = %s: EV %s %d -> %d
 > %s: EV %s %d -> %d
 
 = A Pokemon has four moves.
-> A Pokemon has four moves.
+> ポケモンのわざは4つまでです。
 
 = PP Ups go from 0 to 3.
-> PP Ups go from 0 to 3.
+> ポイントアップは0～3です。
 
 = The game's tables don't have that move.
-> The game's tables don't have that move.
+> ゲームの表にそのわざはありません。
 
 = It already knows that move.
-> It already knows that move.
+> そのわざはもう覚えています。
 
 = %s: move %s -> %s with %d PP Ups
-> %s: move %s -> %s with %d PP Ups
+> %s: わざ %s -> %s（ポイントアップ%d回）
 
 = %s: move %s -> %s
-> %s: move %s -> %s
+> %s: わざ %s -> %s
 
 = That move place is empty.
-> That move place is empty.
+> そのわざの枠は空です。
 
 = %s: %s PP Ups %d -> %d
 > %s: %s PP Ups %d -> %d
@@ -6741,7 +9408,7 @@
 > ポケモンには、1つめと2つめのとくせいの枠があり、かくれとくせいを持つこともあります。
 
 = This species has only one ability.
-> This species has only one ability.
+> この種族のとくせいは1つだけです。
 
 = This species has no hidden ability in this playthrough.
 > このしゅぞくは、このプレイではかくれとくせいを持っていません。
@@ -6756,124 +9423,124 @@
 > %s:フォルム -> %s
 
 = %s: healed (HP, PP, status)
-> %s: healed (HP, PP, status)
+> %s: 回復しました（HP・PP・状態異常）
 
 = There are four PC marks.
-> There are four PC marks.
+> パソコンのマークは4つです。
 
 = %s: PC marks changed
-> %s: PC marks changed
+> %s: パソコンのマークを変更しました
 
 = There are 25 natures.
-> There are 25 natures.
+> せいかくは25種類です。
 
 = Nature, gender and shininess of a Shadow Pokemon can't be changed before it is purified: the Shadow list keeps the same number.
-> Nature, gender and shininess of a Shadow Pokemon can't be changed before it is purified: the Shadow list keeps the same number.
+> ダークポケモンのせいかく、性別、色違いは、リライブするまで変えられません。ダークポケモン一覧が同じ番号を保持します。
 
 = This species has no choice of gender.
-> This species has no choice of gender.
+> この種族は性別を選べません。
 
 = No personality value fits all of that.
-> No personality value fits all of that.
+> すべての条件に合う性格値がありません。
 
 = nature %d -> %d
-> nature %d -> %d
+> せいかく %d -> %d
 
 = gender -> female
-> gender -> female
+> 性別 -> メス
 
 = gender -> male
-> gender -> male
+> 性別 -> オス
 
 = now shiny
-> now shiny
+> 色違いになりました
 
 = no longer shiny
-> no longer shiny
+> 色違いではなくなりました
 
 = %s: %s (new personality value)
-> %s: %s (new personality value)
+> %s: %s（新しい性格値）
 
 = A Shadow Pokemon can't be released: it is not yours to let go before it is purified.
-> A Shadow Pokemon can't be released: it is not yours to let go before it is purified.
+> ダークポケモンはにがせません。リライブするまで手放せません。
 
 = The party can't be left empty.
-> The party can't be left empty.
+> 手持ちを空にはできません。
 
 = %s: released
-> %s: released
+> %s: にがしました
 
 = %s <-> %s: moved
-> %s <-> %s: moved
+> %s <-> %s: 移動しました
 
 = The party is full.
-> The party is full.
+> 手持ちがいっぱいです。
 
 = All the PC boxes are full.
-> All the PC boxes are full.
+> パソコンのボックスはすべていっぱいです。
 
 = Nothing to copy the game's own record layout from: this save has no Pokemon in the party or the PC boxes that is not a Shadow Pokemon (purified ones are fine). Purify one first.
 > ゲーム本来のデータ構造をコピーできるポケモンがいません。このセーブには、手持ちにもPCボックスにも、ダークポケモンでないポケモン（リライブ済みはOK）がいません。先に1匹リライブしてください。
 
 = %s: new Pokemon, level %d
-> %s: new Pokemon, level %d
+> %s: 新しいポケモン、レベル%d
 
 = That box does not exist.
-> That box does not exist.
+> そのボックスはありません。
 
 = This save has no PC section.
-> This save has no PC section.
+> このセーブにはパソコンの区画がありません。
 
 = Box %d: name -> %s
-> Box %d: name -> %s
+> ボックス%d: 名前 -> %s
 
 = This save has no trainer section.
-> This save has no trainer section.
+> このセーブにはトレーナーの区画がありません。
 
 = Trainer name %s -> %s
-> Trainer name %s -> %s
+> トレーナー名 %s -> %s
 
 = Money goes up to 999,999.
-> Money goes up to 999,999.
+> おこづかいは999,999までです。
 
 = Money %u -> %u
-> Money %u -> %u
+> おこづかい %u -> %u
 
 = Poke Coupons go up to 99,999.
-> Poke Coupons go up to 99,999.
+> ポケクーポンは99,999までです。
 
 = Poke Coupons %u -> %u
-> Poke Coupons %u -> %u
+> ポケクーポン %u -> %u
 
 = Play time goes up to 999 hours 59 minutes 59 seconds.
-> Play time goes up to 999 hours 59 minutes 59 seconds.
+> プレイ時間は999時間59分59秒までです。
 
 = This save has no game-data section.
-> This save has no game-data section.
+> このセーブにはゲームデータの区画がありません。
 
 = Play time %.0f:%02d -> %.0f:%02d hours
-> Play time %.0f:%02d -> %.0f:%02d hours
+> プレイ時間 %.0f:%02d -> %.0f:%02d 時間
 
 = This save has no bag section.
-> This save has no bag section.
+> このセーブにはバッグの区画がありません。
 
 = That bag place does not exist.
-> That bag place does not exist.
+> そのバッグの場所はありません。
 
 = A stack holds 1 to 999.
-> A stack holds 1 to 999.
+> 1つの山は1～999個です。
 
 = That item doesn't go in the %s pocket.
-> That item doesn't go in the %s pocket.
+> その道具は「%s」ポケットには入りません。
 
 = That item is in this pocket already: change its stack instead.
-> That item is in this pocket already: change its stack instead.
+> その道具はもうこのポケットにあります。個数を変えてください。
 
 = added %s x%d
-> added %s x%d
+> %s x%d を追加しました
 
 = removed %s x%d
-> removed %s x%d
+> %s x%d を削除しました
 
 = %s x%d -> %s x%d
 > %s x%d -> %s x%d
@@ -6882,34 +9549,34 @@
 > Bag (%s): %s
 
 = Bag (%s): removed item #%d x%d
-> Bag (%s): removed item #%d x%d
+> バッグ（%s）: 道具番号%d x%d を削除しました
 
 = A stack holds at most 999.
-> A stack holds at most 999.
+> 1つの山は999個までです。
 
 = This pocket is full.
-> This pocket is full.
+> このポケットはいっぱいです。
 
 = Bag (%s): reordered
-> Bag (%s): reordered
+> バッグ（%s）: 並べかえました
 
 = That Pokemon is not a Shadow Pokemon.
-> That Pokemon is not a Shadow Pokemon.
+> そのポケモンはダークポケモンではありません。
 
 = This Shadow Pokemon's record is kept in the save extension, which was not read: its heart can't be opened here.
 > この ダークポケモンの データは セーブの かくちょう ファイルに あり、よみこまれて いません。ここでは ハートを ひらけません。
 
 = That Pokemon is purified already.
-> That Pokemon is purified already.
+> そのポケモンはもうリライブされています。
 
 = That Shadow Pokemon is not caught yet.
-> That Shadow Pokemon is not caught yet.
+> そのダークポケモンはまだ捕まえていません。
 
 = This save has no Shadow list.
-> This save has no Shadow list.
+> このセーブにはダークポケモン一覧がありません。
 
 = %s: heart opened (gauge %d -> 0)
-> %s: heart opened (gauge %d -> 0)
+> %s: ハートを開きました（ゲージ %d -> 0）
 
 = That Pokemon is a Shadow Pokemon already (or was one).
 > この ポケモンは すでに ダークポケモンです (または でした)。
@@ -6939,88 +9606,88 @@
 > %s: ダークポケモンを ふつうに もどした (ばんごう %u は また あきです)
 
 = This save has no Strategy Memo.
-> This save has no Strategy Memo.
+> このセーブにはストラテジーメモがありません。
 
 = The Strategy Memo is full (500 entries): the rest are kept in the save extension, which the editor does not change yet.
-> The Strategy Memo is full (500 entries): the rest are kept in the save extension, which the editor does not change yet.
+> ストラテジーメモがいっぱいです（500件）。残りはセーブの拡張データに保存され、エディターはまだ変更できません。
 
 = Strategy Memo: %s added
-> Strategy Memo: %s added
+> ストラテジーメモ: %s を追加しました
 
 = Strategy Memo: %s removed
-> Strategy Memo: %s removed
+> ストラテジーメモ: %s を削除しました
 
 = Nothing was changed.
-> Nothing was changed.
+> 何も変更していません。
 
 = The new save did not pass the program's own check (%s).
-> The new save did not pass the program's own check (%s).
+> 新しいセーブがこのプログラムのチェックに通りませんでした（%s）。
 
 = The new save does not read back the way it was edited.
-> The new save does not read back the way it was edited.
+> 新しいセーブを読み直すと、編集した内容と一致しません。
 
 = The game is running and has the memory card open. Close it first.
-> The game is running and has the memory card open. Close it first.
+> ゲームが起動していてメモリーカードを開いています。先にゲームを閉じてください。
 
 = The save's card file is not there any more.
-> The save's card file is not there any more.
+> セーブのカードファイルがなくなっています。
 
 = Nothing was written: %s
-> Nothing was written: %s
+> 何も書き込んでいません: %s
 
 = nothing was changed.
-> nothing was changed.
+> 何も変更していません。
 
 = the changes would not work in the game:
-> the changes would not work in the game:
+> この変更はゲームで正しく動きません:
 
 = the save's card file can't be read.
-> the save's card file can't be read.
+> セーブのカードファイルを読めません。
 
 = the save changed since it was opened here (the game, a restore or another program wrote to it). Open it again.
-> the save changed since it was opened here (the game, a restore or another program wrote to it). Open it again.
+> ここで開いたあとにセーブが変わりました（ゲーム、復元、または他のプログラムが書き込みました）。開き直してください。
 
 = another playthrough already has files for a trainer with that name and ID. Pick another name.
-> another playthrough already has files for a trainer with that name and ID. Pick another name.
+> 同じ名前とIDのトレーナーのファイルを持つプレイがすでにあります。別の名前を選んでください。
 
 = the backup of the save could not be made (%s).
-> the backup of the save could not be made (%s).
+> セーブのバックアップを作れませんでした（%s）。
 
 = the new save file could not be written (is the disk full?).
-> the new save file could not be written (is the disk full?).
+> 新しいセーブファイルを書けませんでした（ディスクがいっぱいでは？）。
 
 = the new save file did not read back correctly.
-> the new save file did not read back correctly.
+> 新しいセーブファイルを正しく読み直せませんでした。
 
 = the game was started while the changes were prepared. Close it and try again.
-> the game was started while the changes were prepared. Close it and try again.
+> 変更の準備中にゲームが起動しました。ゲームを閉じてもう一度お試しください。
 
 = the playthrough's setup file can't be read (%s), so the mark could not be kept.
-> the playthrough's setup file can't be read (%s), so the mark could not be kept.
+> プレイの設定ファイルを読めないため（%s）、印を残せませんでした。
 
 = the playthrough's setup file could not be written.
-> the playthrough's setup file could not be written.
+> プレイの設定ファイルを書けませんでした。
 
 = the save extension could not be made again for the new save.
-> the save extension could not be made again for the new save.
+> 新しいセーブ用の拡張データを作り直せませんでした。
 
 = the save file could not be replaced (%s).
-> the save file could not be replaced (%s).
+> セーブファイルを置きかえられませんでした（%s）。
 
 = Saved %d change
-> Saved %d change
+> %d件の変更を保存しました
 
 = Saved %d changes
-> Saved %d changes
+> %d件の変更を保存しました
 
 = ; the playthrough is marked as "cheats used"
-> ; the playthrough is marked as "cheats used"
+> 、このプレイは「チート使用」になりました
 
 = ; the playthrough is not marked
-> ; the playthrough is not marked
+> 、このプレイに印は付いていません
 
 = . The save as it was is in the backups (%s).
-> . The save as it was is in the backups (%s).
+> 。元のセーブはバックアップにあります（%s）。
 
 = Saving
 > セーブ中
@@ -7112,6 +9779,9 @@
 = map %u
 > マップ %u
 
+= No Shadow Pokemon in the party: purify this Pokemon first.
+> 手持ちにダークポケモンなし：先にこのポケモンをリライブしてください。
+
 = Nuzlocke: this Pokemon is lost. It can't rejoin your party.
 > ナズルロック: このポケモンはロストしました。てもちに戻せません。
 
@@ -7123,6 +9793,15 @@
 
 = Nuzlocke: the graveyard is now PC box %d. The lost Pokemon were moved there.
 > ナズルロック: 墓場はPCボックス%dになりました。ロストしたポケモンはそこに移されました。
+
+= No Shadow Pokemon in the party: it was moved to the PC. Purify it first.
+> 手持ちにダークポケモンなし：PCに送られました。先にリライブしてください。
+
+= No Shadow Pokemon in the party: they were moved to the PC. Purify them first.
+> 手持ちにダークポケモンなし：PCに送られました。先にリライブしてください。
+
+= No Shadow Pokemon in the party: your party holds only Shadow Pokemon. Please withdraw another Pokemon.
+> 手持ちにダークポケモンなし：手持ちがダークポケモンだけです。ほかのポケモンを引き出してください。
 
 = Nuzlocke: a lost Pokemon can't rejoin your party. It was moved back to the PC.
 > ナズルロック: ロストしたポケモンはてもちに戻せません。PCに戻しました。
@@ -7268,14 +9947,41 @@
 = Recommended on Pokemon XG. A few of XG's newer moves use an older move's effect and leave out part of what they do, and the Battle CD machine in Realgam Tower does nothing. With this the moves work as in the later games (Roost takes away the Flying type for the turn, Fire Fang and Ice Fang can make the target flinch, Ice Fang can freeze, Flare Blitz can burn, Bug Bite eats the target's Berry, Head Smash takes half the damage as recoil, Draining Kiss heals three quarters, Stomping Tantrum is twice as strong after a failed move, Knock Off is stronger against a held item, Hurricane and Thunder are less accurate in sun), the Battle CD machine works, and the Battle CD Pokemon XG left unchanged get XG's moves of the same name. Numbers and the rest of XG stay as XG made them. Kept with this playthrough.
 > ポケモンXGにおすすめ。XGの新しいわざのいくつかは古いわざの効果を使っていて、効果の一部が抜けています。またレアルタワーのバトルCDの機械が動きません。これをオンにすると、わざが後の作品と同じように働き（はねやすめはそのターンひこうタイプがなくなる、ほのおのキバとこおりのキバはひるませることがある、こおりのキバはこおらせることがある、フレアドライブはやけどさせることがある、むしくいは相手のきのみを食べる、もろはのずつきの反動はダメージの半分、ドレインキッスは4分の3回復、じだんだは失敗の後で2倍、はたきおとすは持ち物を持つ相手に強い、ぼうふうとかみなりは晴れで当たりにくい）、バトルCDの機械が動き、XGが変えなかったバトルCDのポケモンはXGの同じ名前のわざを使います。数値やXGのほかの部分はXGのままです。この冒険といっしょに保存されます。
 
+= No Shadow Pokemon
+> 手持ちにダークポケモンなし
+
+= A Shadow Pokemon you snag goes straight to the PC and can't be withdrawn until it is purified. Purified Pokemon may join your party.
+> スナッグしたダークポケモンはすぐPCに送られ、リライブするまで引き出せません。リライブしたポケモンは手持ちに入れられます。
+
+= No experience
+> 経験値なし
+
+= Your Pokemon gain no experience: not from battles, the Day-Care or Rare Candy. Their levels stay as they are.
+> ポケモンは経験値を得られません：バトルもそだてやもふしぎなアメも同じ。レベルはそのままです。
+
+= No evolutions
+> 進化なし
+
+= Your Pokemon never evolve: not by level, by stone or by trade. (Eevee's own evolution in the story scene is not stopped.)
+> ポケモンは一切進化しません：レベル、石、交換どれもです。（ストーリーのイーブイの進化は止められません。）
+
+= Base stat cap
+> 種族値の上限
+
+= Pokemon whose base stats add up to more than the number you choose can't be evolved into, and a Poke Ball can't be used on them (Shadow Pokemon can still be snagged, the story needs them).
+> 種族値の合計が選んだ数を超えるポケモンには進化できず、モンスターボールも使えません（ダークポケモンはストーリーに必要なのでスナッグできます）。
+
 = Nuzlocke: this Pokemon is lost. It can't go into the Purify Chamber. Put it back in PC box %d.
-> ナズルロック: このポケモンはロストしました。きよめの間には入れられません。PCボックス%dに戻してください。
+> ナズルロック: このポケモンはロストしました。リライブホールには入れられません。PCボックス%dに戻してください。
 
 = Nuzlocke: a lost Pokemon is in the Purify Chamber. It stays lost: take it out and put it in PC box %d.
-> ナズルロック: ロストしたポケモンがきよめの間にいます。ロストのままです: 取り出してPCボックス%dに置いてください。
+> ナズルロック: ロストしたポケモンがリライブホールにいます。ロストのままです: 取り出してPCボックス%dに置いてください。
 
 = No items in battle: only Poke Balls can be used.
 > 戦闘中どうぐ禁止: モンスターボールしか使えません。
+
+= Base stat cap: this Pokemon's base stats add up to %d, above the cap of %d. A Poke Ball can't be used.
+> 種族値の上限：このポケモンの種族値の合計は%dで、上限の%dを超えています。モンスターボールは使えません。
 
 = Nuzlocke: you already had your catch in this battle. One catch per area.
 > ナズルロック: この戦闘で、すでにつかまえました。1エリア1回です。
@@ -7294,6 +10000,9 @@
 
 = BATTLE
 > バトル
+
+= POKéMON
+> ポケモン
 
 = Every ball catches
 > どのボールでも つかまる
@@ -7337,6 +10046,18 @@
 = Purify at once
 > すぐに リライブ
 
+= Fill the PC
+> PCを埋める
+
+= Their level
+> そのレベル
+
+= Heal your team
+> 手持ちを回復
+
+= Warp to a POKé SPOT
+> ポケスポットへワープ
+
 = ×%d
 > ×%d
 
@@ -7358,11 +10079,32 @@
 = RARE CANDY
 > ふしぎなアメ
 
+= All
+> すべて
+
+= Gen %d
+> 第%d世代
+
+= Lv. %d
+> Lv.%d
+
 = Pick any item and how many: they go into your BAG.
 > すきな どうぐと かずを えらぶと バッグに はいります。
 
 = A opens the heart of every Shadow POKéMON in your party: purify them at the next chance.
 > Aで てもちの ダーク ポケモン みんなの こころが ひらきます。つぎの きかいに リライブしてください。
+
+= Left / right: which generation. A puts one of each of its POKéMON into your PC, at the level below. Free places only: nothing in the PC is replaced, and it stops when the boxes are full.
+> 左右：世代を選ぶ。A：その世代のポケモンを一体ずつ下のレベルでPCに入れます。空いている場所だけ：PCの中身は置き換えません。ボックスがいっぱいになると止まります。
+
+= The level of the POKéMON that "Fill the PC" makes.
+> 「PCを埋める」で作るポケモンのレベルです。
+
+= A heals every POKéMON in your party: HP, status and PP, as a POKéMON CENTER does.
+> A：手持ちのポケモン全員のHP・状態・PPをポケモンセンターと同じように回復します。
+
+= Left / right: which POKé SPOT. A takes you there. The menu closes; it only works on a map, not in a battle or a menu.
+> 左右：ポケスポットを選ぶ。A：そこへ行きます。メニューが閉じます。マップ上でだけ使え、バトル中やメニュー中は使えません。
 
 = Not in this version yet: the game has no safe switch for this.
 > この バージョンでは まだ つかえません。ゲームに あんぜんな スイッチが ありません。
@@ -7450,6 +10192,12 @@
 
 = Every heart in your party will be open.
 > てもちの こころが すべて ひらきます。
+
+= The POKéMON will be in your PC.
+> ポケモンがPCに入ります。
+
+= Your team will be healed.
+> 手持ちが回復します。
 
 = the cheat menu key
 > チートメニューの キー
@@ -7556,6 +10304,12 @@
 = Nuzlocke
 > ナズロック
 
+= The rest of the team gained{00}EXP. Points too!
+> のこりの なかまたちも{00}けいけんちを もらった!
+
+= These game files have no Ultra Necrozma model, so it keeps its look. Make the Ultra Sun / Ultra Moon files again in the launcher.
+> このゲームファイルにはウルトラネクロズマのモデルがないため、見た目は変わりません。ランチャーでウルトラサン / ウルトラムーンのファイルをもう一度作ってください。
+
 = EVOLUTION ITEMS
 > しんかアイテム
 
@@ -7568,11 +10322,17 @@
 = GEN 4 TMs
 > だい4せだいのわざマシン
 
+= Z-CRYSTALS
+> Zクリスタル
+
 = HELD BATTLE ITEMS
 > バトルもちもの
 
 = {10}'s {0E}{00}is reacting!
 > {10}の{0E}が{00}反応している！
+
+= {10} unleashed{00}Ultra Burst!
+> {10}は{00}ウルトラバーストした！
 
 = {10} has Mega Evolved{00}into {0E}!
 > {10}は{0E}に{00}メガシンカした！
@@ -7637,6 +10397,24 @@
 = {32} changed Forme!
 > {32}の すがたが かわった！
 
+= There is no Reshiram or{00}Zekrom in the party.
+> てもちに レシラムも{00}ゼクロムも いない。
+
+= There is no Solgaleo in{00}the party.
+> てもちに ソルガレオが{00}いない。
+
+= There is no Lunala in{00}the party.
+> てもちに ルナアーラが{00}いない。
+
+= Z-Power
+> Zパワー
+
+= Ultra Burst
+> ウルトラバースト
+
+= Change Form
+> フォルムチェンジ
+
 = No move
 > わざなし
 
@@ -7645,6 +10423,12 @@
 
 = Which form should Rotom take?
 > ロトムをどのすがたにする？
+
+= Fuse it with which Pokemon?
+> どの ポケモンと がったいさせますか？
+
+= Which Forme should it take?
+> どの フォルムに しますか？
 
 = ALOLAN
 > アローラ
@@ -7861,9 +10645,6 @@
 
 = Lv %d
 > Lv %d
-
-= Gen %d
-> 第%d世代
 
 = DONE
 > おわり
@@ -8309,6 +11090,9 @@
 = Classic GameCube: the game exactly as on the GameCube (Faithful, no mods).
 > ゲームキューブそのまま:ゲームキューブとまったく同じゲーム(忠実、MODなし)。
 
+= Enhanced with XG battle rules and the newest available Pokemon. Both packs enable Mega Evolution.
+> XGのバトルルールと、使える最新のポケモン。どちらのパックもメガシンカが有効になります。
+
 = Modern rules: Enhanced with the newest battle rules this PC can have (Gen 7 with both packs, Gen 4 with the Gen 4 pack, else XD rules with the physical/special split and the Fairy type).
 > 最新ルール:このPCで使える最も新しいバトルルールで強化(両方のパックがあれば第7世代、第4世代パックがあれば第4世代、なければ物理/特殊の分離とフェアリータイプ付きのXDルール)。
 
@@ -8350,6 +11134,12 @@
 
 = No items
 > どうぐ禁止
+
+= No Shadow party
+> ダークポケモンなし
+
+= Base stat cap %d
+> 種族値の上限 %d
 
 = XG move effects
 > XGのわざ効果
@@ -8408,8 +11198,8 @@
 = The teams of Mt. Battle and the Orre Colosseum. A: open.
 > バトル山とオーレコロシアムのチーム。A:開く。
 
-= Which Pokemon the randomizer may hand out: legendaries and generations. A: open.
-> ランダマイザーが出してよいポケモン:伝説と世代。A:開く。
+= Which Pokemon the randomizer may hand out (legendaries, generations) and what Pokemon evolve into. A: open.
+> ランダマイザーが出してよいポケモン(伝説、世代)と、ポケモンが何に進化するか。A:開く。
 
 = Not used for "Eevee family".
 > 「イーブイの仲間」では使いません。
@@ -8507,11 +11297,14 @@
 = How it plays
 > 遊び方
 
-= Battle rules
-> バトルルール
-
 = The Pokemon also learn their moves by level as in that generation.
 > ポケモンはその世代と同じようにレベルでわざも覚えます。
+
+= XG
+> XG
+
+= Select the Pokemon generations and Mega Evolution on the Pokemon page.
+> ポケモンのページでポケモンの世代とメガシンカを選びます。
 
 = Not available yet.
 > まだ使えません。
@@ -8555,8 +11348,14 @@
 = The newer Pokemon also show up at the three Poke Spots.
 > 新しいポケモンも3つのポケスポットに出ます。
 
+= XG uses its own Poke Spots.
+> XGは独自のポケスポットを使います。
+
 = Needs Gen 4 Pokemon or more: choose them in "Which Pokemon".
 > 第4世代以降のポケモンが必要です:「どのポケモン」で選んでください。
+
+= Comes with the Gen 6 and Gen 7 Pokemon (choose them under Which Pokemon).
+> Gen 6とGen 7のポケモンと一緒に使えます（「どのポケモン」で選びます）。
 
 = Comes with the Gen 6 and Gen 7 battle rules and the Gen 5-7 Pokemon.
 > 第6・第7世代のバトルルールと第5~7世代のポケモンで使えます。
@@ -8608,6 +11407,9 @@
 
 = Your Pokemon can't grow past the next story boss's strongest Pokemon. A: more (Poke Spot Pokemon too).
 > あなたのポケモンは次のストーリーボスの一番強いポケモンより強くなれません。A:詳しく(ポケスポットのポケモンも)。
+
+= Pokemon whose base stats add up to more than the number you choose can't be evolved into, and a Poke Ball can't be used on them (Shadow Pokemon can still be snagged, the story needs them). A: choose.
+> 種族値の合計が選んだ数を超えるポケモンには進化できず、モンスターボールも使えません（ダークポケモンはストーリーに必要なのでスナッグできます）。 A：選ぶ。
 
 = Poke Spot Pokemon too
 > ポケスポットのポケモンも
@@ -8765,6 +11567,12 @@
 = Type the code your friend sent you (letters, digits and dashes) or a seed number. B rubs out, START or OK takes it. PASTE takes a code you copied on the PC.
 > 友だちから届いたコード(英字、数字、ハイフン)かシード番号を入力します。Bで消す、STARTかOKで決定。はりつけでPCでコピーしたコードを使います。
 
+= Field    %d / %d
+> フィールド    %d / %d
+
+= No portrait yet
+> まだポートレートがありません
+
 = Type a code first.
 > 先にコードを入力してください。
 
@@ -8839,6 +11647,9 @@
 
 = %d s a turn, %d min each
 > 1ターン%d秒、各%d分
+
+= This battle has Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page.
+> このバトルではZワザを使います。あなたの第5-7世代パックにはZクリスタルがありません。ランチャーの追加データのページで作り直してください。
 
 = Your friend's choice does not match what he committed to. The battle stops (a changed or cheating game).
 > 友だちの選択が、約束した内容と合いません。戦闘を止めます(変更されたか、ズルをしたゲーム)。
@@ -9269,6 +12080,12 @@
 = on
 > オン
 
+= Z-Moves: allowed
+> Zワザ: 使える
+
+= Z-Moves: not allowed
+> Zワザ: 使えない
+
 = Teams: %s
 > チーム: %s
 
@@ -9345,13 +12162,28 @@
 > 使える、ストーリーのように命令を聞かないことがある
 
 = allowed, they obey like purified ones
-> 使える、きよめたポケモンのように従う
+> 使える、リライブしたポケモンのように従う
 
 = Edited Shadows: %s
 > へんしゅうした ダーク: %s
 
 = allowed
 > つかえる
+
+= This room plays with Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page.
+> この部屋ではZワザを使います。あなたの第5-7世代パックにはZクリスタルがありません。ランチャーの追加データのページで作り直してください。
+
+= Your friend's Gen 5-7 pack has no Z-Crystals, which this room's Z-Moves need. Ask them to make it again in the launcher, or switch the room's Z-Moves off.
+> 相手の第5-7世代パックには、この部屋のZワザに必要なZクリスタルがありません。ランチャーで作り直してもらうか、部屋のZワザをなしにしてください。
+
+= The Z-Moves of your Gen 5-7 pack are not the room's. Both players should make the pack again with the same game version.
+> あなたの第5-7世代パックのZワザは部屋のものと違います。2人とも同じバージョンのゲームでパックを作り直してください。
+
+= The Z-Moves of your friend's Gen 5-7 pack are not yours. Both players should make the pack again with the same game version.
+> 相手の第5-7世代パックのZワザはあなたのものと違います。2人とも同じバージョンのゲームでパックを作り直してください。
+
+= Your friend's game does not know rooms with Z-Moves (version %s). Ask them to update, or switch the room's Z-Moves off.
+> 相手のゲームはZワザの部屋に対応していません(バージョン%s)。更新してもらうか、部屋のZワザをなしにしてください。
 
 = This room plays with Gen 5-7 Pokemon. You need the Gen 5-7 pack from your Ultra Sun or Ultra Moon (the launcher makes it on its Extra assets page).
 > この部屋は第5〜7世代のポケモンで遊びます。ウルトラサンかウルトラムーンから作る第5〜7世代パックが必要です(ランチャーの追加データのページで作れます)。
@@ -9460,9 +12292,6 @@
 
 = Rule set
 > ルールセット
-
-= Levels
-> レベル
 
 = Team preview
 > チームプレビュー
@@ -9726,7 +12555,7 @@
 > そこにポケモンはいません。
 
 = A Shadow Pokemon can't be traded until it is purified.
-> ダークポケモンは、きよめるまで交換できません。
+> ダークポケモンは、リライブするまで交換できません。
 
 = Eggs can't be traded.
 > タマゴは交換できません。
@@ -9954,7 +12783,7 @@
 > %s と %s を交換しますか?
 
 = This Pokemon comes from a save with cheats. Receiving it marks your save as cheats used.
-> This Pokemon comes from a save with cheats. Receiving it marks your save as cheats used.
+> このポケモンはチートを使ったセーブから来ました。受け取ると、あなたのセーブは「チート使用」になります。
 
 = TRADE DONE
 > 交換かんりょう
@@ -9966,7 +12795,7 @@
 > %s(%s)を受け取りました。
 
 = Your save is now marked as cheats used.
-> Your save is now marked as cheats used.
+> あなたのセーブは「チート使用」になりました。
 
 = Your game makes the swap now, shows the evolution, and saves.
 > あなたのゲームがこれから交換を行い、進化を見せて、セーブします。
@@ -9986,6 +12815,33 @@
 = Battle a friend over the internet.
 > インターネットで友だちと対戦します。
 
+= VS MODE
+> 対戦モード
+
+= Play a Quick Battle or Group Battle.
+> クイックバトルかグループバトルを選びます。
+
+= OTHER MODES
+> その他のモード
+
+= CANCEL
+> キャンセル
+
+= Choose a mode.
+> モードを選んでください。
+
+= BOX
+> ボックス
+
+= Choose a box
+> ボックスをえらぶ
+
+= GO TO BOX
+> そのボックスへ
+
+= ALL BOXES
+> ボックスいちらん
+
 = The Pokemon you gave is no longer where it was, so nothing was changed.
 > あなたが渡したポケモンが元の場所にいないため、何も変更されませんでした。
 
@@ -10004,6 +12860,12 @@
 = the place %s is switched off in the mod list
 > 場所 %s はモッドのリストでオフになっています
 
+= The mod "%s" is made for the %s rules, but this playthrough uses the %s rules. It may not work as it should.
+> MOD「%s」は%sルール用ですが、このプレイは%sルールを使っています。正しく動かないことがあります。
+
+= These mods are made for other rules than this playthrough uses (%s). They may not work as they should.
+> これらのMODは、このプレイのルール（%s）とは別のルール用です。正しく動かないことがあります。
+
 = Randomizer fix: this XG playthrough's TMs and move tutor only had status moves because of a bug. They now teach a normal mix of moves. Moves your Pokemon already learned stay.
 > ランダマイザーの修正：不具合のため、このXGのプレイのわざマシンとわざおしえじいさんには変化わざしかありませんでした。いまは いろいろな わざを 教えます。ポケモンが すでに 覚えた わざは そのままです。
 
@@ -10015,6 +12877,18 @@
 
 = Some of the packs or mods chosen for this New Game could not be loaded, even after starting the game again. The game carries on without them (the log says which).
 > この新しいゲームに選ばれたパックまたは MOD の一部は、ゲームを再起動しても読み込めませんでした。ゲームはそれらなしで続けます（どれかはログに書かれています）。
+
+= This save was made inside a place that a mod added (room number %u), and that mod is not on now.
+> このセーブは、MODが追加した場所（部屋番号 %u）で作られましたが、そのMODは今オンになっていません。
+
+= This save was made inside a place added by the mod "%s", and that mod is not on now.
+> このセーブは、MOD「%s」が追加した場所で作られましたが、そのMODは今オンになっていません。
+
+= Switch the mod on again to carry on from there. Or return to safety: you start in a place from the original game, and nothing on the card changes until you save.
+> MODをもう一度オンにすると、その場所から続けられます。または安全な場所に戻ります。元のゲームの場所から始まり、セーブするまでカードは何も変わりません。
+
+= Switch it on again, then choose CONTINUE. Nothing on the card was changed.
+> もう一度オンにして、つづきから を選んでください。カードは何も変更されていません。
 
 = Switched to %s. Loading speed and Memory card speed change the next time you start the game.
 > %s に切りかえました。読みこみ速度とメモリーカードの速度は、次にゲームを始めたときに変わります。
@@ -10063,9 +12937,6 @@
 
 = Gen 4 and Gen 5-7
 > 第4世代と第5～7世代
-
-= Gen 4
-> 第4世代
 
 = It holds %s Pokemon: add your Battle Revolution disc or your Ultra Sun / Ultra Moon dump in the launcher (Extra assets), then start the game again and it offers to rebuild the setup file. Or start a New Game. Until then CONTINUE stops to keep the save safe.
 > %sのポケモンが入っています。ランチャー（追加アセット）でバトルレボリューションのディスクかウルトラサン・ウルトラムーンのダンプを追加して、ゲームを再起動すると、設定ファイルの作り直しを提案します。または はじめから 遊んでください。それまではセーブを守るため つづきから は止まります。
@@ -10168,9 +13039,6 @@
 
 = SORT
 > ならびかえ
-
-= CANCEL
-> キャンセル
 
 = Seen:
 > みた:
@@ -10352,9 +13220,6 @@
 = Nowhere in the wild: it is given, traded or evolved.
 > やせいにはいない: もらうか、こうかんか、しんか。
 
-= Zoom
-> ズーム
-
 = Unpin
 > ピンはずし
 
@@ -10369,9 +13234,6 @@
 
 = NAME
 > 名前
-
-= All
-> すべて
 
 = Needs the Gen 5-7 pack: add your Ultra Sun / Ultra Moon dump in the launcher.
 > 第5〜7世代パックが必要です: ランチャーでウルトラサン / ウルトラムーンのダンプを追加してください。
@@ -10655,6 +13517,9 @@
 = Anything you did after saving it will be lost.
 > 保存したあとにしたことは、すべて失われます。
 
+= Uncheck a move first.
+> 先にわざのチェックを外してください。
+
 = Not enough %s.
 > %s が足りません。
 
@@ -10727,6 +13592,9 @@
 = Menus at the edges
 > メニューを画面のはし
 
+= Free camera
+> フリーカメラ
+
 = Mega light show
 > メガのライトショー
 
@@ -10783,6 +13651,9 @@
 
 = Exp. Share for all
 > 全員にがくしゅうそうち
+
+= Short Exp. messages
+> 短い経験値メッセージ
 
 = Effects while fast-forwarding
 > 早送り中のエフェクト
@@ -11006,8 +13877,29 @@
 = Poke Mart stock
 > フレンドリィショップの品ぞろえ
 
-= What the Poke Marts sell. Poke Balls and Poke Snacks always stay where they are.
-> ショップで売るものです。モンスターボールとポケモンのえさは、いつもの場所のままです。
+= What the Poke Marts sell. Poke Balls and Poke Snacks stay where they are, unless you also switch on "Poke Balls too".
+> ポケモンマートの品ぶれ。モンスターボールとポケスナックはそのままですが、「モンスターボールも」をオンにすると変わります。
+
+= Poke Balls too
+> モンスターボールも
+
+= With Poke Mart stock on: the Poke Balls join the shuffle, so the first shops may sell none. One Poke Mart somewhere always still sells a ball, so you can snag. Poke Snacks stay.
+> マートの品ぶれがオンのとき：モンスターボールもシャッフルに入るので、最初の店に無いこともあります。どこかのマートは必ず売っています。ポケスナックはそのままです。
+
+= Vending machines too
+> 自動販売機も
+
+= With Poke Mart stock on: the vending machines' drinks join the shuffle, so a machine may sell other goods and the Marts may sell the drinks.
+> マートの品ぶれがオンのとき：自動販売機の飲み物もシャッフルに入り、販売機に他の品が並んだり、マートで飲み物を売ったりします。
+
+= TM places
+> わざマシンの場所
+
+= The TMs on the ground and in the Poke Marts swap places with each other. What each TM teaches does not change, so TM06 is still TM06.
+> 地面とマートにあるわざマシンの場所が入れ替わります。教えるわざは変わらないので、わざマシン06はこのまま06です。
+
+= What each Pokemon evolves into. How it evolves (level, stone, trade...) stays. Random: any Pokemon. Same stage: a last stage becomes another fully evolved Pokemon, a middle stage another middle one. Never in a circle. The story's Eevee offer still shows the usual Pokemon.
+> 各ポケモンが何に進化するか。進化の方法(レベル、石、交換など)は変わりません。ランダム:どのポケモンでも。同じ段階:最終進化は別の最終進化に、中間の進化は別の中間の進化になります。ぐるぐる回ることはありません。ストーリーのイーブイの選択には、いつものポケモンが表示されます。
 
 = Tutor moves
 > わざおしえ
@@ -11321,6 +14213,9 @@
 = Similar types
 > 近いタイプ
 
+= Same stage
+> 同じ段階
+
 = Each spot its own
 > スポットごとに別
 
@@ -11466,7 +14361,7 @@
 > ポケモンが色違いになる頻度: オリジナル 8192分の1(ゲームキューブのゲーム)、モダン 4096分の1(第6世代以降)、または1024、512、128分の1。ゲームが色違いのポケモンを許す場面(ポケスポットのポケモン、あなたのイーブイ、交換)に適用されます。このプレイとともに保持されます。オンライン対戦と交換では、色違いはただの色違いです。
 
 = On: Shadow Pokemon can be shiny, with the odds above (in the GameCube game they never are). Each Shadow Pokemon gets its looks when you first meet it and keeps them, also after purifying. Off: as the game.
-> オン: ダークポケモンが、上の確率で色違いになれます(ゲームキューブのゲームでは決してなりません)。各ダークポケモンは、初めて出会ったときに見た目が決まり、きよめたあとも保たれます。オフ: ゲームのとおり。
+> オン: ダークポケモンが、上の確率で色違いになれます(ゲームキューブのゲームでは決してなりません)。各ダークポケモンは、初めて出会ったときに見た目が決まり、リライブしたあとも保たれます。オフ: ゲームのとおり。
 
 = On: the gift Pokemon the game never makes shiny (Jolteon, Vaporeon, Plusle, Ho-Oh, Pikachu, Celebi) can be shiny, with the odds above. Your starter Eevee, trades and the Mt. Battle starters already follow the odds. Off: as the game.
 > オン: ゲームが決して色違いにしないもらえるポケモン(サンダース、シャワーズ、プラスル、ホウオウ、ピカチュウ、セレビィ)が、上の確率で色違いになれます。最初のイーブイ、交換、バトルマウンテンの最初のポケモンは、すでに確率に従います。オフ: ゲームのとおり。
@@ -11561,8 +14456,8 @@
 = This test run can't change the playthrough: %s
 > このテスト実行ではプレイスルーを変更できません: %s
 
-= %s: %s. It is kept with your save now and shows the next time the game starts (CONTINUE or a soft reset).
-> %s: %s。セーブにすぐ保存され、次にゲームを起動したとき(つづきから、またはソフトリセット)に反映されます。
+= %s saved as %s. Restart and choose CONTINUE to see the change.
+> %sを%sとして保存しました。再起動してCONTINUEを選ぶと変更が見られます。
 
 = "%s" is picked on the New Game setup screen (EXTRAS, Mods). Once that game is saved, its row shows here to change it.
 > 「%s」はニューゲームの準備画面（EXTRAS、Mods）で選びます。セーブすると、ここに変更用の行が表示されます。
@@ -11707,6 +14602,12 @@
 
 = EXCHANGE
 > こうかん
+
+= Return to safety
+> 安全な場所に戻る
+
+= Your save is safe and unchanged.
+> セーブデータは無事で、変更されていません。
 
 = TURN %d / %d
 > ターン %d / %d
@@ -11861,6 +14762,9 @@
 = Yes
 > はい
 
+= POKeDEX
+> ずかん
+
 = %d are chosen already. A on one takes it back.
 > もう%d匹えらんでいます。Aでえらびなおし。
 
@@ -11971,15 +14875,6 @@
 
 = XD original
 > XDオリジナル
-
-= Gen 5
-> 第5世代
-
-= Gen 6
-> 第6世代
-
-= Gen 7
-> 第7世代
 
 = the GameCube game's own rules
 > ゲームキューブ版のルール
@@ -12143,9 +15038,6 @@
 = Anything goes: the rows below are yours; no extra rules.
 > なんでもあり: 下の項目は自由に決められます。追加ルールなし。
 
-= Item
-> どうぐ
-
 = Sleep
 > ねむり
 
@@ -12180,10 +15072,10 @@
 > 幻のポケモン
 
 = Purification speed
-> きよめの速さ
+> リライブの速さ
 
 = How many times faster a Shadow Pokemon's heart opens (walking, battling, the Purify Chamber). 1 is the original.
-> ダークポケモンのこころが開く速さが何倍になるか(歩く、戦う、きよめの間)。1が元の速さです。
+> ダークポケモンのこころが開く速さが何倍になるか(歩く、戦う、リライブホール)。1が元の速さです。
 
 = The language of the game's texts, menus and pictures. English (US) is the USA game as it is. The others come from the European (PAL) copy of the game, added on the launcher's Extra assets page ("Languages (from the European disc)"), and Japanese from the Japanese copy ("Japanese (from the Japanese disc)"); a language the pack doesn't have falls back to English. Applies the next time the game starts. It changes only text and pictures, not how the game plays.
 > ゲームの文章、メニュー、絵の言語です。英語(US)は、USA版ゲームそのままです。ほかはヨーロッパ版(PAL)のゲームのコピーから来ており、ランチャーの追加アセットページ(「言語(ヨーロッパ版ディスクから)」)で追加します。日本語は日本版のコピー(「日本語(日本版ディスクから)」)から来ます。パックにない言語は英語になります。次にゲームを始めたときに有効になります。変わるのは文章と絵だけで、ゲームの遊びかたは変わりません。
@@ -12206,14 +15098,14 @@
 = New playthroughs: rule set
 > 新しいプレイ: ルールセット
 
-= The rule set the New Game screen starts with: XD original (the GameCube game's battle rules) or Gen 4 (needs the Gen 4 pack). Each playthrough keeps its own.
-> ニューゲーム画面が最初に選ぶルールセット: XDオリジナル（ゲームキューブ版のバトルルール）か第4世代（第4世代パックが必要）。プレイごとに自分のものを持ちます。
+= The rule set the New Game screen starts with: XD original or Gen 4-7 (requires the Gen 4 pack). Each playthrough keeps its own.
+> ニューゲーム画面の最初のルールセット：XDオリジナル、またはGen 4-7（Gen 4パックが必要）。プレイごとに別々に保存されます。
 
 = New playthroughs: Pokemon
 > 新しいプレイ: ポケモン
 
-= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) or Gen 1-4 (needs the Gen 4 pack). Each playthrough keeps its own.
-> ニューゲーム画面が最初に選ぶポケモン: 第1〜3世代（XD本来）か第1〜4世代（第4世代パックが必要）。プレイごとに自分のものを持ちます。
+= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) through Gen 1-7 with the corresponding packs. Each playthrough keeps its own.
+> ニューゲーム画面の最初のポケモン：Gen 1-3（XD本来）からGen 1-7まで（対応するパックが必要）。プレイごとに別々に保存されます。
 
 = New playthroughs: looks
 > 新しいプレイ: 見た目
@@ -12250,6 +15142,9 @@
 
 = Pokemon of your party that did not battle get half of the experience a battling one gets, as in the later games. Automatic: on with the Gen 6 and Gen 7 rules (like the real games), off with the others. On: with every rule set. Off: never; the game's own experience. You can change it at any time; it changes only how much experience is given. A game started with the old New Game choice keeps it on in Automatic.
 > 戦わなかったパーティのポケモンも、戦ったポケモンの半分の経験値をもらえます（のちの作品と同じ）。自動：Gen 6・Gen 7のルールではオン（本物のゲームと同じ）、それ以外はオフ。オン：どのルールセットでも。オフ：いつもオフ（ゲーム本来の経験値）。いつでも変えられます。変わるのは経験値の量だけです。古い「はじめから」の選択で始めたゲームは、自動のときオンのままです。
+
+= While Exp. Share for the whole team is on: after a battle the Pokemon that battled are named as always, then one line stands for the rest of the team instead of one line for each. New levels and new moves are still shown, and the experience is the same.
+> 「チーム全員にがくしゅうそうち」がオンのとき: バトルのあと、戦ったポケモンはいつもどおり名前が出て、残りのポケモンは1匹ずつではなく1行にまとめて表示します。レベルアップと新しい技は今までどおり表示され、もらえる経験値も同じです。
 
 = Replay bar
 > リプレイバー
@@ -12488,9 +15383,6 @@
 = %.0f degrees
 > %.0f 度
 
-= Tilt
-> かたむき
-
 = Hide menus and text (2D)
 > メニューと文字を隠す(2D)
 
@@ -12511,6 +15403,9 @@
 
 = Photos: %s
 > 写真: %s
+
+= Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it
+> フリーカメラ: 右ボタンを押しながら見回す、W A S D Q E で移動、%s かEscで終了
 
 = Any time
 > いつでも
@@ -12656,6 +15551,21 @@
 = Only with teams from a save.
 > セーブからのチームのときだけ。
 
+= Z-Moves
+> Zワザ
+
+= The Gen 5-7 pack on this PC has no Z-Crystals: make it again on the launcher's Extra assets page.
+> このPCの第5-7世代パックにはZクリスタルがありません。ランチャーの追加データのページで作り直してください。
+
+= Only with teams from a save: the other teams hold no items.
+> セーブからのチームのときだけ。ほかのチームは道具を持っていません。
+
+= Needs the Gen 5, 6 and 7 Pokemon in the pool.
+> 第5・6・7世代のポケモンを使える部屋だけ。
+
+= Z-Moves: a Pokemon that holds the right Z-Crystal can use one, once a battle for each player (Z on the move list). Both games need version 0.10.0 or newer and a Gen 5-7 pack with the crystals. Without them players of 0.9.21 to 0.9.24 can join too.
+> Zワザ: 合うZクリスタルを持つポケモンが、1試合に1人1回だけ使えます(わざの一覧でZ)。2人とも0.10.0以降と、クリスタル入りの第5-7世代パックが必要です。なしにすると0.9.21から0.9.24の人も入れます。
+
 = Standard kit (Max Potion, Full Heal, Revive)
 > 標準セット(まんたんのくすり、なんでもなおし、げんきのかたまり)
 
@@ -12675,7 +15585,7 @@
 > ストーリーのとおり(従わないことがある)
 
 = Like purified ones
-> きよめたポケモンのように
+> リライブしたポケモンのように
 
 = This PC has no Gen 4 pack yet (make it from your Pokemon Battle Revolution disc in the launcher).
 > このPCにはまだ第4世代パックがありません(ランチャーで、ポケモンバトルレボリューションのディスクから作ってください)。
@@ -12697,9 +15607,6 @@
 
 = Type
 > タイプ
-
-= Height
-> たかさ
 
 = Weight
 > おもさ
@@ -12898,9 +15805,6 @@
 
 = Script mod
 > スクリプトMOD
-
-= Models
-> モデル
 
 = Maps
 > マップ
@@ -13139,6 +16043,12 @@
 = Boosts physical move{00}damage.
 > ぶつりわざの いりょくが{00}あがる
 
+= Big Root
+> おおきなねっこ
+
+= Draining moves heal{00}the holder more.
+> HP吸収わざの回復量が{00}増える。
+
 = Boosts special move{00}damage.
 > とくしゅわざの いりょくが{00}あがる
 
@@ -13355,307 +16265,101 @@
 = Crafty Shield protected {name}'s team!
 > {name}たちは まもられた!
 
-# (kept: texts the code check could not find but other pages may still use)
-= it runs scripts (scripts/)
-> スクリプトを実行します(scripts/)
+= This is not a Pokemon DS save: those files are 512 KB (524,288 bytes).
+> これはポケモンのDSのセーブではありません。セーブのサイズは512KB（524,288バイト）です。
 
-= Most packs below can be made right here (choose the disc or dump, press Make, keep the app open). The Gen 5-7 pack of an Ultra Sun / Ultra Moon dump cannot yet: it needs the game to draw its pictures. Make that one on a PC with the normal launcher (Extra assets page), zip its folder from the data folder's extra_assets folder, copy the zip to this phone and take it in here. A pack is a few hundred MB.
-> 下のパックの多くはここで作成できます(ディスクまたはダンプを選び、「作成」を押して、アプリを開いたままにします)。ウルトラサン/ウルトラムーンのダンプのGen 5-7パックはまだ作成できません。ゲームが画像を描画する必要があるためです。通常のランチャー(Extra assetsページ)を使ってPCで作成し、データフォルダのextra_assetsフォルダにあるそのフォルダをzip圧縮して、このスマートフォンにコピーし、ここで取り込んでください。パックは数百MBです。
+= This file is not a Pokemon Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 save, or it is damaged: no part of it passed its check.
+> このファイルはポケモンのダイヤモンド、パール、プラチナ、ハートゴールド、ソウルシルバー、ブラック、ホワイト、ブラック2、ホワイト2のセーブではないか、壊れています。どの部分もチェックに通りませんでした。
 
-= Pictures only: how a Pokemon looks, never how it battles. Pokemon you pinned in the game keep their pin.
-> 画像のみ: ポケモンの見た目を変え、バトルでの動きは変えません。ゲーム内で固定したポケモンは固定のままです。
+= One of the two copies of the save failed its check; the other copy (copy 1) was read.
+> セーブの2つのコピーのうち1つがチェックに失敗しました。もう一方（コピー1）を読み込みました。
 
-= It was made by an older version of the converter: the Gen 4 and Gen 5-7 Pokemon lack their own box pictures, and the cries from the 3DS games are not matched to the game's volume yet (some crackle). It still works; press Make to make it again.
-> 変換プログラムの古い版で作られています。第4世代と第5〜7世代のポケモンに専用のボックス画像がなく、3DSゲームの鳴き声もまだゲームの音量に合わせられていません（音割れするものがあります）。そのまま使えますが、Make を押して作り直してください。
+= One of the two copies of the save failed its check; the other copy (copy 2) was read.
+> セーブの2つのコピーのうち1つがチェックに失敗しました。もう一方（コピー2）を読み込みました。
 
-= Ultra Sun / Ultra Moon models and Gen 4 Pokemon
-> ウルトラサン/ウルトラムーンのモデルと第4世代のポケモン
+= The box block failed its check in both copies; each Pokemon was checked on its own.
+> ボックスのデータは2つのコピーともチェックに失敗しました。ポケモンは1匹ずつ確認しました。
 
-= The converter built into this app turns the Pokemon models in your own Ultra Sun or Ultra Moon dump into XD's model format (the folder extra_assets/usum) and makes the Gen 4 pack from it. The dump must be decrypted: a cartridge dump (.3ds or .cci) or a digital copy (.cia). It is read where it is (not copied). Your XD disc (the Disc page) is needed too. It takes a while: keep the app open. The Gen 5-7 pack cannot be made on the phone yet: make it on a PC and bring it with the button at the top.
-> このアプリに組み込まれたコンバーターは、お持ちのウルトラサンまたはウルトラムーンのダンプのポケモンのモデルをXDのモデル形式(フォルダextra_assets/usum)に変換し、そこからGen 4パックを作成します。ダンプは復号済みである必要があります:カートリッジのダンプ(.3dsまたは.cci)またはデジタルコピー(.cia)。ダンプはその場所から直接読み込まれます(コピーされません)。XDのディスク(ディスクページ)も必要です。時間がかかります。アプリを開いたままにしてください。Gen 5-7パックはまだスマートフォン上では作成できません。PCで作成し、上部のボタンで取り込んでください。
+= The newest boxes and the newest trainer data of this save don't belong together (a save that was interrupted?). Start the DS game with it and save there once.
+> このセーブの最新のボックスと最新のトレーナー情報が合いません（セーブが中断されたのでは？）。DSのゲームを起動して、そこで一度セーブしてください。
 
-= gen must be 3 (Gen 1-3) or 4 (Gen 1-4)
-> gen は 3(第1〜3世代)か 4(第1〜4世代)にしてください
+= The save's own block checks don't fit; every Pokemon was checked on its own.
+> セーブ自体のブロックチェックが合いません。ポケモンは1匹ずつ確認しました。
 
-= free pick from Gen 1-3 Pokemon
-> 第1〜3世代のポケモンから自由に選ぶ
+= The save's own checks don't all fit, so nothing is put into it. Start the DS game with this save, save there once, and choose the file again.
+> セーブ自体のチェックがすべて合わないため、何も入れません。このセーブでDSのゲームを起動して一度セーブし、ファイルを選び直してください。
 
-= free pick from Gen 1-4 Pokemon
-> 第1〜4世代のポケモンから自由に選ぶ
+= A Pokemon in this save's PC boxes is damaged, so nothing is put into it.
+> このセーブのパソコンのボックスに壊れたポケモンがあるため、何も入れません。
 
-= %s and %s
-> %s と %s
+= There is no free place in the PC boxes the DS game has opened. Make room in the DS game first.
+> DSのゲームが開放しているパソコンのボックスに空きがありません。先にDSのゲームで空きを作ってください。
 
-= It was made by an older version of the converter. Made again, the Gen 4 rule set also takes its level-up moves from your Battle Revolution disc. It still works as it is; press Make to make it again.
-> 古いバージョンの変換ツールで作られています。作り直すと、第4世代のルールがレベルで覚える技もあなたのバトルレボリューションのディスクから取るようになります。このままでも使えます。作り直すには「作成」を押してください。
+= the changed copy of the DS save did not pass the program's own check
+> DSのセーブの変更コピーが、このプログラムのチェックに通りませんでした
 
-= It was made by an older version of the converter: the cries from the 3DS games have noise on them (very old copies also lack the Pokemon's own box pictures). It still works; press Make to make it again.
-> 変換プログラムの古い版で作られています。3DSゲームの鳴き声にノイズがあります（とても古いものはポケモン専用のボックス画像もありません）。そのまま使えますが、Make を押して作り直してください。
+= the trade could not be prepared.
+> 交換を準備できませんでした。
 
-= Your pack was made by an older version. It still works as it is (the game puts the move tutor's lists right by itself); press Make when you like to bring it up to date.
-> 古いバージョンで作られたパックです。このままでも使えます(技を教える人のリストはゲームが自動で正しく直します)。最新にするには、いつでも「作成」を押してください。
+= the DS / 3DS save was changed or can't be read any more. Choose it again.
+> DS / 3DSのセーブが変更されたか、読めなくなりました。選び直してください。
 
-= It was made by an older version of the converter. Made again, Metagross gets its eyes back and the eyes of other models look right. It still works as it is; press Make to make it again.
-> 古いバージョンの変換ツールで作られています。作り直すと、メタグロスの目がもどり、ほかのモデルの目も正しく見えます。このままでも使えます。作り直すには「作成」を押してください。
+= the XD save was changed or can't be read any more. Open the DS / 3DS trade again.
+> XDのセーブが変更されたか、読めなくなりました。DS / 3DSの交換を開き直してください。
 
-= the place %s is now version %s
-> 場所 %s はバージョン %s になりました
+= an earlier trade is not finished yet. Open the DS / 3DS trade again.
+> 以前の交換が完了していません。DS / 3DSの交換を開き直してください。
 
-= Pokemon of your party that did not battle get half of the experience a battling one gets, as in the later games. You can switch it on or off at any time; it changes only how much experience is given. Off: the game's own experience, byte for byte. Never in Original or a Faithful playthrough; a game started with the old New Game choice keeps it on.
-> 戦わなかった手持ちのポケモンにも、戦ったポケモンの半分の経験値が入ります(後のシリーズと同じです)。いつでもオン・オフできます。変わるのは経験値の量だけです。オフ: ゲーム本来の経験値(バイト単位で同じ)。オリジナルやフェイスフルな遊び方では使えません。以前の「ニューゲーム」の選択で始めたゲームではオンのままです。
+= the folder of the XD save can't be written to (is the disk full?).
+> XDのセーブのフォルダに書き込めません（ディスクがいっぱいでは？）。
 
-= Draft and offers are not built for a battle on one PC yet. Choose another team source.
-> ドラフトとオファーは、1台のPCでのバトルにはまだ対応していません。ほかのチームの選び方にしてください。
+= the new XD save could not be written (is the disk full?).
+> 新しいXDのセーブを書けませんでした（ディスクがいっぱいでは？）。
 
-= free pick from Gen 1-7 Pokemon
-> 第1〜7世代のポケモンから自由に選ぶ
+= the new XD save did not pass the program's own check.
+> 新しいXDのセーブがこのプログラムのチェックに通りませんでした。
 
-= On: each player chooses while the other looks away
-> オン：かたほうが えらぶ あいだ もうかたほうは みない
+= the backup copy of the XD save could not be made.
+> XDのセーブのバックアップを作れませんでした。
 
-= People in the room
-> ルームの にんずう
+= the new DS / 3DS save could not be written: a file of that name is in the way.
+> 新しいDS / 3DSのセーブを書けませんでした。同じ名前のファイルがあります。
 
-= Two (you and a friend)
-> ふたり (あなたと ともだち)
+= the new DS / 3DS save could not be written beside the one you chose. Is the disk full, or is the folder closed for writing? Copy the DS / 3DS save into another folder and choose it there.
+> 選んだセーブの横に、新しいDS / 3DSのセーブを書けませんでした。ディスクがいっぱいか、フォルダが書き込み禁止では？ DS / 3DSのセーブを別のフォルダにコピーして、そちらを選んでください。
 
-= Up to 4
-> 4にんまで
+= the new DS / 3DS save did not pass the program's own check.
+> 新しいDS / 3DSのセーブがこのプログラムのチェックに通りませんでした。
 
-= Up to 8
-> 8にんまで
+= the new DS / 3DS save could not get its name.
+> 新しいDS / 3DSのセーブに名前を付けられませんでした。
 
-= accuracy
-> めいちゅうりつ
+= The save's own checks don't all fit, so nothing is put into it. Start the game with this save, save there once, export it again and choose the new file.
+> セーブ自体のチェックがすべて合わないため、何も入れません。このセーブでゲームを起動して一度セーブし、もう一度書き出して、新しいファイルを選んでください。
 
-= Slow-motion key
-> スローモーションキー
+= There is no free place in the PC boxes the game has opened. Make room in the 3DS game first.
+> ゲームが開放しているパソコンのボックスに空きがありません。先に3DSのゲームで空きを作ってください。
 
-= While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when both are held.
-> スローモーションキーを押しているあいだ(操作ページで設定)、ゲーム全体がゆっくり動き(スローモーションの速さ)、音も同じ高さのまま引き伸ばして再生されます。ゲーム自体はまったく同じように進み、ただ遅くなるだけです。オンライン対戦やリプレイ再生中は使えません。両方を押したときは早送りキーが優先されます。
+= This is a Generation 7 save. Pokemon can come from it, but none can be sent to it: these games sign their save with a secret key that this program does not have.
+> これは第7世代のセーブです。ポケモンを出すことはできますが、入れることはできません。これらのゲームは、このプログラムにない秘密の鍵でセーブに署名しています。
 
-= Slow-motion key works
-> スローモーションキーの動作
+= the changed copy of the 3DS save did not pass the program's own check
+> 3DSのセーブの変更コピーが、このプログラムのチェックに通りませんでした
 
-= Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.
-> ホールド: キーを押しているあいだ遅くなります。トグル: 1回押すとスローモーションがオン、次でオフ。
+= This file has the size of a 3DS Pokemon save, but it is not a plain one or it is damaged: its list of blocks doesn't add up. Export the save again with a save manager (Checkpoint, JKSM) and choose the file "main".
+> このファイルは3DSのポケモンのセーブと同じ大きさですが、そのままのセーブではないか壊れています。ブロックの一覧の計算が合いません。セーブ管理ツール（Checkpoint、JKSM）でもう一度書き出し、「main」というファイルを選んでください。
 
-= Slow-motion speed
-> スローモーションの速さ
+= This is a dump of the 3DS game itself, not a save. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+> これはセーブではなく、3DSのゲーム本体の吸い出しです。セーブ管理ツール（Checkpoint、JKSM）でセーブを書き出し、「main」というファイルを選んでください。
 
-= How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.
-> スローモーション中にゲームがどれだけ遅く動くか: 通常の速さの4分の1、半分、または4分の3。
+= This is the 3DS's closed save container, not the save inside it. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+> これは3DSの閉じたセーブ入れ物で、中のセーブではありません。セーブ管理ツール（Checkpoint、JKSM）でセーブを書き出し、「main」というファイルを選んでください。
 
-= Slow motion
-> スローモーション
+= This is Pokemon Bank's storage, not a game's save. Move the Pokemon into a 3DS game first, export that game's save and choose the file "main".
+> これはポケモンバンクの保管データで、ゲームのセーブではありません。先にポケモンを3DSのゲームに移し、そのゲームのセーブを書き出して「main」というファイルを選んでください。
 
-= Free camera without pause
-> 一時停止なしのフリーカメラ
+= This is not a DS or 3DS save. If it comes from a Nintendo Switch game or Pokemon HOME: those can't be read here, only the saves of the DS / 3DS games and of X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon.
+> これはDSや3DSのセーブではありません。Nintendo SwitchのゲームやPokémon HOMEのものは、ここでは読めません。読めるのはDS / 3DSのゲームと、X、Y、オメガルビー、アルファサファイア、サン、ムーン、ウルトラサン、ウルトラムーンのセーブだけです。
 
-= With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen changes: the game does not notice the camera. It is not available in online battles or while a replay plays.
-> フォトモードがオンのとき、フォトキー(最初はF8)でゲームを止めずに続けたままフリーカメラが使えます。もう一度同じキーかEscで終わります。マウス(右ボタンを押したまま)で見回し、W・A・S・D・Q・Eで動かします。そのあいだはコントローラーで遊んでください。変わるのは画面に映る絵だけで、ゲームはカメラに気づきません。オンライン対戦やリプレイ再生中は使えません。
-
-= Free camera
-> フリーカメラ
-
-= Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it
-> フリーカメラ: 右ボタンを押しながら見回す、W A S D Q E で移動、%s かEscで終了
-
-= Full faint animation
-> きぜつアニメを最後まで
-
-= A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
-> ひんしになったポケモンは、途中で戻されるのではなく、きぜつのアニメを最後まで見せてからボールに戻ります。バトルが少し長くなります。オンライン対戦とバトルのリプレイでは使いません(両側の進行をそろえるため)。
-= room
-> ルーム
-
-= XG rules. Choose Mega Evolution in New Game with Gen 5-7 Pokemon.
-> XGルール。ニューゲームでGen 5-7のポケモンと一緒にメガシンカを選んでください。
-
-= Enhanced with XG battle rules and the newest available Pokemon. Both packs enable Mega Evolution.
-> XGのバトルルールと、使える最新のポケモン。どちらのパックもメガシンカが有効になります。
-
-= XG
-> XG
-
-= Select the Pokemon generations and Mega Evolution on the Pokemon page.
-> ポケモンのページでポケモンの世代とメガシンカを選びます。
-
-= XG uses its own Poke Spots.
-> XGは独自のポケスポットを使います。
-
-= Comes with the Gen 6 and Gen 7 Pokemon (choose them under Which Pokemon).
-> Gen 6とGen 7のポケモンと一緒に使えます（「どのポケモン」で選びます）。
-
-= OTHER MODES
-> その他のモード
-
-= VS MODE
-> 対戦モード
-
-= Choose a mode.
-> モードを選んでください。
-
-= Play a Quick Battle or Group Battle.
-> クイックバトルかグループバトルを選びます。
-
-= Field    %d / %d
-> フィールド    %d / %d
-
-= No portrait yet
-> まだポートレートがありません
-
-= The mod "%s" is made for the %s rules, but this playthrough uses the %s rules. It may not work as it should.
-> MOD「%s」は%sルール用ですが、このプレイは%sルールを使っています。正しく動かないことがあります。
-
-= These mods are made for other rules than this playthrough uses (%s). They may not work as they should.
-> これらのMODは、このプレイのルール（%s）とは別のルール用です。正しく動かないことがあります。
-
-= Uncheck a move first.
-> 先にわざのチェックを外してください。
-
-= %s saved as %s. Restart and choose CONTINUE to see the change.
-> %sを%sとして保存しました。再起動してCONTINUEを選ぶと変更が見られます。
-
-= The rule set the New Game screen starts with: XD original or Gen 4-7 (requires the Gen 4 pack). Each playthrough keeps its own.
-> ニューゲーム画面の最初のルールセット：XDオリジナル、またはGen 4-7（Gen 4パックが必要）。プレイごとに別々に保存されます。
-
-= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) through Gen 1-7 with the corresponding packs. Each playthrough keeps its own.
-> ニューゲーム画面の最初のポケモン：Gen 1-3（XD本来）からGen 1-7まで（対応するパックが必要）。プレイごとに別々に保存されます。
-
-> 画像なし
-
-= Change Form
-> フォルムチェンジ
-
-= This save was made inside a place that a mod added (room number %u), and that mod is not on now.
-> このセーブは、MODが追加した場所（部屋番号 %u）で作られましたが、そのMODは今オンになっていません。
-
-= This save was made inside a place added by the mod "%s", and that mod is not on now.
-> このセーブは、MOD「%s」が追加した場所で作られましたが、そのMODは今オンになっていません。
-
-= Switch the mod on again to carry on from there. Or return to safety: you start in a place from the original game, and nothing on the card changes until you save.
-> MODをもう一度オンにすると、その場所から続けられます。または安全な場所に戻ります。元のゲームの場所から始まり、セーブするまでカードは何も変わりません。
-
-= Switch it on again, then choose CONTINUE. Nothing on the card was changed.
-> もう一度オンにして、つづきから を選んでください。カードは何も変更されていません。
-
-= Return to safety
-> 安全な場所に戻る
-
-= Your save is safe and unchanged.
-> セーブデータは無事で、変更されていません。
-
-= GRACIDEA
-> グラシデアのはな
-
-= A flower that lets{00}Shaymin change its{00}Forme.
-> シェイミの{00}フォルムを{00}かえる はな。
-
-= PRISON BOTTLE
-> いましめのツボ
-
-= Unbinds Hoopa's true{00}power, or seals it{00}again.
-> フーパの ちからを{00}ときはなつ。{00}また ふうじる。
-
-= METEORITE
-> いんせき
-
-= Lets Deoxys take any{00}of its four Formes.
-> デオキシスの{00}フォルムを{00}えらべる。
-
-= DNA SPLICERS
-> いでんしのくさび
-
-= Fuses Kyurem with{00}Reshiram or Zekrom{00}in the party.
-> てもちの レシラムか{00}ゼクロムと キュレムを{00}がったいさせる。
-
-= N-SOLARIZER
-> ネクロプラスソル
-
-= Fuses Necrozma with{00}Solgaleo in the{00}party.
-> てもちの ソルガレオと{00}ネクロズマを{00}がったいさせる。
-
-= N-LUNARIZER
-> ネクロプラスルナ
-
-= Fuses Necrozma with{00}Lunala in the party.
-> てもちの ルナアーラと{00}ネクロズマを{00}がったいさせる。
-
-= ZYGARDE CUBE
-> ジガルデキューブ
-
-= Changes Zygarde{00}between its 50% and{00}10% Forme.
-> ジガルデを 50%か{00}10%フォルムに{00}かえる。
-
-= RED NECTAR
-> くれないのミツ
-
-= Oricorio drinks it{00}and takes its{00}Baile Style.
-> オドリドリが すって{00}めらめらスタイルに{00}なる。
-
-= YELLOW NECTAR
-> やまぶきのミツ
-
-= Oricorio drinks it{00}and takes its{00}Pom-Pom Style.
-> オドリドリが すって{00}ぱちぱちスタイルに{00}なる。
-
-= PINK NECTAR
-> うすもものミツ
-
-= Oricorio drinks it{00}and takes its{00}Pa'u Style.
-> オドリドリが すって{00}ふらふらスタイルに{00}なる。
-
-= PURPLE NECTAR
-> むらさきのミツ
-
-= Oricorio drinks it{00}and takes its{00}Sensu Style.
-> オドリドリが すって{00}まいまいスタイルに{00}なる。
-
-= GRISEOUS ORB
-> はっきんだま
-
-= Held by Giratina,{00}takes its Origin{00}Forme in battle.
-> ギラティナに{00}もたせると オリジン{00}フォルムに なる。
-
-= SHOCK DRIVE
-> イナズマカセット
-
-= Held by Genesect,{00}makes Techno Blast{00}Electric.
-> ゲノセクトに{00}もたせると わざが{00}でんきタイプに なる。
-
-= BURN DRIVE
-> ブレイズカセット
-
-= Held by Genesect,{00}makes Techno Blast{00}Fire.
-> ゲノセクトに{00}もたせると わざが{00}ほのおタイプに なる。
-
-= CHILL DRIVE
-> フリーズカセット
-
-= Held by Genesect,{00}makes Techno Blast{00}Ice.
-> ゲノセクトに{00}もたせると わざが{00}こおりタイプに なる。
-
-= DOUSE DRIVE
-> アクアカセット
-
-= Held by Genesect,{00}makes Techno Blast{00}Water.
-> ゲノセクトに{00}もたせると わざが{00}みずタイプに なる。
-
-= There is no Reshiram or{00}Zekrom in the party.
-> てもちに レシラムも{00}ゼクロムも いない。
-
-= There is no Solgaleo in{00}the party.
-> てもちに ソルガレオが{00}いない。
-
-= There is no Lunala in{00}the party.
-> てもちに ルナアーラが{00}いない。
-
-= Fuse it with which Pokemon?
-> どの ポケモンと がったいさせますか？
-
-= Which Forme should it take?
-> どの フォルムに しますか？
-
-= RecompLauncher installs the updates for this copy.
-> このコピーの更新はRecompLauncherがインストールします。
+= This is no plain DS or 3DS save. A backup made straight from a 3DS cartridge is encrypted and can't be read: export the save with a save manager (Checkpoint, JKSM) and choose the file "main". Saves of Switch games don't work.
+> これはそのままのDSや3DSのセーブではありません。3DSのカートリッジから直接作ったバックアップは暗号化されていて読めません。セーブ管理ツール（Checkpoint、JKSM）で書き出して「main」というファイルを選んでください。Switchのゲームのセーブは使えません。

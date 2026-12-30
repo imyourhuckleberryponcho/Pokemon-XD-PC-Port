@@ -243,7 +243,8 @@ void PortInput_ScriptField(uint32_t field) {
   if (!stick && (ssx != 0 || ssy != 0)) {
     sx = ssx, sy = ssy, stick = true;
   }
-  if (buttons != 0 || cx != 0 || cy != 0 || stick) {
+  static const bool preview = std::getenv("XD_EDITOR_VIEW") != nullptr;
+  if (preview || buttons != 0 || cx != 0 || cy != 0 || stick) {
     if (!sVirtual && !stick) {
       std::fprintf(stderr, "[input script] field %u: buttons 0x%04x c stick %d,%d\n", field, buttons, cx, cy);
     }

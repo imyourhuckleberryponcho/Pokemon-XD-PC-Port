@@ -1222,7 +1222,7 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
       t.addMax = XD_PC_SPARE_SPECIES;
       t.idList = "species";
       t.assetKeys = {"face", "icon", "model", "shiny_model", "cry", "dex", "mega_stone"};
-      t.editAssetKeys = {"face", "icon"};
+      t.editAssetKeys = {"face", "icon", "model", "cry"};
       t.textFields = {"name", "typeName", "doc"};
       t.primaryText = "name";
     } else if (t.name == "waza_data") {

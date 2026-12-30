@@ -1,8 +1,23 @@
-# Battle form changes: a second form after Mega Evolution, a stone for an existing Mega
+# Add a move upgrade or a battle form
+
+Create `battle/special_actions.json` in your mod. This file contains an array. Use names from the data tables, including rows added by your mod. Each example below assumes the mod already defines its named items, moves and species.
+
+```json
+[
+  {"kind":"upgrade", "species":"Torchling", "item":"Flame Gem", "move":"Ember", "result":"Flame Wave", "power":150},
+  {"kind":"form", "species":"Torchling (Mega)", "item":"Torchlingite", "result":"Torchling (Solar)", "limit":"solar"}
+]
+```
+
+An upgrade uses the original slot for PP. The result must be a different move. Omitting power keeps the result move's power. An override must be a whole number from 1 through 255. All move upgrades share the team's Z-Move allowance.
+
+A form choice appears on the named starting form while it holds the specified item. For a second change after Mega Evolution, use the Mega row as the starting species and its stone as the item. The destination must have its own species row, stats, ability and model. The change runs before attacks, keeps current HP and lasts through switches until battle end. Choices sharing a limit name can be used once in total. Use a unique name for an independent limit. The built-in Ultra Burst allowance is separate.
+
+Move upgrades require a Z-Ring and Gen 7 rules. Built-in crystals are reserved. Test the move in an offline battle and replay it with the same mod installed.
+
+## Battle form changes
 
 From port 0.9.19, a mod can let a Pokemon change form during a battle. The usual case is a second change after Mega Evolution, for example Mega Rayquaza to an "Ultimate Rayquaza" of your own.
-
-Create `battle/special_actions.json` in your mod. The file holds an array. Use names from the game's tables, including the rows your mod adds. Every entry is a form change (a second kind, a stone for a Mega that exists already, is [below](#a-stone-of-your-own-for-a-mega-that-exists-already)):
 
 ```json
 [
@@ -43,7 +58,7 @@ In battle, the Rayquaza holding Rayquazanite first Mega Evolves with the usual M
 - The change runs before attacks, keeps the current HP and lasts through switches until the battle ends. The party record keeps the original species.
 - A limit name works once per battle. It is independent of the Mega Evolution that each side gets.
 - It works with custom Megas (`mega_stone`) and with ordinary battle forms. A Mega row and a form-change row for the same Pokemon and item are separate choices, taken one after the other.
-- Online battles do not offer it (the battle protocol is unchanged, version 16). A replay of an offline battle remembers the choice; include the same mod when replaying.
+- Online battles do not offer it. A replay of an offline battle remembers the choice; include the same mod when replaying.
 - The ability of the destination species is used after the change.
 
 ## A stone of your own for a Mega that exists already

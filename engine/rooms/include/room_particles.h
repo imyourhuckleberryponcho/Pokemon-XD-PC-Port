@@ -13,6 +13,8 @@ struct ParticleGenerator {
   int genLife = 0;
   int life = 0;
   int texGroup = 0;
+  size_t flashWait = 0;
+  size_t dormantRate = 0;
 };
 struct ParticleBankInfo {
   bool native = false;

@@ -190,6 +190,7 @@ def parse_model(b):
         r.u32()
         m['frag_shader'] = r.bstr()
         r.p += 16
+        m['assign'] = list(r.b[r.p + 1:r.p + 7])
         r.p += 8
         cols = [tuple(r.b[r.p + 4 * k:r.p + 4 * k + 4]) for k in range(12)]
         r.p += 48
@@ -611,7 +612,66 @@ def parse_motion(b):
                         ch.append(_keys(r, fl, frames))
                         fl >>= 3
                     mats.append(dict(name=nm, unit=unit, sx=ch[0], sy=ch[1], rot=ch[2], tx=ch[3], ty=ch[4]))
-    return dict(frames=frames, loop=bool(loop), bones=bones, vis=vis, mats=mats)
+    cols = []
+    try:
+        for kind, ln, addr in secs[1:]:
+            if kind != 5:
+                continue
+            r.p = addr
+            nn = r.i32()
+            nl = r.u32()
+            units = [r.u32() for _ in range(nn)]
+            st = r.p
+            names = [r.bstr() for _ in range(nn)]
+            r.p = st + nl
+            for nm, nu in zip(names, units):
+                for _ in range(nu):
+                    index = r.u32()
+                    fl = r.u32()
+                    r.u32()
+                    ch = []
+                    for e in range(4):
+                        ch.append([(0, float((fl & 7) == 2), 0.0)] if (fl & 7) in (1, 2) else _keys(r, fl, frames))
+                        fl >>= 3
+                    cols.append(dict(name=nm, index=index, ch=ch))
+    except Exception:
+        cols = []
+    return dict(frames=frames, loop=bool(loop), bones=bones, vis=vis, mats=mats, cols=cols)
+
+
+TEV_STAGES = (0xc0, 0xc8, 0xd0, 0xd8, 0xf0, 0xf8)
+
+
+def read_combiners(p, gm):
+    """0.2.27: fills every material's 'tev' (six stages of source, operand, combiner, constant, scale) and 'tev_buffer' from the shader files of the model's
+    group (third part of its first entry). Same as gf_read.cpp read_combiners."""
+    cnt = struct.unpack_from('<H', p, 2)[0]
+    off = struct.unpack_from('<%dI' % (cnt + 1), p, 4)
+    want = {m['frag_shader'] for m in gm['materials']}
+    for a, e in zip(off, off[1:]):
+        name = p[a + 0x20:a + 0x60].split(b'\0')[0].decode('latin-1')
+        if name not in want:
+            continue
+        w = struct.unpack_from('<%dI' % ((e - a) // 4), p, a)
+        for start in range(0x18, min(120, len(w))):
+            reg, k = {}, start
+            while k + 1 < len(w):
+                v, h = w[k], w[k + 1]
+                r0, extra = h & 0xffff, h >> 20 & 0x7ff
+                if r0 > 0x2ff or (h == 0 and v == 0):
+                    k += 2
+                    continue
+                reg[r0] = v
+                for j, x in enumerate(w[k + 2:k + 2 + extra]):
+                    reg[r0 + (j + 1 if h >> 31 else 0)] = x
+                k += 2 + extra
+                k += k & 1
+            if all(s + q in reg for s in TEV_STAGES for q in range(5)):
+                for m in gm['materials']:
+                    if m['frag_shader'] == name and 'tev' not in m:
+                        m['tev'] = [[reg[s + q] for q in range(5)] for s in TEV_STAGES]
+                        m['tev_buffer'] = reg.get(0xe0, 0)
+                break
 
 
 def herp(k, frame):

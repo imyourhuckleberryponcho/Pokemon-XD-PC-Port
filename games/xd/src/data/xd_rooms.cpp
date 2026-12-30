@@ -8,6 +8,8 @@
 #include "json.h"
 
 #include <gs_formats.h>
+#include <room_particles.h>
+#include <room_hsd.h>
 #include <mod_layout.h>
 
 #include <algorithm>
@@ -18,10 +20,25 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <system_error>
 #include <map>
 
+#include "../story_track.h"
+#include "../preview_objects.h"
+
 namespace xd::data {
+static void registerFloorBanks(uint32_t floor,const xd::rooms::BuiltRoom& room) {
+  if (room.particleResources.size() != room.out.particleGroups.size()) return;
+  for(size_t i=0;i<room.particleResources.size();++i) {
+    const auto& effects = room.out.particleGroups[i].effects;
+    xd::rooms::FloorBank bank{floor,room.particleResources[i],{}};
+    bank.effects.reserve(effects.size());
+    for(const auto& e:effects)
+      bank.effects.push_back({e.id,e.at[0],e.at[1],e.at[2],e.turn});
+    xd::rooms::floorBanks.push_back(std::move(bank));
+  }
+}
 
 namespace em = engine::mods;
 namespace fs = std::filesystem;
@@ -237,6 +254,22 @@ static void BuildNewRooms(em::RowsJob& job) {
                  (room.base.collision >= 0 && seen.count(room.base.entries[size_t(room.base.collision)].index) != 0)) {
         say(em::Message::Level::Problem, what + ": rooms/" + row.key + "/room.json makes the map and collision, but the mod also gives them as files (#N.bin); the recipe is ignored.");
       } else {
+        if (row.id==4002 && std::getenv("XD_EDITOR_VIEW") && std::getenv("XD_EDITOR_DESIGN")) {
+          auto& bindings=xd::preview::furniture;
+          bindings.clear();
+          const auto& pieces=room.recipe.pieces;
+          engine::rooms::HsdArchive map;
+          engine::rooms::SceneInfo scene;
+          std::vector<std::string> problems;
+          if (!pieces.empty() && room.recipe.patches.empty() && room.recipe.shape.given &&
+              engine::rooms::HsdParse(room.out.map.data(),room.out.map.size(),map,problems) &&
+              engine::rooms::HsdListScene(map,scene,problems) && scene.models.size()>=pieces.size() &&
+              room.out.pieces==int(pieces.size())) {
+            uint32_t index=uint32_t(scene.models.size()-pieces.size());
+            for (const auto& p:pieces)
+              bindings.push_back({index++,p.at[0],p.at[1],p.at[2],p.turn,p.scale});
+          }
+        }
         contents.push_back(room.out.map);
         list.push_back({room.base.entries[size_t(room.base.map)].index, contents.back().data(), static_cast<uint32_t>(contents.back().size())});
         if (room.base.collision >= 0) {
@@ -254,6 +287,8 @@ static void BuildNewRooms(em::RowsJob& job) {
         for (uint8_t b : room.out.map) mapHash = (mapHash ^ b) * 16777619u;
         recipeEffects.out.particleBank = std::move(room.out.particleBank);
         recipeEffects.out.effects = room.out.effects;
+        if(!(row.id==4002 && std::getenv("XD_EDITOR_VIEW") && std::getenv("XD_EDITOR_DESIGN")))
+          recipeEffects.out.particleGroups=std::move(room.out.particleGroups);
         taken = true;
       }
       (void)taken;
@@ -277,7 +312,27 @@ static void BuildNewRooms(em::RowsJob& job) {
     }
     while (reserved.count(nextGroup + 1)) ++nextGroup;
     const uint32_t group = assigned.count(index) ? assigned.at(index) : ++nextGroup;
+    registerFloorBanks(row.id,recipeEffects);
     if (recipeEffects.out.effects > 0) xd::rooms::NoteEffectsFloor(row.id);
+    if (row.id==4002 && std::getenv("XD_EDITOR_VIEW") && std::getenv("XD_EDITOR_DESIGN") && !recipePath.empty()) {
+      xd::preview::designFloor=row.id;
+      FsysArchive archiveView{};
+      if(recipeEffects.out.effects && Fsys_Open(out.data(),out.size(),&archiveView)) {
+        for(uint32_t n=archiveView.count;n>0;--n) {
+          FsysEntry entry{};
+          if(!Fsys_Entry(&archiveView,n-1,&entry) || entry.type!=xd::rooms::kTypeParticles) continue;
+          uint32_t size=0;
+          auto* data=Fsys_Extract(&archiveView,n-1,&size);
+          engine::rooms::ParticleBankInfo info;std::string why;
+          if(engine::rooms::ParticleBankRead(data,size,info,why)) {
+            xd::preview::particleResource=uint32_t(entry.id)<<16 | entry.type<<9;
+            for(auto& g:info.generators) xd::preview::generators.push_back(g.id);
+          }
+          std::free(data);
+          break;
+        }
+      }
+    }
     if (out.size() >= 12) PutBe32(out.data() + 8, group);
     std::string name = "xdmod_" + Sanitize(row.key) + "_" + std::to_string(group);
     if (name.size() > 40) name.resize(40);
@@ -575,6 +630,7 @@ uint32_t CountRows(const std::vector<em::AddedRow>& rows, const std::string& tab
 }
 
 void BuildObjects(em::RowsJob& job) {
+  xd::storytrack::people.clear();
   std::vector<em::AddedRow>& rows = *job.rows;
   const auto say = [&](em::Message::Level level, const std::string& text) { if (job.say) job.say(level, text); };
   std::string tocPath = "GSfsys.toc";
@@ -918,10 +974,17 @@ void BuildObjects(em::RowsJob& job) {
       const auto grow = [&](const char* table, const em::DataTable* t, const std::vector<std::vector<uint8_t>>& list, const std::vector<std::string>& names) {
         for (size_t i = 0; i < list.size(); i++) {
           const uint32_t row = (t != nullptr ? t->count : 0) + CountRows(rows, table);
+          if(t==chestTable && i<names.size()) xd::preview::Bind(names[i].c_str(),r.floorId,r.group,row,true);
           addRow(table, row, row, 0, room + "." + (i < names.size() ? names[i] : std::to_string(i)), list[i]);
         }
       };
       if (!built.people.empty() || spec.replacePeople) {
+        for (size_t i = 0; i < built.personNames.size(); ++i)
+          for (const auto& person : spec.people)
+            if (person.name == built.personNames[i] && person.behavior == "stand" && person.move.empty())
+              xd::storytrack::people[{modId, r.floorId, person.name}] = {r.group, peopleBase + static_cast<uint32_t>(i)};
+        for(size_t i=0;i<built.personNames.size();++i)
+          xd::preview::Bind(built.personNames[i].c_str(),r.floorId,r.group,peopleBase+uint32_t(i),false);
         addRow("floor_chars", peopleBase, r.floorRow, spec.replacePeople ? 1 : 0, room + "." + modId + ".people", built.people);
       }
       grow("floor_tresure_list", chestTable, built.chests, built.chestNames);
@@ -1096,8 +1159,13 @@ void BuildRoomTexts(em::RowsJob& job) {
         ids.insert(e.id);
         hasBank = hasBank || e.type == 5;
       }
-      uint32_t id = 0x7E00;
-      while (ids.count(id) != 0) id++;
+      constexpr uint32_t lastId = std::numeric_limits<uint16_t>::max();
+      uint32_t id = xd::rooms::kFirstRoomTextEntryId;
+      while (id <= lastId && ids.count(id) != 0) ++id;
+      if (id > lastId) {
+        say(em::Message::Level::Problem, what + ": the room's archive has no free entry ID for its text bank.");
+        continue;
+      }
       uint8_t like[8];
       std::vector<uint8_t> bank;
       std::string error;
@@ -1238,7 +1306,11 @@ static void BuildDiscRooms(em::RowsJob& job) {
           for (uint32_t i = 0; i < floorTable->count; i++) {
             const size_t at = floorTable->places[0].offset + size_t(i) * 64;
             if (at + 64 > floorBytes.size()) break;
-            if (Be32(floorBytes.data() + at + 0x2C) == group) xd::rooms::NoteEffectsFloor(uint32_t(floorBytes[at + 2]) << 8 | floorBytes[at + 3]);
+            if (Be32(floorBytes.data() + at + 0x2C) == group) {
+              uint32_t id=uint32_t(floorBytes[at+2])<<8 | floorBytes[at+3];
+              xd::rooms::NoteEffectsFloor(id);
+              registerFloorBanks(id,room);
+            }
           }
         }
       }
@@ -1250,6 +1322,7 @@ static void BuildDiscRooms(em::RowsJob& job) {
 
 void BuildRooms(em::RowsJob& job) {
   xd::rooms::ClearEffectsFloors();
+  xd::rooms::floorBanks.clear();
   BuildNewRooms(job);
   BuildDiscRooms(job);
   xd::faces::BuildPictures(job);

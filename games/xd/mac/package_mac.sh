@@ -135,6 +135,8 @@ fi
 if [ -x "$BIN/pbr_models" ]; then
   mkdir -p "$APP/Contents/Resources/pbr_models"
   cp "$BIN/pbr_models" "$APP/Contents/Resources/pbr_models/pbr_models"
+  cp "$BIN/pokemon_model" "$APP/Contents/Resources/pbr_models/pokemon_model"
+  bundle_needs "$APP/Contents/Resources/pbr_models/pokemon_model" "@executable_path/../../Frameworks"
   cp "$ROOT/tools/pbr_convert/pbr_changes.json" "$APP/Contents/Resources/pbr_models/pbr_changes.json"   # what each converter version changed (the launcher's short update)
   bundle_needs "$APP/Contents/Resources/pbr_models/pbr_models" "@executable_path/../../Frameworks"
   # beside it: the Colosseum characters converter (engine/formats/colo, docs/COLOSSEUM_MODELS.md)
@@ -163,7 +165,7 @@ done
 rm -f "$TODO" "$TODO.needs"
 # Nothing may still point into a package manager's folders (a player's Mac has none).
 LEFT=0
-for f in "$APP/Contents/MacOS/xd" "$APP/Contents/MacOS/xd_launcher" "$APP/Contents/MacOS/xd_hd_make" "$APP/Contents/MacOS/mod_make_script" "$APP/Contents/Resources/pbr_models/pbr_models" "$APP/Contents/Resources/pbr_models/colo_models" "$APP/Contents/Resources/pbr_models/xd_data_mods" "$APP/Contents/Resources/xd_languages/xd_languages" "$FW"/*.dylib; do
+for f in "$APP/Contents/MacOS/xd" "$APP/Contents/MacOS/xd_launcher" "$APP/Contents/MacOS/xd_hd_make" "$APP/Contents/MacOS/mod_make_script" "$APP/Contents/Resources/pbr_models/pbr_models" "$APP/Contents/Resources/pbr_models/pokemon_model" "$APP/Contents/Resources/pbr_models/colo_models" "$APP/Contents/Resources/pbr_models/xd_data_mods" "$APP/Contents/Resources/xd_languages/xd_languages" "$FW"/*.dylib; do
   [ -f "$f" ] || continue
   echo "  $(basename "$f") asks for:"
   needs_of "$f" | sed 's/^/      /'

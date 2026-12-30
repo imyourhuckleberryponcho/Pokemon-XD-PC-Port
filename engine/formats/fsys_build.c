@@ -238,8 +238,12 @@ uint8_t* Fsys_RebuildAdded(const uint8_t* data, size_t size, const FsysAddition*
     if (!ok) {
       break;
     }
-    packed[k] = Lzss_Pack(add[k].data, add[k].size, &packedSize[k]);
-    ok = packed[k] != NULL;
+    if (be32(data + hdrStart + add[k].templateIndex * kEntryHeader + 0x20) == 21) {
+      packedSize[k] = add[k].size;
+    } else {
+      packed[k] = Lzss_Pack(add[k].data, add[k].size, &packedSize[k]);
+      ok = packed[k] != NULL;
+    }
     newNames += strlen(add[k].name) + 1;
   }
   const size_t poolOld = hdrStart - namesOff;
@@ -295,13 +299,13 @@ uint8_t* Fsys_RebuildAdded(const uint8_t* data, size_t size, const FsysAddition*
       put_be32(h, (uint32_t)add[k].id << 16 | (be32(h) & 0xFFFF));
       put_be32(h + 0x04, (uint32_t)at[k]);
       put_be32(h + 0x08, add[k].size);
-      put_be32(h + 0x0C, be32(h + 0x0C) | 0x80000000u);
+      put_be32(h + 0x0C, (be32(h + 0x0C) & 0x7FFFFFFFu) | (packed[k] ? 0x80000000u : 0));
       put_be32(h + 0x14, packedSize[k]);
       put_be32(h + 0x1C, 0);
       put_be32(h + 0x24, (uint32_t)(namesNew + namePos));
       memcpy(out + namesNew + namePos, add[k].name, strlen(add[k].name) + 1);
       namePos += strlen(add[k].name) + 1;
-      memcpy(out + at[k], packed[k], packedSize[k]);
+      if (packedSize[k]) memcpy(out + at[k], packed[k] ? packed[k] : add[k].data, packedSize[k]);
     }
     memcpy(out + dataStartNew - lead, data + dataBegin, keep);
     if (footer) {

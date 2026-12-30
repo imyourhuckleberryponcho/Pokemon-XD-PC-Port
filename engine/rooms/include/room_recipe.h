@@ -57,6 +57,7 @@ struct RecipeCamera {
 
 struct ShapeSurface {
   std::string name;
+  int layer = -1;
   std::string from;
   int model = 0, joint = 0, mesh = 0;
   bool hasUv = false, hasSize = false, hasColor = false;
@@ -104,7 +105,7 @@ struct RecipeShape {
   bool given = false;
   std::vector<ShapeSurface> surfaces;
   std::vector<std::array<float, 2>> outline;
-  std::string floorSurface;
+  std::string floorSurface, ceilingSurface;
   float floorY = 0;
   float edgeShade = 0.75f, edgeShadeWidth = 8;
   float floorGrid = 4;
@@ -173,9 +174,15 @@ struct RoomInputs {
   std::function<bool(const std::string& path, std::vector<uint8_t>& bytes)> readPart;
   using NamedFile = std::pair<std::string, std::vector<uint8_t>>;
   std::function<bool(const std::string& archive, std::vector<NamedFile>& files)> particleFiles;
+  bool previewAllEffects = false;
   std::vector<NamedFile> baseParticleFiles;
   uint32_t maxArchiveBytes = 0;
   uint32_t baseArchiveBytes = 0;
+};
+
+struct RoomParticleGroup {
+  std::vector<uint8_t> bytes;
+  std::vector<RecipeEffect> effects;
 };
 
 struct RoomOutputs {
@@ -183,10 +190,12 @@ struct RoomOutputs {
   std::vector<std::string> report;
   uint32_t mapBytes = 0, collisionBytes = 0, textureBytesAdded = 0;
   int pieces = 0;
+  std::vector<RecipeBox> collisionBoxes;
   std::vector<std::vector<uint16_t>> doorExitIds;
   std::vector<uint8_t> markerArchive;
   std::vector<uint8_t> particleBank;
   std::string particleBankName;
+  std::vector<RoomParticleGroup> particleGroups;
   int effects = 0;
 };
 

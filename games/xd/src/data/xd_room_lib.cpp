@@ -6,6 +6,9 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
+#include <memory>
+#include <set>
 
 namespace xd::rooms {
 
@@ -86,44 +89,137 @@ std::string FindArchiveFile(const std::vector<std::string>& files, const std::st
   return "";
 }
 
-bool AddParticleEntry(std::vector<uint8_t>& archive, const BuiltRoom& room, std::string& problem) {
-  if (room.out.particleBank.empty()) return true;
-  FsysArchive f{};
-  if (!Fsys_Open(archive.data(), archive.size(), &f)) {
-    problem = "the room's archive could not be read to give it its particle file";
+namespace {
+constexpr uint64_t kMaxFsysBytes = std::numeric_limits<uint32_t>::max();
+
+uint32_t ReadFsysWord(const uint8_t* p) {
+  return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
+}
+
+struct ParticleEntryIds {
+  std::set<uint16_t> used;
+  uint32_t preferred = 0x7D00;
+  uint32_t fallback = 0x7CFF;
+
+  uint16_t Next() {
+    while (preferred < kFirstRoomTextEntryId && used.count(uint16_t(preferred))) ++preferred;
+    if (preferred < kFirstRoomTextEntryId) return uint16_t(preferred++);
+    while (fallback != 0 && used.count(uint16_t(fallback))) --fallback;
+    return fallback != 0 ? uint16_t(fallback--) : 0;
+  }
+};
+
+bool ReadParticleArchive(const std::vector<uint8_t>& archive, FsysArchive& f,
+                         ParticleEntryIds& ids, int& lastLinked, std::string& problem) {
+  if (archive.size() < 0x60 || archive.size() > kMaxFsysBytes ||
+      uint64_t(ReadFsysWord(archive.data() + 0x18)) + 4 > archive.size() ||
+      !Fsys_Open(archive.data(), archive.size(), &f)) {
+    problem = "the room's archive could not be read to add its particle banks";
     return false;
   }
-  std::vector<uint32_t> ids;
-  int last = -1;
-  for (uint32_t i = 0; i < f.count; i++) {
-    FsysEntry e;
-    if (!Fsys_Entry(&f, i, &e)) continue;
-    ids.push_back(e.id);
-    if (e.type == uint32_t(kTypeParticles)) last = int(i);
+  const uint64_t headerBytes = ReadFsysWord(archive.data() + 0x1C);
+  if (headerBytes < 0x60 || headerBytes > archive.size() ||
+      uint64_t(f.entryTable) + 4ull * f.count > headerBytes || f.count == 0) {
+    problem = "the room's archive has an invalid entry table";
+    return false;
   }
-  if (last >= 0) {
-    const FsysReplacement r{uint32_t(last), room.out.particleBank.data(), uint32_t(room.out.particleBank.size())};
-    size_t size = 0;
-    uint8_t* built = Fsys_Rebuild(archive.data(), archive.size(), &r, 1, &size);
-    if (built == nullptr) {
-      problem = "the room's particle file could not be replaced";
+  for (uint32_t i = 0; i < f.count; ++i) {
+    FsysEntry e;
+    const uint64_t offset = ReadFsysWord(archive.data() + f.entryTable + 4ull * i);
+    if (offset + 0x28 > headerBytes || !Fsys_Entry(&f, i, &e) ||
+        e.offset < headerBytes || uint64_t(e.offset) + (e.packed ? e.packedSize : e.size) > archive.size()) {
+      problem = "the room's archive contains an unreadable entry";
       return false;
     }
-    archive.assign(built, built + size);
-    std::free(built);
-    return true;
+    ids.used.insert(e.id);
+    if (e.type == uint32_t(kTypeParticles)) lastLinked = int(i);
   }
-  uint32_t id = 0x7D00;
-  while (std::find(ids.begin(), ids.end(), id) != ids.end()) id++;
-  size_t size = 0;
-  uint8_t* built = Fsys_AddEntry(archive.data(), archive.size(), uint16_t(id), uint32_t(kTypeParticles), "modptcl", room.out.particleBank.data(),
-                                 uint32_t(room.out.particleBank.size()), true, &size);
-  if (built == nullptr) {
-    problem = "the room's archive could not be given its particle file";
+  return true;
+}
+
+bool CheckParticleEntrySize(uint64_t& archiveBytes, uint64_t bankBytes, uint64_t entryCount,
+                            std::string& problem) {
+  if (bankBytes == 0 || bankBytes > std::numeric_limits<int32_t>::max() ||
+      bankBytes > std::numeric_limits<size_t>::max() / sizeof(int32_t)) {
+    problem = "the room's particle bank has an invalid size";
     return false;
   }
-  archive.assign(built, built + size);
-  std::free(built);
+  const uint64_t packedBytes = 17 + bankBytes + bankBytes / 8;
+  const uint64_t headerGrowth = entryCount * 4 + 0x70 + sizeof("modptcl65535") + 3 + 3 + 31;
+  archiveBytes += headerGrowth + packedBytes + 2 * 31;
+  if (archiveBytes > kMaxFsysBytes) {
+    problem = "the room's particle banks would exceed the FSYS archive's 32-bit size";
+    return false;
+  }
+  return true;
+}
+}
+
+bool AddParticleEntry(std::vector<uint8_t>& archive, BuiltRoom& room, std::string& problem) {
+  room.particleResources.clear();
+  if (room.out.particleGroups.empty() && room.out.particleBank.empty()) return true;
+  FsysArchive f{};
+  ParticleEntryIds ids;
+  int lastLinked = -1;
+  if (!ReadParticleArchive(archive, f, ids, lastLinked, problem)) return false;
+  uint64_t projectedBytes = archive.size();
+
+  if (room.out.particleGroups.empty()) {
+    const auto& bank = room.out.particleBank;
+    if (!CheckParticleEntrySize(projectedBytes, bank.size(), uint64_t(f.count) + 1, problem)) return false;
+    size_t size = 0;
+    uint8_t* result = nullptr;
+    if (lastLinked >= 0) {
+      const FsysReplacement replacement{uint32_t(lastLinked), bank.data(), uint32_t(bank.size())};
+      result = Fsys_Rebuild(archive.data(), archive.size(), &replacement, 1, &size);
+    } else {
+      const uint16_t id = ids.Next();
+      if (id == 0) {
+        problem = "the room's archive has no free entry ID for its particle file";
+        return false;
+      }
+      result = Fsys_AddEntry(archive.data(), archive.size(), id, kTypeParticles, "modptcl",
+                             bank.data(), uint32_t(bank.size()), true, &size);
+    }
+    const std::unique_ptr<uint8_t, decltype(&std::free)> built(result, &std::free);
+    if (!built) {
+      problem = "the room's archive could not be given its particle file";
+      return false;
+    }
+    archive.assign(built.get(), built.get() + size);
+    return true;
+  }
+
+  std::vector<uint32_t> resources;
+  for (const er::RoomParticleGroup& group : room.out.particleGroups) {
+    const uint16_t id = ids.Next();
+    if (id == 0) {
+      problem = "the room's archive has no free entry ID for a particle bank";
+      return false;
+    }
+    if (!CheckParticleEntrySize(projectedBytes, group.bytes.size(),
+                                uint64_t(f.count) + resources.size() + 1, problem)) return false;
+    resources.push_back((uint32_t(id) << 16) | (uint32_t(kTypeUnlinkedParticles) << 9));
+  }
+
+  size_t size = archive.size();
+  std::unique_ptr<uint8_t, decltype(&std::free)> built(nullptr, &std::free);
+  for (size_t i = 0; i < resources.size(); ++i) {
+    const uint16_t id = uint16_t(resources[i] >> 16);
+    const std::string name = "modptcl" + std::to_string(id);
+    const auto& bytes = room.out.particleGroups[i].bytes;
+    size_t nextSize = 0;
+    uint8_t* next = Fsys_AddEntry(built ? built.get() : archive.data(), size, id, kTypeUnlinkedParticles,
+                                  name.c_str(), bytes.data(), uint32_t(bytes.size()), true, &nextSize);
+    if (next == nullptr) {
+      problem = "the room's archive could not be given its particle banks";
+      return false;
+    }
+    built.reset(next);
+    size = nextSize;
+  }
+  archive.assign(built.get(), built.get() + size);
+  room.particleResources = std::move(resources);
   return true;
 }
 
@@ -145,6 +241,7 @@ bool BuildRoom(const std::string& json, const std::string& baseOverride, const R
   }
   const bool hasCollision = out.base.collision >= 0;
   er::RoomInputs in;
+  in.previewAllEffects = std::getenv("XD_EDITOR_VIEW") && std::getenv("XD_EDITOR_DESIGN");
   if (!ExtractEntry(out.baseArchive, out.base.entries[size_t(out.base.map)].index, in.map) ||
       (hasCollision && !ExtractEntry(out.baseArchive, out.base.entries[size_t(out.base.collision)].index, in.collision))) {
     out.problems.push_back("room \"" + out.recipe.name + "\": the base room's map or collision could not be unpacked");
@@ -194,7 +291,10 @@ bool BuildRoom(const std::string& json, const std::string& baseOverride, const R
     if (!measuredNote.empty()) out.problems.push_back("(" + measuredNote + ")");
     return false;
   }
-  if (in.maxArchiveBytes != 0) out.sizeTotalBytes = uint64_t(in.baseArchiveBytes) + out.out.map.size() + out.out.collision.size() + out.out.particleBank.size();
+  if (in.maxArchiveBytes != 0) {
+    out.sizeTotalBytes = uint64_t(in.baseArchiveBytes) + out.out.map.size() + out.out.collision.size() + out.out.particleBank.size();
+    for (const er::RoomParticleGroup& group : out.out.particleGroups) out.sizeTotalBytes += group.bytes.size();
+  }
   if (!measuredNote.empty()) out.out.report.push_back(measuredNote);
   out.report = out.out.report;
   const FsysReplacement list[2] = {{out.base.entries[size_t(out.base.map)].index, out.out.map.data(), uint32_t(out.out.map.size())},

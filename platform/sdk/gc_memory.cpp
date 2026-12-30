@@ -240,6 +240,13 @@ bool reserve_low() {
   return false;
 }
 size_t sLowUsed = 0;
+struct PreviewSpan { size_t start=0, size=0; };
+PreviewSpan sPreview[2];
+size_t lowLimit() {
+  size_t limit=kLowSize;
+  for(auto span:sPreview) if(span.size) limit=std::min(limit,span.start);
+  return limit;
+}
 size_t sLowCommitted = 0;
 std::mutex sLowLock;
 
@@ -466,7 +473,7 @@ void* PortMem_LowAlloc(size_t size, size_t align) {
     align = 16;
   }
   const size_t start = (sLowUsed + align - 1) & ~(align - 1);
-  if (size > kLowSize || start > kLowSize - size) {
+  if (size > lowLimit() || start > lowLimit() - size) {
     std::fprintf(stderr, "[platform/sdk] out of memory for game data (%zu bytes)\n", size);
     std::abort();
   }
@@ -494,6 +501,28 @@ void* PortMem_LowAlloc(size_t size, size_t align) {
   return reinterpret_cast<void*>(kLowBase + start);
 }
 
+void* PortMem_PreviewArchive(unsigned slot, size_t size) {
+  std::lock_guard<std::mutex> guard(sLowLock);
+  if (!sLowReserved || slot>1 || !size || size>kLowSize) return nullptr;
+  constexpr size_t mask=0xffff;
+  size=(size+mask)&~mask;
+  auto other=sPreview[slot^1];
+  size_t end=kLowSize;
+  if (other.size && end-(other.start+other.size)<size) end=other.start;
+  if (end<size || end-size<sLowUsed) return nullptr;
+  auto* ptr=reinterpret_cast<void*>(kLowBase+end-size);
+#ifdef _WIN32
+#ifdef XD_ADDR_WINDOW
+  if (!sLowSectioned)
+#endif
+  if (!VirtualAlloc(ptr,size,MEM_COMMIT,PAGE_READWRITE)) return nullptr;
+#else
+  if (mprotect(ptr,size,PROT_READ|PROT_WRITE)!=0) return nullptr;
+#endif
+  sPreview[slot]={end-size,size};
+  return ptr;
+}
+
 void PortMem_LowRange(uint8_t** base, size_t* used) {
   std::lock_guard<std::mutex> guard(sLowLock);
   *base = sLowReserved ? reinterpret_cast<uint8_t*>(kLowBase) : nullptr;
@@ -502,7 +531,7 @@ void PortMem_LowRange(uint8_t** base, size_t* used) {
 
 bool PortMem_LowEnsureUsed(size_t used) {
   std::lock_guard<std::mutex> guard(sLowLock);
-  if (!sLowReserved || used > kLowSize || used < sLowUsed) return false;
+  if (!sLowReserved || used > lowLimit() || used < sLowUsed) return false;
   if (used > sLowCommitted) {
     const size_t commitEnd = std::min(kLowSize, (used + 0xFFFF) & ~size_t{0xFFFF});
 #ifdef _WIN32

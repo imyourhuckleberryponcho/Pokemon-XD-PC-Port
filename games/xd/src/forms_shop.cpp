@@ -1,4 +1,6 @@
 #include "xd_forms.h"
+#include "xd_zmoves.h"
+#include "xd_font_extra.h"
 #include "xd_gen57.h"
 #include "xd_gen4.h"
 #include "xd_gen_rules.h"
@@ -15,6 +17,7 @@
 #include <set>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -29,7 +32,7 @@ uint32_t itemDataBiosGetCoupon(uint8_t* item);
 }
 
 namespace xd::forms {
-constexpr uint32_t kSpare = 220;
+constexpr uint32_t kSpare = 258;
 uint32_t ShopSpareRows() { return kSpare; }
 constexpr bool kGen4DeskPages = true;
 bool Gen4DeskPages() {
@@ -87,6 +90,7 @@ bool XgPrizeExists(const XgPrize& prize) {
 
 constexpr uint32_t kPageMsg = 0xBF30;
 constexpr uint32_t kMarkL = 0xBF35, kMarkR = 0xBF36;
+constexpr uint32_t kPageDot = 0xBF39;
 
 bool ExtendXgDesk(uint32_t old, const uint16_t* end) {
   const uint32_t count = *shopGoods_number;
@@ -166,6 +170,7 @@ static void ShopTablesLinked() {
   add(evo, charm);
   const uint32_t patch = xd::forms::Loaded() ? xd::forms::PatchItem() : 0;
   if (patch != 0 && xd::hidden::Enabled()) add(memories, patch);
+  if (xd::forms::Loaded()) add(memories, xd::helditems::CapsuleForDesk());
   if (const uint32_t glass = xd::forms::Loaded() ? xd::forms::GlassItem() : 0; glass != 0) {
     xd::pokedex::RefreshPlayer();
     for (uint16_t c : xd::pokedex::Player().caught) {
@@ -202,14 +207,16 @@ static void ShopTablesLinked() {
     }
   }
   for (uint16_t item : xd::helditems::DeskItems()) add(held, item);
+  add(held, xd::helditems::CapsuleForDesk());
   const size_t ownCount = own.size();
   if (enhanceXg) for (const XgPrize& prize : kXgPrizes) if (XgPrizeExists(prize)) add(own, prize.item);
-  const size_t extras = gen4goods.size() + evo.size() + stonesPage.size() + memories.size() + held.size();
+  const auto crystals = xd::z::Enabled() ? xd::z::Shop() : std::vector<uint16_t>{};
+  const size_t extras = crystals.size() + gen4goods.size() + evo.size() + stonesPage.size() + memories.size() + held.size();
   std::fprintf(stderr, "[forms] prize shop: %zu goods (charm %u, %zu Mega Stones, %zu Plates)\n", own.size() + extras, charm, stones, plates);
   if (extras == 0 && own.size() == ownCount) return;
   struct Src { uint32_t msg; const std::vector<uint16_t>* list; };
   const Src srcs[] = {{kPageMsg + 0, &own}, {kPageMsg + 4, &gen4goods}, {kPageMsg + 1, &evo},
-                      {kPageMsg + 2, &stonesPage}, {kPageMsg + 3, &memories}, {xd::helditems::kDeskTitle, &held}};
+                      {kPageMsg + 2, &stonesPage}, {kPageMsg + 3, &memories}, {xd::helditems::kDeskTitle, &held}, {kPageMsg + 8, &crystals}};
   uint32_t row = start;
   const uint32_t limit = start + xd::forms::ShopSpareRows();
   for (const Src& sr : srcs) {
@@ -257,8 +264,11 @@ extern "C" {
 int PortXD_ShopCursorGame(void* w);
 void PortXD_ShopOpenGame(int shop);
 int PortXD_ShopTitleGame(void* w, void* sp);
+int PortXD_ShopListGame(void* w, void* sp);
+extern float PortXD_TextNarrow;
 int32_t GSmsgPrint2(int32_t layer, int32_t x, int32_t y, uint32_t color, uint32_t msg);
 int GSmsgGetRect(int msg);
+uint16_t* GSmsgGetGSchar(uint32_t msg);
 bool winSeqCheckMove(int menuID);
 uint32_t windowGetKeyTrg(void);
 void menuSubCursorAnimeStart(void);
@@ -294,18 +304,90 @@ extern "C" int menuShopCursor(void* window) {
   return PortXD_ShopCursorGame(window);
 }
 
+namespace {
+constexpr int kTitleLift = 6;
+constexpr int kDotDown = 16, kDotStep = 13;
+constexpr uint32_t kDotOff = 0x787878FFu, kDotOn = 0xDE2828FFu;
+int sTitleLift = 0;
+
+bool PageDotReady() {
+  const uint16_t code = xd::fontx::GameChar(0x25CF);
+  if (!xd::fontx::Has(0x25CF)) return false;
+  uint16_t* text = GSmsgGetGSchar((0x7D0u << 20) | kPageDot);
+  if (text == nullptr) return false;
+  static bool made = false;
+  if (!made) {
+    for (int i = 0; i < 6; i++) if (text[i] == 0) return false;
+    uint8_t bytes[8] = {0xFF, 0xFF, 0x07, 0x02};
+    std::memcpy(bytes + 4, &code, 2);
+    std::memcpy(text, bytes, sizeof bytes);
+    made = true;
+  }
+  return true;
+}
+void DrawPageDots(int32_t layer, int titleWidth) {
+  const uint32_t dot = (0x7D0u << 20) | kPageDot;
+  const int width = static_cast<int>(static_cast<uint32_t>(GSmsgGetRect(static_cast<int>(dot))) >> 16);
+  const int n = static_cast<int>(sPages.size());
+  const int first = (titleWidth - width - (n - 1) * kDotStep) / 2;
+  for (int i = 0; i < n; i++) GSmsgPrint2(layer, first + i * kDotStep, kDotDown, i == sPage ? kDotOn : kDotOff, dot);
+  static int logged = -1;
+  if (logged != n * 100 + sPage) {
+    logged = n * 100 + sPage;
+    std::fprintf(stderr, "[forms] prize desk dots: %d, number %d red (letter %d wide)\n", n, sPage + 1, width);
+  }
+}
+}
+
+namespace {
+constexpr int kNameGap = 8;
+struct { bool on = false, held = false; int layer = 0, y = 0, color = 0, msg = 0; } sList;
+void PrintHeldName(int priceX) {
+  if (!sList.held) return;
+  sList.held = false;
+  const int width = static_cast<int>(static_cast<uint32_t>(GSmsgGetRect(sList.msg)) >> 16);
+  if (priceX > kNameGap && width > priceX - kNameGap) PortXD_TextNarrow = static_cast<float>(priceX - kNameGap) / static_cast<float>(width);
+  GSmsgPrint2(sList.layer, 0, sList.y, static_cast<uint32_t>(sList.color), static_cast<uint32_t>(sList.msg));
+  PortXD_TextNarrow = 1.0f;
+}
+}
+
+extern "C" int menuShopDrawListText(void* window, void* sprite) {
+  auto* w = static_cast<WinWorkLayout*>(window);
+  sList.on = Paged(reinterpret_cast<ShopMenuArg*>(w->params[0]));
+  const int r = PortXD_ShopListGame(window, sprite);
+  PrintHeldName(0);
+  sList.on = false;
+  return r;
+}
+
+extern "C" void PortXD_ShopPrint(int layer, int x, int y, int color, int msg) {
+  if (sList.on) {
+    PrintHeldName(x > 0 && y == sList.y ? x : 0);
+    if (x == 0) {
+      sList.held = true, sList.layer = layer, sList.y = y, sList.color = color, sList.msg = msg;
+      return;
+    }
+  }
+  GSmsgPrint2(layer, x, y - sTitleLift, static_cast<uint32_t>(color), static_cast<uint32_t>(msg));
+}
+
 extern "C" int menuShopDrawTitleText(void* window, void* sprite) {
   auto* w = static_cast<WinWorkLayout*>(window);
   auto* arg = reinterpret_cast<ShopMenuArg*>(w->params[0]);
+  const auto* sp = static_cast<const SpriteWorkLayout*>(sprite);
+  const int lift = Paged(arg) && PageDotReady() ? kTitleLift : 0;
   if (!Paged(arg) || sPage == 0) {
+    sTitleLift = lift;
     const int r = PortXD_ShopTitleGame(window, sprite);
+    sTitleLift = 0;
     if (!Paged(arg)) return r;
   } else {
-    const auto* sp = static_cast<const SpriteWorkLayout*>(sprite);
     const uint32_t msg = (0x7D0u << 20) | sPages[sPage].msg;
     const int width = static_cast<int>(static_cast<uint32_t>(GSmsgGetRect(static_cast<int>(msg))) >> 16);
-    GSmsgPrint2(w->layerID, (sp->w - width) / 2, 0, 0xFFFFFFFFu, msg);
+    GSmsgPrint2(w->layerID, (sp->w - width) / 2, -lift, 0xFFFFFFFFu, msg);
   }
+  if (lift != 0) DrawPageDots(w->layerID, sp->w);
   static int left = -52, right = 250, y = 353;
   static bool read = false;
   if (!read) { read = true; if (const char* e = std::getenv("XD_DESK_MARKS")) std::sscanf(e, "%d,%d,%d", &left, &right, &y); }

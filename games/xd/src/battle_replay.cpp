@@ -143,11 +143,13 @@ fs::path ReplayFolder() {
   return PortUser_Folder("Pokemon XD") / "replays";
 }
 
+constexpr const char* kSureHitSnapshot = " (requires the move accuracy of 0.10.0)";
 struct Recording {
   bool on = false;
   bool online = false;
   File file;
   bool extendedActions = false;
+  bool sureHitUsed = false;
   uint32_t encounter = 0, seed0 = 0, choices = 0, turns = 0;
   int fightKind = 0;
   bool important = false;
@@ -228,7 +230,8 @@ void FillHeader(File& f, const Recording& r, uint32_t result, bool complete) {
   f.Set("port_version", PortXD_PortVersion());
   f.Set("port_commit", PortXD_PortCommit());
   if (r.extendedActions) f.Set("extended_actions", "1");
-  f.Set("snapshot", std::string(PortXD_SnapshotId()) + (r.extendedActions ? " (requires battle form-change support)" : ""));
+  f.Set("snapshot", std::string(PortXD_SnapshotId()) + (r.extendedActions ? " (requires Z-Move support)" : r.sureHitUsed ? kSureHitSnapshot : ""));
+  if (r.sureHitUsed && !r.extendedActions) f.Set("sure_hit_used", "1");
   f.Set("disc", "GXXE01");
   f.Set("endian", "pc");
   f.Set("settings", SettingsForFile());
@@ -238,6 +241,7 @@ void FillHeader(File& f, const Recording& r, uint32_t result, bool complete) {
   f.Set("randomizer", xd::pt::LoadedRandomizer());
   if (!xd::pt::LoadedMoreShadows().empty()) f.Set("more_shadows", xd::pt::LoadedMoreShadows());
   f.Set("challenges", ActiveChallenges());
+  f.Set("sure_hits", "1");
   if (r.caughtSpecies >= 0) f.Set("caught_species", std::to_string(r.caughtSpecies));
   f.Set("seed", Hex8(r.seed0));
   f.Set("turns", std::to_string(r.turns));
@@ -341,7 +345,7 @@ struct Play {
   bool on = false;
   File file;
   std::string path;
-  bool needsZ = false;
+  bool needsExtendedActions = false;
   std::vector<Choice> choices;
   std::vector<std::vector<uint32_t>> segs;
   size_t seg = 0, segPos = 0;
@@ -419,7 +423,7 @@ bool ParseBody(Play& p, std::string* why) {
       in >> bar;
       std::getline(in, c.actions);
       while (!c.actions.empty() && c.actions.front() == ' ') c.actions.erase(0, 1);
-      if (xd::online::ActionNumbers(c.actions, true) == 10) p.needsZ = true;
+      if (xd::online::ActionNumbers(c.actions, true) == 10) p.needsExtendedActions = true;
       p.choices.push_back(c);
     } else if (word == "rng") {
       size_t n = 0;
@@ -637,8 +641,11 @@ bool Prepare() {
   }
   std::string snapshotWanted = P.file.Get("snapshot"), snapshotHave = PortXD_SnapshotId();
   if (P.file.Get("extended_actions") == "1") {
-    P.needsZ = true;
-    snapshotHave += " (requires battle form-change support)";
+    P.needsExtendedActions = true;
+    const std::string formSnapshot = snapshotHave + " (requires battle form-change support)";
+    snapshotHave = snapshotWanted == formSnapshot ? formSnapshot : snapshotHave + " (requires Z-Move support)";
+  } else if (P.file.Get("sure_hit_used") == "1") {
+    snapshotHave += kSureHitSnapshot;
   }
   if (snapshotWanted != snapshotHave) {
     Refuse("This replay was made with another game build (decomp snapshot " + snapshotWanted + "; this game is built from " + snapshotHave +
@@ -720,7 +727,19 @@ void OnEnd(uint32_t id, uint32_t result, int32_t lost) {
 
 }
 
+void DiscardForcedFinish() {
+  std::lock_guard<std::mutex> lock(sLock);
+  if (!R.on || R.online) return;
+  Log("battle %u ended by a developer command: replay discarded", R.encounter);
+  R = Recording();
+  sLast = Recording();
+}
+
 bool SplitOn() { return Playing_(); }
+bool SureHits() {
+  if (P.on && !P.liveNet) return P.file.Get("sure_hits") == "1";
+  return xd::online::SureHits();
+}
 void CosmeticDrawn() {
   if (Recording_()) ++sCosCount;
 }
@@ -906,7 +925,7 @@ void BattleEnd(uint32_t result) {
 
 namespace {
 struct OnlineRec {
-  bool on = false, host = false;
+  bool on = false, host = false, sureHits = false, sureHitUsed = false;
   std::string rules, rulesKey, previewText;
   int protocol = 0;
   int partyHost = 0, partyGuest = 0;
@@ -951,7 +970,11 @@ void OnlineRulesKey(const std::string& key) {
   if (O.on) O.rulesKey = key;
 }
 void OnlineChoice(uint32_t seq, const std::string& line) {
-  if (O.on) O.choices[seq] = line;
+  if (O.on) { O.choices[seq] = line; O.sureHits = xd::online::SureHits(); }
+}
+void SureHitUsed() {
+  if (Recording_()) R.sureHitUsed = true;
+  if (O.on) O.sureHitUsed = true;
 }
 void OnlineSwitch(uint32_t seq, int result) {
   if (O.on) O.switches[seq] = std::to_string(result);
@@ -963,7 +986,8 @@ void OnlineSave(const OnlineRec& r, uint32_t result, bool complete, bool prune) 
   f.Set("created", Now("%Y-%m-%d %H:%M:%S"));
   f.Set("port_version", PortXD_PortVersion());
   f.Set("port_commit", PortXD_PortCommit());
-  f.Set("snapshot", PortXD_SnapshotId());
+  f.Set("snapshot", std::string(PortXD_SnapshotId()) + (r.sureHitUsed ? kSureHitSnapshot : ""));
+  if (r.sureHitUsed) f.Set("sure_hit_used", "1");
   f.Set("disc", "GXXE01");
   f.Set("endian", "pc");
   f.Set("settings", SettingsForFile());
@@ -972,6 +996,7 @@ void OnlineSave(const OnlineRec& r, uint32_t result, bool complete, bool prune) 
   f.Set("models", PortXD_ExtraAssetsText() ? PortXD_ExtraAssetsText() : "");
   f.Set("rules", r.rules);
   f.Set("rules_key", r.rulesKey);
+  if (r.sureHits) f.Set("sure_hits", "1");
   if (r.protocol > 0) f.Set("protocol", std::to_string(r.protocol));
   if (!r.previewText.empty()) f.Set("preview", r.previewText);
   f.Set("party", std::to_string(r.partyHost) + "," + std::to_string(r.partyGuest));
@@ -1306,8 +1331,8 @@ void PadPoll(void* statusArray, bool titleOpen) {
     }
     if (!P.refusedChecked) {
       P.refusedChecked = true;
-      if (P.needsZ && !xd::z::Enabled()) {
-        const char* why = "This replay uses a mod's form change. Turn that mod on before playing it.";
+      if (P.needsExtendedActions && !xd::z::Enabled() && !xd::z::FormEnabled()) {
+        const char* why = "This replay needs Gen 7 Z-Move support or the mod that defines its form change.";
         Refuse(why);
         PortVideo_Notice(why, 1.0);
         Quit(2);

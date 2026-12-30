@@ -205,6 +205,11 @@ const std::vector<MoveRec>& Usum::moves() {
     m.turn_min = b.at(0x0C); m.turn_max = b.at(0x0D); m.crit = b.at(0x0E); m.flinch = b.at(0x0F); m.effect_seq = u16(b, 0x10);
     m.recoil = s8(b.at(0x12)); m.heal = s8(b.at(0x13)); m.target = b.at(0x14);
     for (int k = 0; k < 3; k++) { m.stats[k][0] = b.at(0x15 + k); m.stats[k][1] = s8(b.at(0x18 + k)); m.stats[k][2] = b.at(0x1B + k); }
+    if (b.size() >= 35) {
+      m.z_base = u16(b, 30);
+      m.z_power = b[32];
+      m.z_status = b[33];
+    }
     m.flags = b.size() >= 0x26 ? u16(b, 0x24) : 0;
     moves_.push_back(m);
   }

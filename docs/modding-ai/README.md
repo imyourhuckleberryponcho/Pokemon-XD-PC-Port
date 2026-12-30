@@ -21,6 +21,9 @@ of the Luau they would like to write: [../modding/README.md](../modding/README.m
 | [story.md](story.md) | Story scripts (`.xds`), rooms, people and chests, field hooks, script power, taking a Pokémon out of a mod |
 | [story-calls.md](story-calls.md) | Exact signatures: party, PC box, stashes, PC chooser, storage (`store_*`), mail, safari, field Pokémon extras, foe-team edits |
 | [modes.md](modes.md) | A mod's own mode: OTHER MODES entry, its own save, leaving, limits |
+| [pokemon-model.md](pokemon-model.md) | Local model previews, rigs, motion slots and sharing limits |
+| [Room Builder and Script Lab](room-builder.md) | Place a visitor or chest and test a gift in Mod Tools |
+| [Story camera and paths](story-camera.md) | Trigger an entrance and return to play |
 | [content.md](content.md) | Music and sound, battle effects (JSON blocks), characters and models |
 | [tools-and-saves.md](tools-and-saves.md) | Checker and packer, signing and updates, saves and playthroughs, save extension file, reload while playing |
 | [xg.md](xg.md) | What a mod can do on Pokémon XG |
@@ -77,3 +80,7 @@ these. See [roadmap.md](../modding/roadmap.md).
 A replay's header has `battle_mods` (mods that change a battle: data mods, script mods, mods with `battle/` effect files (their digest is in the header), mods whose "any time" claim fails CheckApplies) and `mods` (all). Only
 `battle_mods` must match to play a replay (`BlocksReplay()` in games/xd/src/mods_boot.cpp is the one rule). To keep a mod from blocking replays: only replace
 looks/sound files (textures, models, music, cries), set `applies: any_time`, add no `data/`, no `battle/`, no `scripts`.
+
+### Keeping a scripted battle replay
+
+For example, use `on_battle_start(function(id) if id == 225 then lend_team({{species=SPECIES.EEVEE, level=50}}) end end)` and let the battle finish in game. The usual replay rules apply to `lend_team` and `set_trainer_team`, including members with `hp`. During testing, `battlewatch 0 600` waits for the real result. Developer commands that force a win, loss or timeout discard the current story recording because the forced result is absent from the recorded actions. Re-record older forced finishes.

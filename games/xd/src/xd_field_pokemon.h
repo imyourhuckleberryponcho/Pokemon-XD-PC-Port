@@ -13,6 +13,8 @@ bool BeginResource(unsigned int group);
 void EndResource(unsigned int group);
 void Hide(int slot);
 long long MemoryFree();
+int Limit();
+int Budget();
 void Release(int slot);
 void Clear();
 bool InView(float x, float y, float z, float marginDegrees);

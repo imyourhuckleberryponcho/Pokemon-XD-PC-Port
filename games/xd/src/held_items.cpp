@@ -40,8 +40,10 @@ constexpr Item kItems[] = {
     {Kind::RockyHelmet, "Rocky Helmet", "ROCKY HELMET", "Hurts an attacker that{00}makes contact.", 5},
     {Kind::AirBalloon, "Air Balloon", "AIR BALLOON", "Floats until a hit pops it.", 5},
     {Kind::BigRoot, "Big Root", "BIG ROOT", "Draining moves heal{00}the holder more.", 4, true},
+    {Kind::AbilityCapsule, "Ability Capsule", "ABILITY CAPSULE", "Swaps a Pokemon's{00}Ability for its{00}species' other one.", 4, true},
 };
 constexpr int kCouponPrice = 6000;
+constexpr int kCapsulePrice = 9000;
 std::array<uint16_t, std::size(kItems)> sIds{};
 std::vector<uint16_t> sDeskItems;
 const std::vector<uint16_t> kNoItems;
@@ -69,8 +71,9 @@ static void PrepareRows(std::vector<engine::mods::DataModFile>& files, bool late
     if (item.later != later) continue;
     if (!first) data += ',';
     first = false;
-    data += Quote(item.key) + ":{\"copy\":\"#254\",\"price\":100,\"coupon\":" +
-        std::to_string(kCouponPrice) + ",\"text\":{\"name\":" + Quote(engine::i18n::Tr(item.name)) +
+    const bool capsule = item.kind == Kind::AbilityCapsule;
+    data += Quote(item.key) + ":{\"copy\":\"" + (capsule ? "#94" : "#254") + "\",\"price\":100,\"coupon\":" +
+        std::to_string(capsule ? kCapsulePrice : kCouponPrice) + ",\"text\":{\"name\":" + Quote(engine::i18n::Tr(item.name)) +
         ",\"doc\":" + Quote(engine::i18n::Tr(item.description)) + "}}";
   }
   data += "}}}";
@@ -106,7 +109,7 @@ uint32_t Id(Kind kind) {
 Kind Of(uint32_t item) {
   if (!Loaded() || item == 0) return Kind::None;
   for (size_t i = 0; i < std::size(kItems); ++i) {
-    if (sIds[i] == item && xd::pt::HeldBattleItemsActive() && xd::rulegen::AtLeast(kItems[i].gen)) return kItems[i].kind;
+    if (sIds[i] == item && kItems[i].kind != Kind::AbilityCapsule && xd::pt::HeldBattleItemsActive() && xd::rulegen::AtLeast(kItems[i].gen)) return kItems[i].kind;
   }
   return Kind::None;
 }
@@ -117,8 +120,12 @@ const std::vector<uint16_t>& DeskItems() {
   static std::vector<uint16_t> listed;
   listed.clear();
   if (!Loaded() || !xd::pt::HeldBattleItemsShopAvailable() || !xd::rulegen::AtLeast(4)) return kNoItems;
-  for (size_t i = 0; i < std::size(kItems); ++i) if (xd::rulegen::AtLeast(kItems[i].gen)) listed.push_back(sIds[i]);
+  for (size_t i = 0; i < std::size(kItems); ++i) if (kItems[i].kind != Kind::AbilityCapsule && xd::rulegen::AtLeast(kItems[i].gen)) listed.push_back(sIds[i]);
   return listed;
+}
+
+uint32_t CapsuleForDesk() {
+  return Loaded() && xd::pt::HeldBattleItemsShopAvailable() && xd::rulegen::AtLeast(4) ? Id(Kind::AbilityCapsule) : 0;
 }
 
 }

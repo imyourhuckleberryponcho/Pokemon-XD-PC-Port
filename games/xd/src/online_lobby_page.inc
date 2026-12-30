@@ -108,6 +108,7 @@ RoomRules LoadLast(const xd::online::PcInfo& pc) {
   RoomRules parsed;
   if (!text.empty() && xd::online::ParseRules(text, parsed, nullptr)) r = parsed;
   if (r.format == xd::online::kCustomFormat) xd::online::SetCustom(r, xd::online::CustomFormatOf(r));
+  if (text.find(";z=") == std::string::npos && xd::online::ZMovesPossible(r)) r.zmoves = true;
   return xd::online::Sanitized(r, pc);
 }
 void SaveLast() {
@@ -830,6 +831,7 @@ std::vector<std::string> RoomLinesTr(const RoomRules& r) {
   const std::string old = xd::online::RoomOldRuleSet(r);
   l.push_back(Fmt(Tr("Rules: %s"), old == "gen4pokemon" ? Tr("Gen 4 Pokemon with the classic XD rules") : old == "gen4" ? Tr("Gen 4 Pokemon and moves") : old == "gen4mt" ? Tr("Gen 4 Pokemon and moves with the modern types") : L.pc.edition == "xg" ? Tr("Classic XG") : Tr("Classic XD")));
   l.push_back(Fmt(Tr("Battle: %s, physical/special split %s"), r.style == "double" ? Tr("double") : Tr("single"), r.split ? Tr("on") : Tr("off")));
+  if (xd::online::RoomRuleSetId(r) == "gen7") l.push_back(r.zmoves ? Tr("Z-Moves: allowed") : Tr("Z-Moves: not allowed"));
   l.push_back(Fmt(Tr("Teams: %s"), r.team == "preset"   ? Tr("preset teams")
                                    : r.team == "save"   ? Tr("you bring a team from one of your saves")
                                    : r.team == "free12" || r.team == "free14" ? Tr("free pick")
@@ -861,6 +863,20 @@ std::vector<std::string> RoomLinesTr(const RoomRules& r) {
 }
 
 std::string TrVerdictLine(const std::string& s) {
+  if (s == "This room plays with Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page.")
+    return Tr("This room plays with Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page.");
+  if (s == "Your friend's Gen 5-7 pack has no Z-Crystals, which this room's Z-Moves need. Ask them to make it again in the launcher, or switch the room's Z-Moves off.")
+    return Tr("Your friend's Gen 5-7 pack has no Z-Crystals, which this room's Z-Moves need. Ask them to make it again in the launcher, or switch the room's Z-Moves off.");
+  if (s == "The Z-Moves of your Gen 5-7 pack are not the room's. Both players should make the pack again with the same game version.")
+    return Tr("The Z-Moves of your Gen 5-7 pack are not the room's. Both players should make the pack again with the same game version.");
+  if (s == "The Z-Moves of your friend's Gen 5-7 pack are not yours. Both players should make the pack again with the same game version.")
+    return Tr("The Z-Moves of your friend's Gen 5-7 pack are not yours. Both players should make the pack again with the same game version.");
+  {
+    const std::string head = "Your friend's game does not know rooms with Z-Moves (version ", tail = "). Ask them to update, or switch the room's Z-Moves off.";
+    if (s.size() > head.size() + tail.size() && s.compare(0, head.size(), head) == 0 && s.compare(s.size() - tail.size(), tail.size(), tail) == 0)
+      return Fmt(Tr("Your friend's game does not know rooms with Z-Moves (version %s). Ask them to update, or switch the room's Z-Moves off."),
+                 s.substr(head.size(), s.size() - head.size() - tail.size()).c_str());
+  }
   if (s == "This room plays with Gen 5-7 Pokemon. You need the Gen 5-7 pack from your Ultra Sun or Ultra Moon (the launcher makes it on its Extra assets page).")
     return Tr("This room plays with Gen 5-7 Pokemon. You need the Gen 5-7 pack from your Ultra Sun or Ultra Moon (the launcher makes it on its Extra assets page).");
   if (s == "Your friend does not have the Gen 5-7 pack (from Ultra Sun or Ultra Moon), which this room needs.")
@@ -2110,6 +2126,7 @@ struct Driver {
   bool rematch = false;
   int stage = 0;
   long polls = 0, stageStart = 0, holdUntil = 0, nextPress = 0;
+  long onTitle = 0;
   uint16_t hold = 0;
   bool leftFight = false;
   int scheduleIdx = 0;
@@ -2234,11 +2251,14 @@ bool DriveTimed(PADStatus* status, const WinWorkLayout* w) {
   if (D.polls > 60000) { D.on = false; Note("driver: gave up"); return false; }
   uint16_t press = 0;
   if (D.polls < D.holdUntil) press = D.hold;
-  auto push = [&](uint16_t b, int polls) { D.hold = b; D.holdUntil = D.polls + polls; press = b; };
+  static const bool sTrace = std::getenv("XD_ONLINE_DRIVE_LOG") != nullptr;
+  auto push = [&](uint16_t b, int polls) {
+    D.hold = b; D.holdUntil = D.polls + polls; press = b;
+    if (sTrace) Note("driver: poll " + std::to_string(D.polls - D.stageStart) + " press " + std::to_string(b) + ", window " + std::to_string(w ? w->menuID : -1) + " state " + std::to_string(w ? w->state : -1) + " cursor " + std::to_string(w ? w->cursor : -1));
+  };
   const bool fight = xd::online::InFight();
   if (D.stage == 0 && D.polls % 600 == 0 && !(IsTitleMenu(w) && w->state == 2)) Note("driver: waiting for the title menu (active window " + std::to_string(w ? w->menuID : -1) + ", state " + std::to_string(w ? w->state : -1) + ")");
   if (D.stage == 0 && w != nullptr && w->menuID == 0x118 && w->state == 2 && w->pad_a4 == 0) {
-    const_cast<WinWorkLayout*>(w)->cursor = 1;
     D.stage = 1; D.stageStart = D.polls; D.scheduleIdx = 0; Note("driver: already in the VS MODE submenu");
   }
   if (D.stage == 0) {
@@ -2258,11 +2278,23 @@ bool DriveTimed(PADStatus* status, const WinWorkLayout* w) {
       }
     }
   } else if (D.stage == 1) {
-    static const struct { long at; uint16_t b; } kSched[] = {{60, PAD_BUTTON_RIGHT}, {80, PAD_BUTTON_RIGHT}, {110, PAD_BUTTON_A}};
     xd::online::LobbyApplyVsStyle();
-    const long t = D.polls - D.stageStart;
-    if (D.scheduleIdx < 3 && t >= kSched[D.scheduleIdx].at) { push(kSched[D.scheduleIdx].b, 6); D.scheduleIdx++; }
-    else if (D.scheduleIdx >= 3 && t >= 230 + 120 * static_cast<long>(D.scheduleIdx - 3) && D.polls >= D.holdUntil) { push(PAD_BUTTON_A, 6); D.scheduleIdx++; }
+    const bool submenu = w != nullptr && w->menuID == 0x118 && w->state == 2 && w->pad_a4 == 0;
+    D.onTitle = !fight && IsTitleMenu(w) && w->state == 2 && w->pad_a4 == 0 ? D.onTitle + 1 : 0;
+    if (D.onTitle >= 90) {
+      Note("driver: back on the title menu, VS MODE is opened again");
+      D.stage = 0; D.scheduleIdx = 0; D.onTitle = 0; D.nextPress = D.polls;
+      return false;
+    }
+    if (submenu && D.polls - D.stageStart >= 60 && D.polls >= D.holdUntil && D.polls >= D.nextPress) {
+      const_cast<WinWorkLayout*>(w)->cursor = 0;
+      push(PAD_BUTTON_A, 6);
+      D.scheduleIdx = 1;
+      D.nextPress = D.polls + 120;
+    } else if (!submenu && D.scheduleIdx > 0 && D.polls >= D.nextPress && D.polls >= D.holdUntil && !IsTitleMenu(w)) {
+      push(PAD_BUTTON_A, 6);
+      D.nextPress = D.polls + 120;
+    }
     if (fight) { D.on = false; Note("driver: the battle has started"); }
   } else if (D.stage == 10) {
     if (!fight) D.leftFight = true;

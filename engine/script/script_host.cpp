@@ -43,6 +43,7 @@ struct StateUd {
   const std::vector<std::pair<std::string, Value>>* constants = nullptr;
   const std::vector<std::pair<std::string, ApiFunction>>* api = nullptr;
   const Logger* logger = nullptr;
+  const std::function<void(int)>* lineObserver = nullptr;
   int storyFunctions = 0;
   std::map<std::string, int> handlerCount;
 };
@@ -327,6 +328,10 @@ int ApiThunk(lua_State* L) {
   int budget = 400;
   for (int i = 1; i <= n; i++) args.push_back(ReadArg(L, i, 0, budget));
   std::string error;
+  if (s->lineObserver && *s->lineObserver) {
+    lua_Debug ar{};
+    (*s->lineObserver)(lua_getinfo(L, 1, "l", &ar) ? ar.currentline : 0);
+  }
   const Value out = (*s->api)[which].second(s->modId, args, error);
   if (!error.empty()) LERR(L, "%s", error.c_str());
   PushValue(L, out);
@@ -472,6 +477,7 @@ struct Host::Impl {
   Logger logger;
   std::vector<std::pair<std::string, Value>> constants;
   std::vector<std::pair<std::string, ApiFunction>> api;
+  std::function<void(int)> lineObserver;
   std::string prelude;
   std::vector<std::unique_ptr<Mod>> mods;
   std::vector<Failure> failures;
@@ -579,6 +585,7 @@ void Host::SetConstants(const std::string& name, const Value& table) { mImpl->co
 
 void Host::SetPrelude(const std::string& source) { mImpl->prelude = source; }
 
+void Host::SetApiLineObserver(std::function<void(int)> observer) { mImpl->lineObserver = std::move(observer); }
 void Host::SetApi(const std::string& name, ApiFunction function) { mImpl->api.emplace_back(name, std::move(function)); }
 
 bool Host::AddMod(const std::string& modId, const std::vector<Source>& sources, std::string& error) {
@@ -597,6 +604,7 @@ bool Host::AddMod(const std::string& modId, const std::vector<Source>& sources, 
   ud.hooks = &d.hooks;
   ud.constants = &d.constants;
   ud.api = &d.api;
+  if (d.lineObserver) ud.lineObserver = &d.lineObserver;
   ud.logger = &d.logger;
   ud.logPerCall = d.limits.logLinesPerCall;
   ud.logTotalMax = d.limits.logLinesTotal;

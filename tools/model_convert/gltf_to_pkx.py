@@ -28,6 +28,8 @@ Needs Python 3 with numpy and Pillow (the same as tools/pbr_convert).
 import json
 import math
 import os
+from pathlib import Path
+from urllib.parse import unquote
 import struct
 import sys
 
@@ -148,6 +150,25 @@ class Gltf:
         else:
             self.doc = json.loads(raw.decode('utf-8'))
         self.buffers = {}
+        self.files = {}
+        root = Path(self.dir).resolve()
+        total_bytes = 0
+        for entry in self.doc.get("buffers", []) + self.doc.get("images", []):
+            uri = entry.get("uri")
+            if uri is None or uri.startswith("data:") or uri in self.files:
+                continue
+            name = unquote(uri, errors="strict").replace("\\", "/")
+            if not name or name.startswith("/") or ":" in name or "\0" in name:
+                raise ValueError("Use a relative file inside the model folder.")
+            file = (root / name).resolve()
+            if not file.is_relative_to(root) or not file.is_file():
+                raise ValueError("Keep textures and buffers inside the model folder or embed them in a GLB.")
+            total_bytes += file.stat().st_size
+            if total_bytes > 64 * 1024 * 1024:
+                raise ValueError("External buffers and textures exceed 64 MiB.")
+            self.files[uri] = file
+        if sum(len(a.get("channels", [])) for a in self.doc.get("animations", [])) > 2000:
+            raise ValueError("Export at most 2000 animation channels in one file.")
 
     def buffer(self, i):
         if i in self.buffers:
@@ -160,7 +181,7 @@ class Gltf:
             import base64
             data = base64.b64decode(uri.split(',', 1)[1])
         else:
-            data = open(os.path.join(self.dir, uri), 'rb').read()
+            data = self.files[uri].read_bytes()
         self.buffers[i] = data
         return data
 
@@ -192,7 +213,7 @@ class Gltf:
         if uri.startswith('data:'):
             import base64
             return base64.b64decode(uri.split(',', 1)[1])
-        return open(os.path.join(self.dir, uri), 'rb').read()
+        return self.files[uri].read_bytes()
 
 
 def node_matrix(n):
@@ -276,7 +297,13 @@ def gltf_texture(g, material_index, size):
     src = g.doc['textures'][tex['index']]['source']
     from PIL import Image as PILImage
     import io
-    im = PILImage.open(io.BytesIO(g.image_bytes(src))).convert('RGBA')
+    try:
+        with PILImage.open(io.BytesIO(g.image_bytes(src))) as image:
+            if image.width * image.height > 16777216:
+                raise ValueError("Reduce the source texture to 16 megapixels or less.")
+            im = image.convert("RGBA")
+    except PILImage.DecompressionBombError as error:
+        raise ValueError("The source texture is too large to decode.") from error
     return gx_tex.resize(np.asarray(im), size, size)
 
 
@@ -346,11 +373,12 @@ def load_donor(path):
         return None, r.read(False)
 
 
-def swap(donor_path, gltf_path, out_path, height=None, flip=False, texture=True, joint_map=None, attach=None, tex_size=128, turn=0.0):
+def swap(donor_path, gltf_path, out_path, height=None, flip=False, texture=True, joint_map=None, attach=None, tex_size=128, turn=0.0,
+         *, rig_space=False, prepare=None, source=None):
     pkx, model = load_donor(donor_path)
     world = donor_world(model)
     pts = np.array([[w[3], w[7], w[11]] for w in world])
-    g = Gltf(gltf_path)
+    g = source if source is not None else Gltf(gltf_path)
     meshes = gltf_meshes(g)
     if not meshes:
         raise SystemExit('the glTF has no triangle meshes')
@@ -364,7 +392,12 @@ def swap(donor_path, gltf_path, out_path, height=None, flip=False, texture=True,
     ca, sa = math.cos(ang), math.sin(ang)
     base = np.array([float(np.median(pts[:, 0])), float(pts[:, 1].min()), float(np.median(pts[:, 2]))])
 
+    if rig_space:
+        scale = 1.0
+
     def to_donor(p):
+        if rig_space:
+            return p
         q = (p - np.array([cx, lo[1], cz])) * scale
         x, z = q[:, 0] * ca + q[:, 2] * sa, -q[:, 0] * sa + q[:, 2] * ca
         return np.stack([x, q[:, 1], z], axis=1) + base
@@ -411,6 +444,12 @@ def swap(donor_path, gltf_path, out_path, height=None, flip=False, texture=True,
             owner = np.full(len(idx), attach)
         elif joint_map and gm['joints'] is not None:
             owner = None
+            if rig_space:
+
+                weights = gm['weights']
+                js = gm['joints'][np.arange(len(weights)), weights.argmax(axis=1)]
+                if (np.count_nonzero(weights, axis=1) == 1).all() and (js[idx] == js[idx][:, :1]).all():
+                    owner = np.array([joint_map[gm['joint_names'][i]] for i in js[idx[:, 0]]])
         else:
             centres = pos[idx].mean(axis=1)
             owner = nearest_bone(centres, segs, allowed)
@@ -434,7 +473,7 @@ def swap(donor_path, gltf_path, out_path, height=None, flip=False, texture=True,
                 me.verts.append(Vertex(tuple(float(x) for x in pos[v]), tuple(float(x) for x in nrm[v]) if nrm is not None else None,
                                        (float(uv[v][0]), float(uv[v][1])) if uv is not None else None, None, wmap[v]))
             for jj in set(j for ws in wmap for j, _ in ws):
-                if model.joints[jj].inv_bind is None:
+                if rig_space or model.joints[jj].inv_bind is None:
                     model.joints[jj].inv_bind = inv_world[jj]
             me.tris = [tuple(int(i) for i in (t[::-1] if flip else t)) for t in idx]
             model.meshes.append(me)
@@ -466,6 +505,8 @@ def swap(donor_path, gltf_path, out_path, height=None, flip=False, texture=True,
     for jt in model.joints:
         jt.flags = None
     model.prune_material_trees = True
+    if prepare is not None:
+        prepare(model)
     archive, report = hsd_write.write_archive(model)
     if pkx is not None:
         pkx.archive = archive

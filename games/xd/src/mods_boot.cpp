@@ -35,6 +35,7 @@
 #include "common_script.h"
 #include "xd_mod_battle.h"
 #include "xd_mod_assets.h"
+#include "../../../engine/mods/json.h"
 
 #include <mods.h>
 #include <mod_layout.h>
@@ -54,14 +55,17 @@
 #include <settings.h>
 
 #include <algorithm>
+#include <charconv>
 #include <cctype>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <iomanip>
 #include <iterator>
 #include <map>
 #include <set>
+#include <sstream>
 #include <string>
 
 void xd_heap_model_set_bigger_files(const std::vector<std::string>& list);
@@ -71,6 +75,151 @@ void xd_layers_set_big_models(bool on);
 void xd_layers_set_field_pokemon(bool on);
 namespace {
 using engine::i18n::Tr;
+constexpr const char* kWizardSpotFile = "data/zz-encounters.json";
+constexpr const char* kPreparedSpotFile = "data/zz-encounters.json (wizard)";
+constexpr const char* kWizardSpotTables[] = {"esabapokemondata_E1", "esabapokemondata_E2", "esabapokemondata_E3"};
+
+void PrepareWizardSpots(const engine::mods::DataCatalog& catalog, engine::mods::DataModFile& file) {
+  if (file.builtIn || file.label != kWizardSpotFile) return;
+  namespace json = engine::mods::json;
+  using Kind = json::Value::Kind;
+  json::Value doc;
+  if (!json::Reader(file.text).Document(doc) || doc.kind != Kind::Object) return;
+  const auto number = [](const json::Value& value, double min, double max) {
+    return value.kind == Kind::Number && value.number >= min && value.number <= max &&
+           value.number == static_cast<uint32_t>(value.number);
+  };
+  std::ostringstream out;
+  out << '{';
+  bool firstTable = true;
+  for (const auto& [name, table] : doc.fields) {
+    if (std::find(std::begin(kWizardSpotTables), std::end(kWizardSpotTables), name) == std::end(kWizardSpotTables)) return;
+    const auto* base = catalog.FindTable(name);
+    if (!base || table.kind != Kind::Object) return;
+    if (!firstTable) out << ',';
+    firstTable = false;
+    out << '\n' << std::quoted(name) << ":{";
+    bool hasAssignment = false;
+    for (const auto& [slot, row] : table.fields) {
+      if (row.kind != Kind::Object || slot.size() < 2 || slot.front() != '#') return;
+      uint32_t index = 0;
+      const auto parsed = std::from_chars(slot.data() + 1, slot.data() + slot.size(), index);
+      if (parsed.ec != std::errc{} || parsed.ptr != slot.data() + slot.size() || index >= base->count) return;
+      if (row.fields.size() == 1 && row.fields.count("prob, rate[0]") && number(row.fields.at("prob, rate[0]"), 0, 100)) continue;
+      if (row.fields.size() != 4 || !row.fields.count("id") || !row.fields.count("minLevel") ||
+          !row.fields.count("maxLevel") || !row.fields.count("prob, rate")) return;
+      const auto& id = row.fields.at("id");
+      const auto& low = row.fields.at("minLevel");
+      const auto& high = row.fields.at("maxLevel");
+      const auto& odds = row.fields.at("prob, rate");
+      if (id.kind != Kind::String || id.text.empty() || std::any_of(id.text.begin(), id.text.end(), [](unsigned char c) { return c < 32; }) ||
+          !number(low, 1, 100) || !number(high, low.number, 100) || odds.kind != Kind::Array || odds.items.size() != 2 ||
+          !number(odds.items[0], 1, 100) || !number(odds.items[1], 1, UINT16_MAX)) return;
+      if (hasAssignment) out << ',';
+      hasAssignment = true;
+      out << '\n' << std::quoted(slot) << ":{\"id\":" << std::quoted(id.text) << ",\"minLevel\":" << low.number
+          << ",\"maxLevel\":" << high.number << ",\"prob, rate\":[" << odds.items[0].number << ',' << odds.items[1].number << "]}";
+    }
+    if (!hasAssignment) return;
+    out << '}';
+  }
+  out << "\n}\n";
+  file.text = out.str();
+  file.label = kPreparedSpotFile;
+}
+
+void InstallWizardSpots(const engine::mods::LoadResult& result) {
+  for (const char* table : kWizardSpotTables) {
+    const auto* base = result.catalog ? result.catalog->FindTable(table) : nullptr;
+    std::vector<uint32_t> requests(base ? base->count : 0);
+    for (const auto& chance : result.dataChanges) {
+      if (chance.table != table || chance.entry >= requests.size() || chance.field != "prob, rate[0]" ||
+          chance.after == 0 || chance.after > 100 || !chance.where.starts_with(kPreparedSpotFile)) continue;
+      const bool hasAssignment = std::any_of(result.dataChanges.begin(), result.dataChanges.end(), [&](const auto& id) {
+        return id.table == chance.table && id.entry == chance.entry && id.mod == chance.mod && id.field == "id" && id.where == chance.where;
+      });
+      if (hasAssignment) requests[chance.entry] = chance.after;
+    }
+    PortXD_SetWizardSpotOdds(table, requests.data(), requests.size());
+  }
+}
+
+void InstallPackSpots(const engine::mods::LoadResult& result) {
+  if (!xd::gen4::SpotsLoaded() || !result.catalog) return;
+  const auto* speciesList = result.catalog->FindList("species");
+  const auto* speciesTable = result.catalog->FindTable("pokemon_data");
+  if (!speciesList || !speciesTable) return;
+
+  namespace json = engine::mods::json;
+  using Kind = json::Value::Kind;
+  const auto readIndex = [](const std::string& text, uint32_t& index) {
+    if (text.size() < 2 || text.front() != '#') return false;
+    const auto parsed = std::from_chars(text.data() + 1, text.data() + text.size(), index);
+    return parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size();
+  };
+  const auto number = [](const json::Value& value, uint32_t min, uint32_t max) {
+    return value.kind == Kind::Number && value.number >= min && value.number <= max &&
+           value.number == static_cast<uint32_t>(value.number);
+  };
+  const auto resolveSpecies = [&](const std::string& name) -> uint32_t {
+    uint32_t id = 0;
+    if (readIndex(name, id)) return id < speciesTable->count && id <= UINT16_MAX ? id : 0;
+    const auto colon = name.find(':');
+    const bool qualified = colon != std::string::npos;
+    const std::string owner = qualified ? engine::mods::NameKey(name.substr(0, colon)) : "";
+    const std::string key = engine::mods::NameKey(qualified ? name.substr(colon + 1) : name);
+    if (key.empty() || (qualified && owner.empty())) return 0;
+    std::set<uint32_t> matches;
+    if (!qualified) {
+      for (const auto& [label, value] : speciesList->names) {
+        if (engine::mods::NameKey(label) == key) matches.insert(value);
+      }
+    }
+    for (const auto& row : result.addedRows) {
+      if (row.table == "pokemon_data" && (!qualified || engine::mods::NameKey(row.mod) == owner) &&
+          engine::mods::NameKey(row.key) == key) matches.insert(row.id);
+    }
+    return matches.size() == 1 && *matches.begin() <= UINT16_MAX ? *matches.begin() : 0;
+  };
+  for (const auto& [mod, folder] : result.modFolders) {
+    std::string text;
+    if (!xd::pack::ReadText(folder / L"spot-overrides.json", text)) continue;
+    json::Value doc;
+    if (!json::Reader(text).Document(doc) || doc.kind != Kind::Object) {
+      std::fprintf(stderr, "[spot encounters] %s: invalid spot-overrides.json\n", mod.c_str());
+      continue;
+    }
+    for (const char* table : kWizardSpotTables) {
+      const auto spot = doc.fields.find(table);
+      if (spot == doc.fields.end() || spot->second.kind != Kind::Object) continue;
+      for (const auto& [group, rows] : spot->second.fields) {
+        if (rows.kind != Kind::Object) continue;
+        for (const auto& [key, row] : rows.fields) {
+          uint32_t slot = 0;
+          if (!readIndex(key, slot) || PortXD_PackSpotRow(table, group.c_str(), slot) == UINT32_MAX) continue;
+          if (row.kind != Kind::Object || !row.fields.count("id") || !row.fields.count("minLevel") ||
+              !row.fields.count("maxLevel") || !row.fields.count("prob, rate")) continue;
+          const auto& id = row.fields.at("id");
+          const auto& low = row.fields.at("minLevel");
+          const auto& high = row.fields.at("maxLevel");
+          const auto& odds = row.fields.at("prob, rate");
+          if (id.kind != Kind::String || !number(low, 1, 100) || !number(high, static_cast<uint32_t>(low.number), 100) ||
+              odds.kind != Kind::Array || odds.items.size() != 2 || !number(odds.items[0], 1, 100) ||
+              !number(odds.items[1], 1, UINT16_MAX)) continue;
+          const uint32_t species = resolveSpecies(id.text);
+          if (species == 0) {
+            std::fprintf(stderr, "[spot encounters] %s: %s %s %s has an unknown or ambiguous species\n",
+                         mod.c_str(), table, group.c_str(), key.c_str());
+            continue;
+          }
+          PortXD_SetPackSpot(table, group.c_str(), slot, species, static_cast<uint32_t>(low.number), static_cast<uint32_t>(high.number),
+                             static_cast<uint32_t>(odds.items[0].number), static_cast<uint32_t>(odds.items[1].number));
+        }
+      }
+    }
+  }
+}
+
 std::string TrFmt(const char* format, ...) {
   va_list args, again;
   va_start(args, format);
@@ -111,6 +260,7 @@ bool BootGen4Spots();
 bool BootGen57();
 int BootMaxGen();
 int BootRuleGen();
+bool BootZMoves();
 bool BootHeldBattleItems();
 int BootLearnsetGen();
 bool BootModernTypes();
@@ -652,6 +802,8 @@ static void PreparePassenger(engine::mods::LoadResult& mods, const engine::mods:
 }
 
 extern "C" bool PortXD_LoadMods(void) {
+  InstallWizardSpots({});
+  PortXD_ClearPackSpots();
   xd::helditems::AfterLoad({});
   xd::deckhidden::Load({});
   namespace em = engine::mods;
@@ -815,6 +967,7 @@ extern "C" bool PortXD_LoadMods(void) {
   xd::people::Reset();
   options.prepareData = [](const em::DataCatalog& catalog, const em::EntryReader& read, em::DataModFile& file) {
     if (!file.builtIn && xd::people::UsesModelRows(file.text)) xd::people::ResolveRows(catalog, read, file.text, file.mod + " " + file.label);
+    PrepareWizardSpots(catalog, file);
   };
   options.dataCatalog = [](const em::EntryReader& read, em::DataCatalog& out, std::string& error) {
     if (!xd::data::BuildDataCatalog(read, out, error)) return false;
@@ -855,6 +1008,7 @@ extern "C" bool PortXD_LoadMods(void) {
   const std::string randomizerCode = xd::pt::BootRandomizer();
   const std::string moreShadowsText = xd::pt::BootMoreShadows();
   const std::vector<std::string> editorShadows = xd::pt::BootEditorShadows();
+  xd::gen4::SetRandomEvolutions({});
   xd::starter::SetPlan({});
   std::vector<em::DataModFile> gen4Files;
   xd::gen4::SetGen57Wanted(xd::pt::BootGen57());
@@ -898,6 +1052,11 @@ extern "C" bool PortXD_LoadMods(void) {
   xd::rulegen::PrepareLearnsets(xd::gen4::Loaded() ? xd::pt::BootLearnsetGen() : 3, gen4Files);
 
   if (xd::gen4::Loaded() && xd::pt::BootHeldBattleItems()) xd::helditems::Prepare(gen4Files);
+  const auto crystals = std::find_if(gen4Files.begin(), gen4Files.end(), [](const auto& f) { return f.label == "gen57/93_zitems.json"; });
+  if (crystals != gen4Files.end()) {
+    if (!xd::pt::BootZMoves()) gen4Files.erase(crystals);
+    else std::rotate(crystals, crystals + 1, gen4Files.end());
+  }
   if (xd::gen57::Loaded()) xd::forms::PrepareFormItems(gen4Files);
   if (xd::gen4::Loaded() && xd::pt::BootHeldBattleItems()) xd::helditems::PrepareLater(gen4Files);
   {
@@ -1026,6 +1185,12 @@ extern "C" bool PortXD_LoadMods(void) {
         }
       } else if (!xr::Generate(catalog, read, s, r, error, starterBase)) {
         return false;
+      }
+      {
+        std::vector<std::array<uint16_t, 3>> evolutions;
+        for (const auto& e : r.evolutions.entries) evolutions.push_back({e.from, e.to, e.now});
+        xd::gen4::SetRandomEvolutions(evolutions);
+        if (r.evolutions.on) std::fprintf(stderr, "[randomizer] %zu evolutions lead to other Pokemon\n", evolutions.size());
       }
       xd::starter::SetPlan(r.starter);
       TmTextsInLanguage(r.text, catalog, read);
@@ -1199,8 +1364,10 @@ extern "C" bool PortXD_LoadMods(void) {
   std::fprintf(stderr, "[extra assets] %s\n", sExtraText.c_str());
   xd::gen4::AfterLoad(result);
   xd::gen57::AfterLoad(result);
+  InstallPackSpots(result);
   xd::helditems::AfterLoad(result);
   xd::xg::restore::AfterLoad(result);
+  InstallWizardSpots(result);
   xd::added::Install(result);
   {
     std::vector<em::Message> ignored;

@@ -306,6 +306,8 @@ def main():
         print('pbr_models: the C++ converter (game/pbr_models)')
 
 
+        if os.path.isfile(os.path.join(build, 'pokemon_model.exe')):
+            shutil.copy2(os.path.join(build, 'pokemon_model.exe'), pbr_dir)
         if os.path.isfile(os.path.join(build, 'colo_models.exe')):
             shutil.copy2(os.path.join(build, 'colo_models.exe'), pbr_dir)
             print('colo_models: the Colosseum characters converter (game/pbr_models)')

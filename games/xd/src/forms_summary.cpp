@@ -34,6 +34,7 @@ void PortXD_GameText(float x, float y, const char* text, uint8_t r, uint8_t g, u
 
 namespace {
 std::atomic<bool> sAlolan{false};
+std::atomic<void*> sShown{nullptr};
 
 void Draw() {
   if (!sAlolan) return;
@@ -62,13 +63,17 @@ extern "C" void PortXD_SummaryModelLoad(void* model, void* pokemon) {
     }
   }
   sAlolan = alolan;
+  sShown = pokemon;
   menuModelLoadPokemon(model, pokemon);
 }
 
 extern "C" void PortXD_SummaryModelTerm(void* model) {
   sAlolan = false;
+  sShown = nullptr;
   menuModelTerm(model);
 }
+
+extern "C" void* PortXD_SummaryPokemon(void) { return sShown.load(); }
 
 extern "C" intptr_t pokemonGetStatus(void* pokemon, uint32_t, uint16_t, uint32_t);
 extern "C" unsigned short PortXD_SummaryGiftSpecies(void* pokemon, unsigned short species) {

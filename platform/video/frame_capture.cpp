@@ -10,7 +10,12 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include "room_preview_win.inc"
 #else
+#if (defined(__linux__) || defined(__APPLE__)) && !defined(__ANDROID__)
+#include "room_preview_posix.inc"
+#include <port_window_shot.h>
+#endif
 #define _wfopen(path, mode) std::fopen((path), (mode)[1] == L'b' ? "wb" : "w")
 #endif
 
@@ -167,6 +172,44 @@ bool PortCapture_Init(uint32_t (*progress)(void), uint32_t (*field)(void)) {
 }
 
 void PortCapture_Field(void) {
+#ifdef _WIN32
+  if(room_preview::ready && room_preview::game.data && room_preview::distance>0) {
+    using namespace room_preview;
+    static uint64_t next=0;
+    uint64_t now=GetTickCount64();
+    if(now<next) return;
+    next=now+32;
+    uint32_t w=0,h=0;
+    auto& out=*game.data;
+    if(GrabWindow(&w,&h) && sPixels.size()<=sizeof(out.pixels) && !out.writingImage.exchange(1)) {
+      out.width=w;out.height=h;out.distance=distance;out.aspect=aspect;out.missing=missing;
+      std::memcpy(out.pixels,sPixels.data(),sPixels.size());
+      ++out.serial;
+      out.writingImage.store(0);
+    }
+    return;
+  }
+#elif (defined(__linux__) || defined(__APPLE__)) && !defined(__ANDROID__)
+  if(room_preview::ready && room_preview::game.data && room_preview::distance>0) {
+    struct Request {
+      bool pending=false;
+      float distance=0,aspect=0;
+      uint32_t missing=0;
+      std::chrono::steady_clock::time_point next{};
+    };
+    static Request request;
+    const auto now=std::chrono::steady_clock::now();
+    if(request.pending || now<request.next) return;
+    request={true,room_preview::distance,room_preview::aspect,room_preview::missing,now+std::chrono::milliseconds(32)};
+    PortShot_GamePicture([](void* ctx,const uint8_t* pixels,uint32_t w,uint32_t h) {
+      auto& r=*static_cast<Request*>(ctx);
+      r.pending=false;
+      if(auto* out=room_preview::game.data)
+        room_preview::PublishFrame(*out,pixels,w,h,r.distance,r.aspect,r.missing);
+    },&request);
+    return;
+  }
+#endif
   if (!sOn) return;
   const uint32_t flip = sProgress();
   if (flip > sTo) {

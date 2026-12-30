@@ -65,6 +65,7 @@
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_misc.h>
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_stdinc.h>
 
@@ -1184,6 +1185,7 @@ const Row kRows[] = {
     {"gameplay.fast_battle_animations", [] { return Tr("Fast animations"); }, 0, true, ""},
     {"gameplay.faint_animation_full", [] { return Tr("Full faint animation"); }, 0, true, ""},
     {"gameplay.team_exp_share", [] { return Tr("Exp. Share for all"); }, 0, true, ""},
+    {"gameplay.short_exp_messages", [] { return Tr("Short Exp. messages"); }, 0, true, ""},
     {"audio.ff_music", [] { return Tr("Music while fast-forwarding"); }, 0, true, ""},
     {"audio.ff_effects", [] { return Tr("Effects while fast-forwarding"); }, 0, true, ""},
     {"gameplay.physical_special_split", [] { return Tr("Physical/special split"); }, 0, true, ""},
@@ -1193,6 +1195,8 @@ const Row kRows[] = {
     {"gameplay.pokedex", [] { return Tr("Pokédex"); }, 0, true, ""},
     {"gameplay.pokedex_show_all", [] { return Tr("Pokédex shows all"); }, 0, false, ""},
     {"gameplay.pokedex_moon_entries", [] { return Tr("Pokédex Moon entries"); }, 0, false, ""},
+    {"gameplay.pc_box_grid", [] { return Tr("PC box grid"); }, 0, true, ""},
+    {"gameplay.move_category_icons", [] { return Tr("Physical / special signs"); }, 0, true, ""},
     {"video.battle_revolution_models", [] { return Tr("Battle Revolution models"); }, 0, true, ""},
     {"system.pause_on_focus_loss", [] { return Tr("Pause in the background"); }, 0, true, ""},
     {"gameplay.keep_battle_replays", [] { return Tr("Keep battle replays"); }, 0, false, ""},
@@ -1404,6 +1408,10 @@ bool RowShown(const Row& r) {
   if (std::strcmp(r.id, "audio.ff_effects") == 0) {
     const size_t m = es::Global().Find("audio.ff_music");
     if (m != es::kNoSetting && es::Global().ValueText(m) != "realtime") return false;
+  }
+  if (std::strcmp(r.id, "gameplay.short_exp_messages") == 0) {
+    const size_t m = es::Global().Find("gameplay.team_exp_share");
+    if (m != es::kNoSetting && es::Global().ValueText(m) == "off") return false;
   }
   if (std::strcmp(r.id, "gameplay.physical_special_split") == 0) return false;
   if (std::strncmp(r.id, "touch.", 6) == 0) {
@@ -2610,7 +2618,16 @@ const SwitchText kSwitchTexts[] = {
      [] { return Tr("The nature of the story trainers' Pokemon (it nudges their stats). Shadow Pokemon get theirs from "
                     "the game, as always."); }},
     {"shops", [] { return Tr("Poke Mart stock"); },
-     [] { return Tr("What the Poke Marts sell. Poke Balls and Poke Snacks always stay where they are."); }},
+     [] { return Tr("What the Poke Marts sell. Poke Balls and Poke Snacks stay where they are, unless you also switch on \"Poke Balls too\"."); }},
+    {"shops.balls", [] { return Tr("Poke Balls too"); },
+     [] { return Tr("With Poke Mart stock on: the Poke Balls join the shuffle, so the first shops may sell none. One Poke Mart somewhere always still sells a ball, so you can snag. Poke Snacks stay."); }},
+    {"shops.vending", [] { return Tr("Vending machines too"); },
+     [] { return Tr("With Poke Mart stock on: the vending machines' drinks join the shuffle, so a machine may sell other goods and the Marts may sell the drinks."); }},
+    {"items.tm_places", [] { return Tr("TM places"); },
+     [] { return Tr("The TMs on the ground and in the Poke Marts swap places with each other. What each TM teaches does not change, so TM06 is still TM06."); }},
+    {"evolutions", [] { return Tr("Evolutions"); },
+     [] { return Tr("What each Pokemon evolves into. How it evolves (level, stone, trade...) stays. Random: any Pokemon. Same stage: a last stage becomes another fully "
+                    "evolved Pokemon, a middle stage another middle one. Never in a circle. The story's Eevee offer still shows the usual Pokemon."); }},
     {"tutor_moves", [] { return Tr("Tutor moves"); },
      [] { return Tr("The moves the move tutor teaches. All different, and none that a TM teaches. Each is learned by the "
                     "Pokemon that could learn the move it replaces."); }},
@@ -2808,6 +2825,7 @@ std::string ChoiceShown(std::string name) {
   if (name == "never") return Tr("Never");
   if (name == "any") return Tr("Any");
   if (name == "similar types") return Tr("Similar types");
+  if (name == "same stage") return Tr("Same stage");
   if (name == "each spot its own") return Tr("Each spot its own");
   if (name == "same swap everywhere") return Tr("Same swap everywhere");
   if (name == "random, no one-hit-KO moves") return Tr("Random, no one-hit-KO moves");
@@ -3553,6 +3571,7 @@ void Draw(ImDrawList* dl, float dt) {
     std::string left, right, value;
     int set = -1;
     RowValues(r, left, right, value, set);
+    if (set >= 0 && std::max(TextWidth(left.c_str()), TextWidth(right.c_str())) > 115) value = set == 0 ? left : right, set = -1;
     if (set >= 0) {
       DrawItem(dl, sc, set == 0 ? kOptChoice : kOptChoice2, set == 0 ? 321.f : 449.f, boxY, -1.f, -1.f, sel ? pulse : 255);
       DrawTextCentred(dl, sc, 321.f, boxY, 121.f, 24.f, left.c_str(), ink);
@@ -6256,6 +6275,7 @@ void PortXD_ReliveHallExec(CMenuGlobalState& s) {
   xd::challenges::PurifyChamberClosed();
   sPurifyOpen.fetch_sub(1);
 }
+extern "C" void* PortXD_SummaryPokemon(void);
 extern "C" uint32_t PortXD_TouchContext(void) {
   constexpr uint32_t kDpadBit = 1u << 1, kXBit = 1u << 4, kZBit = 1u << 6, kLBit = 1u << 7, kRBit = 1u << 8;
   static int32_t sLastId = -2;
@@ -6268,7 +6288,9 @@ extern "C" uint32_t PortXD_TouchContext(void) {
   if (PortMenu_Active()) return kLBit | kRBit | kZBit | kXBit | kDpadBit;
   int box = 0, place = 0, state = 0, holding = 0, quick = 0;
   void* under = nullptr;
-  if (menuPcBoxPeekCursor(&box, &place, &state, &holding, &quick, &under) != 0) return kLBit | kRBit | kZBit;
+  const auto settingOn = [](const char* id) { const auto b = es::Global().Bool(id); return b.Valid() && b.Get(); };
+  if (menuIsCheck(0x5E) && PortXD_SummaryPokemon() != nullptr && settingOn("gameplay.pokedex")) return 1u << 5;
+  if (menuPcBoxPeekCursor(&box, &place, &state, &holding, &quick, &under) != 0) return kLBit | kRBit | kZBit | (settingOn("gameplay.pc_box_grid") ? kXBit : 0u);
   if (sPurifyOpen.load() > 0) return kLBit | kRBit | kZBit;
   return 0;
 }

@@ -532,6 +532,42 @@ int main() {
       inside += in1 ? 1 : 0, walls++;
     }
     Check(walls > 0 && inside == walls, "every wall stops the hero on the room's side (" + std::to_string(inside) + " of " + std::to_string(walls) + ")");
+    {
+      auto pair = r;
+      auto second = pair.shape.doors.front();
+      second.at[0] = 24;
+      pair.shape.doors.push_back(second);
+      RoomOutputs two;
+      Ccd collision;
+      std::vector<std::string> issues;
+      Check(ApplyRecipe(pair, in, two, issues) && CcdRead(two.collision.data(), two.collision.size(), collision, why) &&
+            collision.records[0].block[kCcdThru].tris.size() == 4 && two.doorExitIds.size() == 2 &&
+            two.doorExitIds[0] == two.doorExitIds[1], "both openings retain the shared exit plane and event");
+      const auto baseMarks = two.doorExitIds;
+      for (int first = 0; first < 2; ++first) {
+        pair.shape.doors[first].to.clear();
+        pair.shape.doors[1-first].to = "world_map";
+        RoomOutputs split;
+        Ccd routed;
+        bool built = ApplyRecipe(pair, in, split, issues) && CcdRead(split.collision.data(), split.collision.size(), routed, why);
+        Check(built && split.doorExitIds.size() == 2 && split.doorExitIds[first] == baseMarks.at(0) &&
+              split.doorExitIds[first] != split.doorExitIds[1-first], "default exit retains its marks regardless of placement order");
+        if (built) {
+          const auto& tris = routed.records.at(0).block[kCcdThru].tris;
+          for (size_t k = 0; k < 4; ++k) {
+            const auto& ids = split.doorExitIds.at(k / 2);
+            const auto& t = tris.at(k);
+            Check(std::find(ids.begin(), ids.end(), uint16_t(t.tail[2] << 8 | t.tail[3])) != ids.end(),
+                  "each door triangle matches its destination event");
+          }
+        }
+      }
+      for (auto& door : pair.shape.doors) door.to = "M3_out";
+      pair.shape.doors[1].toEntrance = 1;
+      RoomOutputs entrances;
+      Check(ApplyRecipe(pair, in, entrances, issues) && entrances.doorExitIds.at(0) != entrances.doorExitIds.at(1),
+            "different arrival points in one destination get separate events");
+    }
     RoomRecipe crossing = r;
     crossing.shape.outline = {{0, 0}, {10, 10}, {10, 0}, {0, 10}};
     p.clear();
@@ -630,6 +666,15 @@ int main() {
     const JointInfo& j = sc.models[1].joints[1];
     Check((j.flags & 0x20) && withFx.U32(withFx.U32(j.offset + 0x10) + 4) == (5u << 6) && std::fabs(j.trans[0] - 7.f) < 1e-5f && std::fabs(j.trans[2] - 16.f) < 1e-5f,
           "a particle joint holds effect 5 and stands where it was asked (less its model's own place)");
+    HsdArchive manyJoints = map;
+    p.clear();
+    Check(HsdAddParticleModel(manyJoints, std::vector<HsdParticleJoint>(257, {5, 10, 2, 20, 0}), problem),
+          "a map can hold more than 256 particle joints within the model limit");
+    const auto manyJointBytes = HsdWrite(manyJoints);
+    Check(HsdValidateMap(manyJointBytes.data(), manyJointBytes.size(), p, &sc) &&
+              sc.models.size() == 2 && sc.models[1].joints.size() == 258,
+          "the larger particle model survives archive validation");
+
     HsdArchive turned = TinyMap();
     HsdAddMeshModel(turned, mm, 2, 90, 3, 0, 4, why, &root, &added);
     HsdSetScale(turned, root, 2, 2, 2);
@@ -672,6 +717,32 @@ int main() {
     once.effects[0].loop = false;
     p.clear();
     Check(ApplyRecipe(once, in, fo, p), "... and placed with \"loop\": false");
+    const auto original = bank;
+    constexpr size_t block = 0x20 + 0x54;
+    bank[block + 1] = 8;
+    bank[block + 5] = 1;
+    Put32(bank, block + 40, 0x80000000u);
+    auto burst = bank;
+    Put32(burst, block + 40, 0xbf800000u);
+    Check(ApplyRecipe(fr, in, fo, p) && fo.particleBank == bank, "an unused dormant template stays untouched");
+    Check(ApplyRecipe(once, in, fo, p) && fo.particleBank == burst, "a placed dormant template emits once");
+    RoomInputs live = in;
+    live.previewAllEffects = true;
+    live.baseParticleFiles.emplace_back("fx", bank);
+    Check(ApplyRecipe(fr, live, fo, p) && fo.particleBank == burst && live.baseParticleFiles[0].second == bank,
+          "live playback can activate a dormant generator without changing the source");
+    bank = original;
+    bank.resize(block + 90);
+    bank[block + 5] = 1;
+    const uint8_t flash[] = {0x40,1,0xa0,0,0,0,0,0,0xb1,0xcf,0,0,0,0,0,0xad,0xdf,0,0,0,0,0,0xcf,3,0,0,0,0,1,0xff};
+    std::copy(std::begin(flash), std::end(flash), bank.begin()+block+60);
+    const auto shortFlash = bank;
+    auto fade = bank;
+    fade[block+88] = 3;
+    Check(ApplyRecipe(once, in, fo, p) && fo.particleBank == fade, "a one-tick flash finishes its fade");
+    bank.pop_back();
+    Check(ApplyRecipe(once, in, fo, p) && fo.particleBank == bank, "a truncated command is not rewritten");
+    bank = original;
     once.effects[0].id = 9;
     p.clear();
     Check(!ApplyRecipe(once, in, fo, p) && !p.empty(), "an effect the file does not have is reported: " + (p.empty() ? std::string() : p[0]));
@@ -683,6 +754,89 @@ int main() {
     own.baseParticleFiles.emplace_back("fx_base", other);
     p.clear();
     Check(ApplyRecipe(fr, own, fo, p) && fo.particleBank == bank, "a base room with another particle file gets this one in its place");
+
+    RoomInputs multi = same;
+    multi.particleFiles = [&](const std::string& room, std::vector<RoomInputs::NamedFile>& files) {
+      if (room != "D2_x") return false;
+      files.emplace_back("fx", bank);
+      files.emplace_back("flash", shortFlash);
+      files.emplace_back("invalid", other);
+      return true;
+    };
+    RoomRecipe mixed = fr;
+    mixed.effects[0].file = "FX";
+    mixed.effects.push_back(once.effects[0]);
+    mixed.effects[1].file = "flash";
+    mixed.effects[1].id = 6;
+    p.clear();
+    RoomRecipe noEffects = fr;
+    noEffects.effects.clear();
+    RoomOutputs baseline;
+    Check(ApplyRecipe(noEffects, multi, baseline, p), "the effects test base recipe builds without any new emitters");
+    Check(ApplyRecipe(mixed, multi, fo, p) && fo.effects == 2 && fo.particleBank.empty() && fo.map == baseline.map &&
+              fo.particleGroups.size() == 2 && fo.particleGroups[0].bytes == bank && fo.particleGroups[1].bytes == fade &&
+              fo.particleGroups[0].effects.size() == 1 && fo.particleGroups[1].effects.size() == 1 &&
+              fo.particleGroups[1].effects[0].id == 6,
+          "mixed particle files are grouped without inserting particle joints or replacing the base file");
+    mixed.effects[1].file = "invalid";
+    p.clear();
+    Check(!ApplyRecipe(mixed, multi, fo, p) && !p.empty(), "a bad particle file invalidates a mixed recipe");
+    mixed.effects[1].file = "missing";
+    p.clear();
+    Check(!ApplyRecipe(mixed, multi, fo, p) && !p.empty(), "a missing particle file invalidates a mixed recipe");
+
+    RoomRecipe large = fr;
+    large.effects.resize(65, fr.effects[0]);
+    large.effects.back().at[0] = 9;
+    p.clear();
+    Check(ApplyRecipe(large, same, fo, p) && fo.effects == 65 && fo.particleBank.empty() && fo.map == baseline.map &&
+              fo.particleGroups.size() == 2 && fo.particleGroups[0].effects.size() == 64 && fo.particleGroups[1].effects.size() == 1 &&
+              fo.particleGroups[1].effects[0].at[0] == 9 && fo.particleGroups[1].bytes == bank,
+          "65 emitters from a single file use two runtime banks");
+    RoomInputs budget = same;
+    budget.baseArchiveBytes = 1;
+    budget.maxArchiveBytes = uint32_t(1 + fo.map.size() + fo.collision.size() + 2 * bank.size() - 1);
+    p.clear();
+    Check(!ApplyRecipe(large, budget, fo, p) && !p.empty(), "both runtime bank copies count toward the room's size limit");
+    std::string manyEffects = R"({"format":"xd-room","version":1,"name":"t","base":"b","effects":[)";
+    for (int i = 0; i < 257; ++i) {
+      if (i != 0) manyEffects += ',';
+      manyEffects += R"({"bank":"D2_x","id":5,"at":[1,2,3]})";
+    }
+    manyEffects += "]}";
+    p.clear();
+    RoomRecipe parsedLarge;
+    Check(ParseRecipe(manyEffects, parsedLarge, p) && parsedLarge.effects.size() == 257 &&
+              ApplyRecipe(parsedLarge, same, fo, p) && fo.effects == 257 && fo.particleGroups.size() == 5 &&
+              fo.particleGroups.back().effects.size() == 1,
+          "a recipe with 257 effects parses and builds five banks");
+
+    large.effects.resize(64 * 32 + 1, fr.effects[0]);
+    large.effects.back().at[0] = 13;
+    p.clear();
+    Check(ApplyRecipe(large, same, fo, p) && fo.effects == 2049 && fo.particleGroups.size() == 33 &&
+              fo.particleGroups[31].effects.size() == 64 && fo.particleGroups.back().effects.size() == 1 &&
+              fo.particleGroups.back().effects[0].at[0] == 13,
+          "the 33rd bank holds the effect after 32 full banks");
+
+    large.effects.resize(32);
+    for (size_t i = 0; i < large.effects.size(); ++i) {
+      large.effects[i] = fr.effects[0];
+      large.effects[i].bank = "D2_" + std::to_string(i);
+    }
+    multi.particleFiles = [&](const std::string&, std::vector<RoomInputs::NamedFile>& files) {
+      files.emplace_back("fx", bank);
+      return true;
+    };
+    p.clear();
+    Check(ApplyRecipe(large, multi, fo, p) && fo.effects == 32 && fo.particleGroups.size() == 32 &&
+              fo.particleGroups.back().effects.size() == 1 && fo.particleGroups.back().effects[0].bank == "D2_31",
+          "32 distinct sources get 32 runtime banks in recipe order");
+    RoomInputs tinyBudget = multi;
+    tinyBudget.maxArchiveBytes = uint32_t(bank.size() * 31);
+    p.clear();
+    Check(!ApplyRecipe(large, tinyBudget, fo, p) && !p.empty() && fo.particleGroups.empty(),
+          "bank copies alone cannot exceed the room's archive budget even with zero base data");
   }
   std::printf("%s\n", sFail == 0 ? "ALL OK" : "FAILED");
   return sFail == 0 ? 0 : 1;

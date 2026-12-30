@@ -97,6 +97,63 @@ int main() {
   Wait(tools);
   Check(!tools.LastResult().packed, "Pack for sharing: a mod with a problem is not packed");
 
+  const std::string unused = "rooms/test/parts/old.glb";
+  const std::string used = "rooms/test/parts/used.glb";
+  const auto unusedFile = mods / "good" / unused;
+  const auto usedFile = mods / "good" / used;
+  const auto backup = root / "room_cleanup_backups" / "mods" / "good" / "good" / unused;
+  Put(unusedFile, "import");
+  Put(usedFile, "import");
+  const auto reference = root / "reference";
+  engine::modcheck::GameRules rules;
+  rules.extra.push_back({"test room cleanup", [&](const auto& context, auto& report) {
+    if (!fs::exists(context.folder / unused)) return;
+    report.Note("room-part-unused", unused, 0, "unused");
+    report.Note("room-part-duplicate", used, 0, "duplicate");
+    if (!fs::exists(reference)) report.Note("room-part-cleanup", unused, 0, "moveable");
+  }});
+  host.rules = &rules;
+  tools.Init(host);
+  const auto script = [&](const std::string& action) {
+    bool ok = true;
+    tools.DoStep("modtools", action, ok);
+    return ok;
+  };
+  tools.StartCheck("good");
+  Wait(tools);
+  Check(!script("select-import=" + used), "a referenced duplicate is unavailable for cleanup");
+  Check(script("select-import=" + unused), "the check offers an unused import for explicit selection");
+  Put(reference, "saved a reference after running the check");
+  Check(script("move-imports"), "the selected import is submitted for revalidation");
+  Wait(tools);
+  Check(fs::exists(unusedFile) && !fs::exists(backup), "a file that gained a reference stays in the project");
+  fs::remove(reference);
+  tools.StartCheck("good");
+  Wait(tools);
+  Check(script("select-import=" + unused) && script("move-imports"), "an explicitly selected unused import can be moved");
+  Wait(tools);
+  Check(!fs::exists(unusedFile) && fs::is_regular_file(backup) && fs::exists(usedFile),
+        "only the selected import moves to a backup outside mods");
+  Check(script("select-backup=" + unused), "the moved import is available for restore");
+  Put(unusedFile, "replacement");
+  Check(script("restore-imports"), "the restore is submitted for revalidation");
+  Wait(tools);
+  Check(fs::file_size(unusedFile, ec) == 11 && fs::is_regular_file(backup), "restore preserves an existing destination");
+  fs::remove(unusedFile);
+  Check(script("select-backup=" + unused) && script("restore-imports"), "a backup can be restored to a vacant original path");
+  Wait(tools);
+  Check(fs::file_size(unusedFile, ec) == 6 && !fs::exists(backup), "restore returns the original import to the project");
+
+  const auto external = root / "external.glb";
+  Put(external, "outside the project");
+  fs::remove(unusedFile, ec);
+  fs::create_symlink(external, unusedFile, ec);
+  if (!ec) {
+    tools.StartCheck("good");
+    Wait(tools);
+    Check(!script("select-import=" + unused) && fs::is_regular_file(external), "a linked import is unavailable for cleanup");
+  }
+
   fs::remove_all(root, ec);
   std::printf(failures == 0 ? "launcher_modtools_test: all passed\n" : "launcher_modtools_test: %d FAILED\n", failures);
   return failures == 0 ? 0 : 1;

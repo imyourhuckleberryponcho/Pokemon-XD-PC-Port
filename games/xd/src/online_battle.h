@@ -23,6 +23,9 @@ struct BattleTransport {
 };
 
 bool Active();
+bool RoomZMoves();
+bool SureHits();
+int ChoosingSide();
 
 struct Pick { int box = -1; int slot = 0; };
 struct LobbyHandOver {

@@ -20,6 +20,7 @@ extern "C" void* GStextureLockImage(GStexture* tex, uint8_t n);
 
 extern "C" {
 int PortXD_SharpTextOn = 0;
+float PortXD_TextNarrow = 1.0f;
 }
 
 namespace {

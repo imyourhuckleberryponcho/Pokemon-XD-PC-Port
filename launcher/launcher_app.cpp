@@ -1,11 +1,21 @@
 #include "launcher.h"
+#include "../engine/mods/json.h"
+#include <type_traits>
 #include "launcher_browse.h"
+#include "modbrowse.h"
 #include "launcher_data.h"
 #include "launcher_extra.h"
 #include "launcher_modtools.h"
 #include "launcher_modupdate.h"
 #include "launcher_pad.h"
+#include "launcher_studio.h"
+#include "launcher_plan_camera.h"
+#include "../platform/video/room_preview.h"
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include "launcher_reports.h"
+#include "launcher_shortcut.h"
 #include "launcher_sys.h"
 #include "launcher_text_check.h"
 
@@ -36,8 +46,8 @@
 #include <port_android_install.h>
 #include <sys/system_properties.h>
 #include <unistd.h>
-#include <imgui_internal.h>
 #endif
+#include <imgui_internal.h>
 
 #include <algorithm>
 #include <atomic>
@@ -49,6 +59,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <deque>
+#include <iomanip>
 #include <set>
 #include <fstream>
 #include <cstring>
@@ -315,6 +326,7 @@ struct Fonts {
   ImFont* nav = nullptr;
   ImFont* title = nullptr;
   ImFont* play = nullptr;
+  ImFont* code = nullptr;
   ImFont* caption = nullptr;
 };
 
@@ -334,7 +346,7 @@ constexpr int kFontLevels = 4;
 const char* const kFontLevelNames[kFontLevels] = {"normal", "Japanese letters only for Japanese", "letters at half size",
                                                    "built-in font"};
 
-Fonts LoadFonts(float scale, int level = 0) {
+Fonts LoadFonts(float scale, int level = 0, bool editor = false) {
   ImGuiIO& io = ImGui::GetIO();
   Fonts f;
   if (level >= 3) {
@@ -402,6 +414,18 @@ Fonts LoadFonts(float scale, int level = 0) {
     mergeJp(15.0f);
     f.play = add(display, 23.0f);
     mergeJp(23.0f);
+    if(editor && level<2) {
+      fs::path mono;
+#ifdef _WIN32
+      if(auto win=_wgetenv(L"WINDIR")) mono=fs::path(win)/L"Fonts"/L"consola.ttf";
+#elif defined(__linux__)
+      mono="/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
+#endif
+      if(!mono.empty() && fs::is_regular_file(mono,ec)) {
+        f.code=add(mono,20.f);
+        if(f.code) mergeJp(20.f);
+      }
+    }
     f.title = add(display, 27.0f);
     mergeJp(27.0f);
     break;
@@ -684,7 +708,17 @@ struct UpdateWork {
   std::atomic<uint32_t> serial{0};
 };
 
+#include "launcher_blender.inc"
+
+static bool NeedsBlender(const std::string& path) {
+  auto ext=Lower(Utf8(PathOf(path).extension()));
+  return ext==".blend" || ext==".fbx" || ext==".obj" || ext==".gltf";
+}
+
 class App {
+  BlenderImport propConvert_,meshConvert_;
+  std::string propRoom_;
+  fs::path meshBase_;
  public:
   explicit App(const GameInfo& game) : game_(game), files_(game.settingsFolder / L"launcher_recent_folders.txt") {}
   ~App() {
@@ -871,6 +905,9 @@ class App {
   fs::path chosenIcon_;
   std::string shortcutMessage_;
   bool shortcutOk_ = false;
+  std::string playShortcutMessage_;
+  bool playShortcutOk_ = false;
+  std::chrono::steady_clock::time_point playShortcutAt_{};
 
   std::vector<reports::Report> reports_;
   uint64_t reportsLookedAt_ = 0;
@@ -963,6 +1000,19 @@ class App {
   bool TradePick(const std::string& file);
   bool TradeConfirm();
   void DrawTrade(const sl::Slot& slot, bool locked);
+  bool dsSend_ = false;
+  std::string dsFor_;
+  fs::path dsFile_;
+  GameInfo::Saves::DsView dsView_;
+  bool dsHave_ = false;
+  std::string dsError_;
+  std::string dsDone_;
+  bool dsDoneOk_ = false;
+  int dsSel_ = -1;
+  bool DsPick(const std::string& file);
+  bool DsConfirm();
+  void DsTurn(bool send);
+  void DrawDs(const sl::Slot& slot, bool locked);
   std::string monsFor_;
   fs::path monsFile_;
   GameInfo::Saves::MonsView monsView_;
@@ -1194,6 +1244,7 @@ class App {
   int GroundIndex();
   void DrawGround();
   void Shortcut(bool desktop);
+  void PlayShortcut();
 
   void ReloadMods();
   void SaveMods();
@@ -1291,6 +1342,246 @@ class App {
   engine::controls::AdapterState lastAdapterState_ = engine::controls::AdapterState::Unknown;
   void FeedLiveInputs();
   void DrawModsPage();
+  struct AssetThumb {std::string key,problem;SDL_Texture* picture=nullptr;bool done=false;};
+  std::array<AssetThumb,12> cards_;
+  studio::AssetLibrary assets_;
+  studio::RoomAsset selectedAsset_,draggedAsset_;
+  studio::Room sample_;
+  SDL_Texture* sampleImage_=nullptr;
+  bool sampleDirty_=false;
+  ImVec2 cropStart_{};
+  std::string assetPicked_,sampleKey_;
+  void ClearCards();
+  void DrawAssets();
+  void AssetInspector();
+  bool roomHome_=true;
+  std::array<SDL_Texture*,11> starters_{};
+  std::string starterDisc_,renameAsset_;
+  void StartDesign(int layout);
+  void RoomHome();
+  void FreeStarters();
+  studio::Design design_;
+  studio::XY planWalkPosition_{},planWalkHeading_{0,-1};
+  bool planWalking_=false,planWalkSet_=false;
+  void StartPlanWalk();
+  std::string PlanWalkSpawn() const;
+  struct RoomLinks {
+    std::vector<std::string> projects;
+    std::vector<engine::rooms::ShapeDoor> doors;
+    std::string target,error,filter,origin;
+    int source=-1,entry=-1;
+    bool back=true,open=false,close=false;
+  } roomLinks_;
+  struct {
+    std::vector<std::string> names;
+    std::string name,error;
+    bool open=false;
+  } roomPrefabs_;
+  void DrawRoomPrefabs();
+  void DrawRoomGraph();
+  void SelectRoomGraphTarget(const std::string& target);
+  bool ConnectRoomGraph();
+  bool StepPlanWalk(studio::XY delta);
+  struct PlanInteraction {
+    bool moving=false,orbit=false,recorded=false;
+    studio::XY offset{};
+    studio::PlanCamera camera;
+    float height=0;
+  } planInput_;
+  struct PlanProbe {
+    ImVec2 origin{},size{},cursor{};
+    studio::PlanCamera camera;
+    bool down=false,release=false;
+  } planProbe_;
+  struct DraftState {
+    bool owns=false,failed=false,pending=false,prior=false;
+    uint64_t revision=0,due=0;
+    std::string id;
+    std::vector<studio::XY> stroke;
+    size_t parts=0;
+  } draftState_;
+  void TrackDraft();
+  void FinishDraft();
+  void PlanViewport(SDL_Texture* texture,bool live,float width,float height);
+  void DrawPlan();
+  studio::Studio studio_;
+  SDL_Texture* planImage_=nullptr;
+  SDL_Texture* studioImage_ = nullptr;
+  sys::Process* trial_=nullptr;
+  fs::path trialRoot_;
+  SDL_Texture* gameView_=nullptr;
+  float gameAspect_=1;
+  int trialSpeciesId_=0, trialMinLevel_=0, trialMaxLevel_=0;
+  std::string trialSpotRow_, trialSpotSuffix_, trialSpotPatch_;
+  bool capture_=false,showGame_=false,trialBattle_=false,trialSpecies_=false,trialAttached_=false;
+  std::string testRequest_,captureRoom_;
+  room_preview::Mapping live_;
+  std::vector<std::string> liveModels_[2];
+  std::string liveRoom_,liveBank_;
+  uint32_t liveRevision_=0,liveBankRevision_=0;
+  room_preview::Payload livePayload_;
+  room_preview::Scene livePacket_{};
+  bool liveStaticFurniture_=false;
+  int liveFloor_=-1;
+  bool liveEnabled_=false;
+  float liveDistance_=0,liveAspect_=1;
+  uint32_t liveFrame_=0,liveWait_=0;
+  uint64_t liveRestart_=0,liveHeartbeat_=0;
+  SDL_Texture* liveImage_=nullptr;
+  void StartTrial(bool battle,bool capture,std::string position={},bool live=false);
+  void StopLive();
+  void UpdateLive();
+  void UpdateDesignLive();
+  void ExchangeLive(const room_preview::Scene& scene,bool unsupported,room_preview::Payload* payload=nullptr);
+  void PollTrial();
+  void DrawStudio(bool lab);
+  void DrawModels(bool backToBrowse);
+  void SelectModelPage(int page);
+  void OpenToolsWindow();
+  void ToolsFrame();
+  int ToolsIntroTab() const { return hasModelTool_ ? 4 : 3; }
+  void InitToolsIntro();
+  void OpenToolsIntro();
+  void DismissToolsIntro();
+  bool ToolsIntroShortcut(const std::string& target);
+  bool ToolsIntroScript(const std::string& arg);
+  void DrawToolsIntro();
+  bool toolsIntroOpen_ = false, toolsIntroSeen_ = false;
+  int toolsIntroBackTab_ = 0;
+  bool toolsOnly_ = false, hasModelTool_ = false;
+  std::string projectFilter_;
+  int toolsTab_ = 0, toolRequest_=-1;
+  int toolsPadFocusTab_ = -1;
+  ImGuiID toolsTabId_ = 0;
+  bool toolsPopupWasOpen_ = false;
+  std::string requestedProject_;
+  bool editorSave_=false,editorUndo_=false,editorRedo_=false,editorRun_=false;
+
+  sys::Process* toolsChild_ = nullptr;
+  std::string toolsError_;
+  void StopModelView();
+  void UpdateModelView();
+  int lastSpeciesDraw_ = -2;
+  void DrawSpecies();
+  void SpeciesScript(const std::string& arg);
+  void WriteSpeciesProject(const std::filesystem::path& folder, bool trial);
+  void DrawSpeciesEncounters();
+  bool SpeciesEncounterScript(const std::string& key, const std::string& value);
+  void WriteSpeciesEncounters(const fs::path& folder);
+  std::string SpeciesTarget();
+  void OpenSpeciesEdit(const std::string& mod, const std::string& species);
+  struct SpeciesEditor {
+    struct Move { int level=1; std::string name; };
+    struct Evolution { int method=1, parameter=16; std::string target, item; };
+    fs::path editRoot, editFile;
+    std::string editKey, editTable, editRequest, editDisc, editTarget, editSource, editManifest;
+    int editNumber=0;
+    studio::Json editBaseline;
+    std::array<uint32_t,3> editTextIds{};
+    std::array<std::string,3> existingAssets;
+    std::array<bool,3> removedAssets{};
+    std::string existingModel;
+    using FileStamp = std::pair<uintmax_t, fs::file_time_type>;
+    std::map<fs::path, FileStamp> editSnapshot;
+    int step=0;
+    std::string id, name, base="Eevee", category, description, message, action, package;
+    std::string catalogDisc;
+    std::array<std::vector<std::pair<int,std::string>>,4> choices;
+    std::array<std::string,3> picked;
+    int height=3, weight=65;
+    int type1=0, type2=-1;
+    std::array<int,6> stats{55,55,50,45,65,55};
+    std::array<std::string,2> abilities{"#50","#0"};
+    std::vector<Move> moves{{1,"#33"}};
+    std::vector<Evolution> evolutions;
+    std::array<std::string,3> assets;
+    bool useConversion=false, removeModel=false, saved=false;
+    std::string savedMesh, originalFields, pendingSpecies;
+    uint64_t savedPreview=0;
+    struct Encounter {
+      int spot=0, slot=0, minimum=10, maximum=20, chance=10;
+      uint32_t baitRate=300;
+      std::string species, group;
+    };
+    std::vector<Encounter> encounters;
+    std::vector<std::string> encounterSpecies;
+    GameInfo::SpeciesSpots spotRows;
+    std::vector<PackGroup> spotPacks;
+    std::string encounterGroup, testGroup;
+    int encounterSpot=0, encounterSlot=-1, testSpot=-1, testSlot=-1;
+  } species_;
+  SpeciesEditor LoadSpeciesEdit(const std::string& mod, const std::string& species);
+  void WriteSpeciesEdit(const fs::path& folder, bool trial, const SpeciesEditor& project);
+  int WriteSpeciesEncounterTrial(const fs::path& folder, const SpeciesEditor::Encounter& entry);
+  void ReadSpeciesEncounters(const fs::path& folder, SpeciesEditor& project);
+  struct ModelEditor {
+    int weightBone=-1, weightTarget=0, weightPercent=100;
+    std::string weightRequest;
+    std::map<int,std::pair<int,int>> weightEdits;
+    std::vector<studio::WeightStroke> weightStrokes;
+    studio::WeightStroke weightStroke;
+    int brushSize=10;
+    bool weightBrush=false;
+    std::map<std::string,std::string> modelLabels;
+    std::string labelDisc;
+    std::vector<std::string> matches;
+    std::string compareRequest;
+    uint64_t previewGeneration=0;
+    fs::path rankedMesh;
+    int rankedPitch=0,rankedYaw=0;
+    std::array<SDL_Texture*,8> comparison{};
+    std::array<int,4> compareSlots{};
+    std::string compareBase, previousBase;
+    fs::path compareMesh;
+    bool compareOpen=false;
+    float compareTime=0;
+    room_preview::Mapping link;
+    sys::Process* game=nullptr;
+    SDL_Texture* live=nullptr;
+    fs::path root;
+    uint64_t heartbeat=0;
+    uint32_t serial=0,waitSerial=0;
+    bool enabled=false,initialized=false,draft=false,mismatch=false,motionQueued=false;
+    std::array<int,4> draftKey{};
+    struct File { std::string source, name; fs::path path; };
+    using Motion=std::map<std::array<int,4>,float>;
+    Motion offsets;
+    std::vector<Motion> undo,redo;
+    int copiedAxis=-1;
+    float copiedOffset=0;
+    int bone=0,axis=0,target=0,restoreFrame=-1;
+    float offset=0;
+    bool setKey=false,saveKeys=false,loadKeys=false;
+    std::vector<File> files;
+    std::vector<std::string> clips, assignments, swaps;
+    std::vector<fs::path> donors;
+    std::vector<int> donorSlots;
+    bool pickingMotion = false, previewQueued = false;
+    std::vector<engine::modbrowse::Origin> installed;
+    fs::path base, mesh, dest, work;
+    fs::path importSource, convertingSource;
+    struct BoneMatch { std::string name; int parent, target; };
+    std::vector<BoneMatch> importBoneMatches;
+    std::vector<int> importBaseParents, importBoneMap;
+    bool reviewBones = false, applyBoneMap = false;
+    bool importAutoRig = false, requestAutoRig = false;
+    std::string message, picked, disc;
+    std::string search, output = "custom";
+    int page = 0, job = 0, slot = 0, other = 1, bones = 0, slots = 0, bytes = 0, tris = 0, size = 128;
+    int importStep = 0, importYaw = 0, importPitch = 0;
+    float importScale = 1;
+    bool importFitHeight = false, importFitDirty = false, importPickingBase = false;
+    float duration = 0, position = 0, speed = 1;
+    bool play = true, loop = true, valid = false, indexed = false;
+    sys::Process* process = nullptr;
+    SDL_Texture* sheet = nullptr;
+    SDL_Texture* image = nullptr;
+    studio::Orbit orbit;
+    bool orbitReady=false,grid=true,discAttempted=false,showBones=false;
+    float lastPosition=-1;
+    std::string source;
+
+  } modelEdit_;
   void DrawSavePage();
   void DrawSetup(const SaveSummary& save);
   void CopyCode(const std::string& code);
@@ -1373,6 +1664,13 @@ class App {
     }
   }
 #endif
+  void SameLineWrap(const char* label) {
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float w = ImGui::CalcTextSize(label, nullptr, true).x + 2 * st.FramePadding.x;
+    if (ImGui::GetItemRectMax().x + st.ItemSpacing.x + w <= ImGui::GetWindowPos().x + ImGui::GetWindowWidth() - st.WindowPadding.x - st.ScrollbarSize) {
+      ImGui::SameLine();
+    }
+  }
   void Heading(const char* text);
   void PageTitle(const char* title, const std::string& intro);
   void Dim(const std::string& text);
@@ -1976,6 +2274,41 @@ void App::Shortcut(bool desktop) {
   Log(shortcutMessage_);
 }
 
+void App::PlayShortcut() {
+  playShortcutAt_ = std::chrono::steady_clock::now();
+  playShortcutOk_ = false;
+  std::string why;
+  if (!DiscPlayable(why)) {
+    playShortcutMessage_ = why;
+    Log("play shortcut: " + why);
+    return;
+  }
+  std::string edition;
+  {
+    std::lock_guard<std::mutex> lock(bg_.mutex);
+    edition = bg_.verdict.edition;
+  }
+  const fs::path folder = game_.shortcutFolder.empty() ? sys::KnownFolder(sys::Folder::Desktop, true) : game_.shortcutFolder;
+  if (folder.empty()) {
+    playShortcutMessage_ = Fmt(Tr("The system didn't say where your %s is."), Tr("desktop"));
+    Log(playShortcutMessage_);
+    return;
+  }
+  std::error_code ec;
+  fs::path icon = chosenIcon_;
+  if (!sys::HasIcons()) {
+    icon = game_.iconFolder / "shortcut.png";
+    fs::create_directories(game_.iconFolder, ec);
+    fs::copy_file(sys::ProgramFolder() / "icon.png", icon, fs::copy_options::overwrite_existing, ec);
+    if (ec) icon.clear();
+  }
+  const fs::path disc = fs::absolute(PathOf(DiscPath()), ec).make_preferred();
+  const std::string name = "Play " + game_.title + (edition.empty() ? "" : " (" + edition + ")");
+  playShortcutOk_ = sys::MakeShortcut(folder, name, name, game_.shortcutTarget, icon, playShortcutMessage_,
+                                      shortcut::PlayArguments(Utf8(disc), Utf8(sys::EnvPath("XD_DATA_FOLDER"))));
+  Log(playShortcutMessage_);
+}
+
 bool App::DiscPlayable(std::string& why) {
   const std::string path = DiscPath();
   if (path.empty()) {
@@ -2010,7 +2343,7 @@ void App::ReloadMods() {
                             pack ? Fmt(Tr("New texture pack found: %s (added, switched on: it only changes pictures)"), id.c_str())
                                  : Fmt(Tr("New mod found: %s (added, switched off)"), id.c_str())});
   }
-  if (!fresh.empty() || (!exists && !found_.empty())) {
+  if (!toolsOnly_ && (!fresh.empty() || (!exists && !found_.empty()))) {
     SaveMods();
   }
 }
@@ -2253,7 +2586,7 @@ void App::InitModTools() {
   host.discBusy = [this] { return bg_.busy.load(); };
   host.openDisc = game_.openModDisc;
   host.closeDisc = game_.closeModDisc;
-  host.scratchFolder = game_.settingsFolder / L"mod_tools";
+  host.scratchFolder = game_.settingsFolder / (toolsOnly_ ? L"mod_tools_window" : L"mod_tools");
   host.openFolder = [this](const fs::path& folder) { OpenInSystem(folder); };
   host.turnOn = [this](const std::string& id) { modUpd_.BeginTurnOn(id); };
   host.say = [this](const std::string& text) {
@@ -2292,6 +2625,12 @@ void App::DrawModToolWindows() {
   ui.primary = [](const char* label) { return PrimaryButton(label); };
   ui.back = [this] { return BackPressed(); };
   ui.closeNow = [this] { return closeWindows_; };
+  if(toolsOnly_) ui.primary=[](const char* label) {
+    ImGui::PushStyleColor(ImGuiCol_Button,IM_COL32(35,104,103,255));
+    bool clicked=ImGui::Button(label);
+    ImGui::PopStyleColor();
+    return clicked;
+  };
   modTools_.Draw(ui);
 }
 
@@ -4386,7 +4725,8 @@ bool App::DoStep(const std::string& step) {
              verb == "renameslot" || verb == "dupslot" || verb == "deleteslot" || verb == "importslot" ||
              verb == "exportslot" || verb == "importfind" || verb == "importpick" || verb == "importconfirm" ||
              verb == "importcancel" || verb == "tradefile" || verb == "tradepick" || verb == "tradeconfirm" ||
-             verb == "monsfile" || verb == "modsfile" || verb == "monspick" || verb == "monsconfirm") {
+             verb == "monsfile" || verb == "modsfile" || verb == "monspick" || verb == "monsconfirm" ||
+             verb == "dsfile" || verb == "dspick" || verb == "dsconfirm" || verb == "dsdirection") {
     page_ = Page::Save;
     if (!SlotsOn()) {
       Log("saves: this run has one memory card folder only (no list of saves)");
@@ -4457,6 +4797,38 @@ bool App::DoStep(const std::string& step) {
     }
     if (verb == "monsconfirm") {
       return MonsConfirm();
+    }
+    if (verb == "dsfile") {
+      LookAtSlots(true);
+      if (OpenSlot() == nullptr) {
+        Log("ds: no save is open (openslot:<n> first)");
+        return false;
+      }
+      dsFor_ = OpenSlot()->id;
+      dsDone_.clear();
+      return DsPick(arg);
+    }
+    if (verb == "dspick") {
+      if (!dsHave_) {
+        Log("ds: dspick after dsfile");
+        return false;
+      }
+      const int n = std::atoi(arg.c_str());
+      if (n < 1 || n > static_cast<int>(dsView_.rows.size())) {
+        Log("ds: no such row");
+        return false;
+      }
+      dsSel_ = n - 1;
+      const auto& r = dsView_.rows[static_cast<size_t>(dsSel_)];
+      Log("ds: selected #" + std::to_string(n) + " " + r.species + (r.problem.empty() ? "" : std::string(dsSend_ ? " (can't go: " : " (can't come: ") + r.problem + ")"));
+      return true;
+    }
+    if (verb == "dsdirection") {
+      DsTurn(arg == "send");
+      return arg == "send" || arg == "bring";
+    }
+    if (verb == "dsconfirm") {
+      return DsConfirm();
     }
     if (verb == "tradefile") {
       LookAtSlots(true);
@@ -4580,6 +4952,9 @@ bool App::DoStep(const std::string& step) {
     RestoreBackup();
     Log(backupMessage_);
     return backupOk_;
+  } else if (verb == "playshortcut") {
+    PlayShortcut();
+    return playShortcutOk_;
   } else if (verb == "shortcut") {
     Shortcut(Lower(arg) == "desktop");
   } else if (verb == "modupdate" || verb == "modneeds" || verb == "modlist" || verb == "modsort") {
@@ -4602,9 +4977,274 @@ bool App::DoStep(const std::string& step) {
     wantModsTab_ = 0;
     scriptInstalledUpdate_ = arg;
     scriptInstalledUpdateFrames_ = 0;
+  } else if (verb == "modelbase" && toolsOnly_) {
+    for (const auto& file : modelEdit_.files) {
+      if (file.path.extension() == ".fsys" && Utf8(file.path) == arg) {
+        std::lock_guard<std::mutex> lock(pickMutex_);
+        modelEdit_.search = arg;
+        modelEdit_.picked = arg;
+        modelEdit_.page = 0;
+        break;
+      }
+    }
+  } else if(verb=="plan" && toolsOnly_) {
+    auto& d=design_;
+    using studio::Design;
+    int x=0,z=0;
+    if(arg=="new" || arg=="open" || arg=="recover" || arg=="example" || arg=="draw" || arg=="home")
+      planWalking_=planWalkSet_=false;
+    if(arg=="new") StartDesign(0);
+    else if(arg=="example") StartDesign(2);
+    else if(arg=="draw") StartDesign(1);
+    else if(arg=="home") {roomHome_=true;d.active=false;}
+    else if(arg=="open") {if(!d.Open(game_.modsFolder/"new_room")) return false;}
+    else if(arg=="recover") {
+      if(d.active || !d.Recover(game_.settingsFolder,game_.modsFolder)) return false;
+      draftState_={};draftState_.owns=true;planInput_={};
+    }
+    else if(!d.active) return false;
+    else if(arg=="prefabs") roomPrefabs_.open=true;
+    else if(arg.starts_with("prefabsave=")) {
+      if(!d.SavePrefab(game_.settingsFolder,arg.substr(11))) return false;
+      roomPrefabs_.names=studio::FurniturePrefab::List(game_.settingsFolder);
+    }
+    else if(arg.starts_with("prefabuse=")) {
+      if(!d.ChoosePrefab(game_.settingsFolder,arg.substr(10))) return false;
+      studio_.status.clear();
+    }
+    else if(std::sscanf(arg.c_str(),"prefabplace%d,%d",&x,&z)==2) {
+      if(!d.PlacePrefab({float(x),float(z)})) return false;
+    }
+    else if(arg=="prefabdone") d.Mode(Design::Select);
+    else if(arg=="graph") {
+      roomLinks_={};
+      if(d.kind==Design::Exit) roomLinks_.source=d.index;
+      roomLinks_.open=true;
+    }
+    else if(std::sscanf(arg.c_str(),"cross%d,%d,%d,%d",&x,&z,&roomLinks_.source,&roomLinks_.entry)==4) {
+      const auto nodes=d.RoomConnections();
+      if(x<1 || z<1 || x>int(nodes.size()) || z>int(nodes.size())) return false;
+      int entry=roomLinks_.entry;
+      roomLinks_.origin=nodes[x-1].id;
+      SelectRoomGraphTarget(nodes[z-1].id);
+      roomLinks_.entry=entry;roomLinks_.back=true;roomLinks_.open=true;
+    }
+    else if(arg.starts_with("graphpick=")) {
+      if(d.kind!=Design::Exit || d.index<0 || size_t(d.index)>=d.room.shape.doors.size()) return false;
+      roomLinks_.source=d.index;
+      SelectRoomGraphTarget(arg.substr(10));
+      if(roomLinks_.doors.empty()) return false;
+      roomLinks_.entry=0;
+      roomLinks_.back=true;
+      roomLinks_.open=true;
+    }
+    else if(arg=="graphconfirm") {
+      if(!ConnectRoomGraph()) {Log("Link: "+roomLinks_.error);return false;}
+    }
+    else if(arg=="assets") {assets_.open=true;assets_.Begin(DiscPath(),game_.settingsFolder);}
+    else if(arg.starts_with("source=")) {assets_.source=arg.substr(7);assets_.page=0;}
+    else if(arg=="textures") assets_.tab=1;
+    else if(arg=="images") {assets_.tab=1;assets_.refresh=assets_.images=true;}
+    else if(arg=="props") assets_.tab=0;
+    else if(arg.starts_with("rename=")) {if(!assets_.Rename(selectedAsset_,arg.substr(7))) return false;}
+    else if(arg.starts_with("category=")) {assets_.category=arg.substr(9);assets_.page=0;}
+    else if(arg.starts_with("search=")) {assets_.search=arg.substr(7);assets_.page=0;}
+    else if(arg=="favorite") assets_.Remember(selectedAsset_.Key(),true);
+    else if(arg=="favorites") {assets_.tab=2;assets_.source.clear();}
+    else if(arg=="recent") {assets_.tab=3;assets_.source.clear();}
+    else if(arg=="crop" && selectedAsset_.Material()) {
+      selectedAsset_.crop={.04f,.035f,.20f,.09f};
+      d.Use(selectedAsset_,assets_.target);
+    }
+    else if(arg=="large") {d.size=5;d.collisionMode="mesh";}
+    else if(arg.starts_with("import=")) assetPicked_=arg.substr(7);
+    else if(std::sscanf(arg.c_str(),"choose%d,%d",&x,&z)==2) {
+      if(x<0 || size_t(x)>=assets_.filtered.size() || z<0 || z>=6) return false;
+      selectedAsset_=assets_.filtered[x];assets_.target=z;
+      d.Use(selectedAsset_,z);assets_.Remember(selectedAsset_.Key(),false);
+    }
+    else if(arg=="floor") d.Mode(Design::Floor);
+    else if(arg=="wall") d.Mode(Design::Wall);
+    else if(arg=="door") d.Mode(Design::Door);
+    else if(arg.starts_with("route=")) {
+      if(d.kind!=Design::Exit || !d.RouteDoor(d.index,arg.substr(6),0)) return false;
+    }
+    else if(arg=="spawn") {if(d.kind!=Design::Exit || !d.StartAtDoor(d.index)) return false;}
+    else if(arg=="select") d.Mode(Design::Select);
+    else if(arg=="duplicate") {if(!d.Duplicate()) return false;}
+    else if(arg=="walk") StartPlanWalk();
+    else if(std::sscanf(arg.c_str(),"walkstep%d,%d",&x,&z)==2) {
+      if(!StepPlanWalk({float(x),float(z)})) return false;
+    }
+    else if(arg=="viewlive") {liveEnabled_=d.native=true;liveWait_=24;}
+    else if(arg=="release") {planProbe_.down=false;planProbe_.release=true;}
+    else if(std::sscanf(arg.c_str(),"pointer%d,%d",&x,&z)==2) {
+      auto& probe=planProbe_;
+      auto uv=probe.camera.Screen({float(x),0,float(z)});
+      if(!uv || probe.size.x<=0 || (liveEnabled_ && probe.camera.distance<=0)) return false;
+      probe.cursor={probe.origin.x+probe.size.x*(*uv)[0],probe.origin.y+probe.size.y*(*uv)[1]};
+      probe.down=true;
+    }
+    else if(arg=="sample") {if(d.kind!=Design::Item || !d.PickBrush(d.index)) return false;}
+    else if(std::sscanf(arg.c_str(),"group%d",&x)==1 && x>=0 && x<int(d.room.pieces.size())) d.SelectPiece(x,true);
+    else if(arg=="rotate") d.Rotate();
+    else if(arg=="undo") d.History(true);
+    else if(arg=="redo") d.History(false);
+    else if(arg=="save") {if(!d.Save(game_.modsFolder)) {Log("Design: "+d.error);return false;} FinishDraft();ReloadMods();}
+    else if(arg=="play") {StopLive();StartTrial(false,false,PlanWalkSpawn());}
+    else if(arg=="build") planWalking_=false;
+    else if(arg=="collision") d.showCollision=!d.showCollision;
+    else if(arg.starts_with("link=")) {
+      std::string why;
+      if(d.kind!=Design::Exit || !d.LinkRoom(game_.modsFolder,arg.substr(5),d.index,0,true,why)) {
+        Log("Link: "+why);return false;
+      }
+      StopLive();liveEnabled_=false;FinishDraft();ReloadMods();
+    }
+    else if(arg.starts_with("audition=")) {
+      auto pair=arg.substr(9);
+      auto slash=pair.find('/');
+      if(slash==std::string::npos) return false;
+      d.Mode(Design::Select);
+      d.emitter={};
+      d.emitter.bank=pair.substr(0,slash);d.emitter.file=pair.substr(slash+1);
+      d.audition=true;d.native=liveEnabled_=true;liveWait_=liveFrame_+55;
+    }
+    else if(arg=="endfx") {d.Mode(Design::Select);d.audition=false;liveWait_=liveFrame_+55;}
+    else if(arg=="mix") {
+      studio::Emitter fx;fx.effect.bank=fx.effect.file="M2_out";
+      if(!d.Choose(fx)) return false;
+      for(int j=0;j<65;++j) d.Click({float(-30+(j%13)*4),float(-22+(j/13)*10)});
+      fx.effect.bank="D2_cloud_1";fx.effect.file="battle_yama_ptl";
+      if(!d.Choose(fx)) return false;
+      d.Click({26,0});d.Mode(Design::Select);
+    }
+    else if(arg=="steam") {
+      studio::Emitter fx;fx.effect.bank=fx.effect.file="M2_out";
+      if(!d.Choose(fx)) return false;
+      d.native=true;liveWait_=75;
+    }
+    else if(arg=="fxmove") {
+      if(d.room.effects.empty()) return false;
+      d.Mode(Design::Select);d.kind=Design::Particle;d.index=0;d.Change();
+      d.Move({22,8});d.Rotate();liveWait_=liveFrame_+40;
+    }
+    else if(arg=="fxreplay") {++d.replay;liveWait_=liveFrame_+65;}
+    else if(arg=="fxwait") liveWait_=liveFrame_+35;
+    else if(arg=="fxdelete") {d.Remove();liveWait_=liveFrame_+40;}
+    else if(arg=="fxstop") {liveEnabled_=d.native=false;StopLive();}
+    else if(std::sscanf(arg.c_str(),"item%d",&x)==1 && x>=0 && x<8) {d.Mode(Design::Place);d.asset=x;d.turn=0;}
+    else if(std::sscanf(arg.c_str(),"%d,%d",&x,&z)==2 && x>=-180 && x<=180 && z>=-180 && z<=180) d.Click({float(x),float(z)});
+    else return false;
+  } else if(verb=="editortrial" && toolsOnly_) {
+    if(arg=="live") {studio_.timeline.floor=-1;liveEnabled_=true;liveWait_=16;}
+    else if(arg=="stoplive") {liveEnabled_=false;StopLive();}
+    else testRequest_=arg;
+  } else if(verb=="liveedit" && toolsOnly_ && live_.data) {
+    auto& s=studio_;
+    if(arg=="add") s.Add("people",s.room.view.center);
+    else if(arg=="undo") s.Undo();
+    else if(arg=="tilt") {s.room.view.elevation=53;s.render=true;}
+    else if(arg=="orbit") {s.room.view.yaw+=30;s.render=true;}
+    else if(auto* row=s.Selection()) {
+      int x;
+      if(std::sscanf(arg.c_str(),"%d",&x)!=1 || x<-100000 || x>100000) return false;
+      s.Change();row->set("x",x);
+    }
+    liveWait_=liveFrame_+10;
+  } else if(verb=="editorkeys" && toolsOnly_) {
+    modelEdit_.saveKeys=arg=="save";modelEdit_.loadKeys=arg=="load";
+  } else if(verb=="modelview" && toolsOnly_) {
+    auto& m=modelEdit_;
+    m.initialized=m.enabled=true;
+    m.waitSerial=m.serial+12;
+  } else if ((verb=="editorkey" || verb=="draftkey") && toolsOnly_) {
+    auto& m=modelEdit_;
+    int frame;
+    if(!m.valid || std::sscanf(arg.c_str(),"%d,%d,%d,%f",&m.bone,&m.axis,&frame,&m.offset)!=4 ||
+       m.axis<0 || m.axis>8 || frame<0 || frame>m.duration || m.duration<=0) return false;
+    m.play=false;m.position=frame/m.duration;m.setKey=verb=="editorkey";
+    m.draft=!m.setKey;m.draftKey={m.slot,m.bone,m.axis,frame};
+    m.waitSerial=m.serial+12;
+  } else if (verb == "editorwhere" && toolsOnly_) {
+    int w=0,h=0;
+    SDL_GetWindowSize(window_,&w,&h);
+    const int room=hasModelTool_?1:0;
+    const char* tab=toolsTab_<room?"models":toolsTab_==room?"room":toolsTab_==room+1?"lab":"pack";
+    Log(std::string("editor access: tab=")+tab+" size="+std::to_string(w)+"x"+std::to_string(h)+
+        " scale="+std::to_string(int(baseScale_))+" controller="+(controller_?"on":"off")+
+        " focus="+(toolsTabId_ && ImGui::GetCurrentContext()->NavId==toolsTabId_?"tab":"content"));
+  } else if (verb=="labevent" && toolsOnly_) {
+    if (!studio_.eventCommand.empty()) return false;
+    studio_.eventCommand=arg;
+  } else if (verb=="species" && toolsOnly_) {
+    SpeciesScript(arg);
+  } else if (verb=="lab" && toolsOnly_) {
+    auto& s=studio_;
+    if(arg=="starter") {
+      if(s.changed || s.dirty || !studio::Starter(game_.modsFolder)) return false;
+      ReloadMods();requestedProject_="visitor-gift";
+    } else if(arg=="run") {
+      if(s.mod.filename()!="visitor-gift" || s.code!=studio::Example()) return false;
+      s.firstLab=true;
+    } else {
+      const int i=arg=="normal"?0:arg=="full"?1:arg=="taken"?2:-1;
+      if(i<0 || !s.ran || !s.trials[i].ok) return false;
+      s.scenario=i;s.traceLine=0;
+      const auto& trial=s.trials[i];
+      Log("lab case "+arg+" status="+trial.status+" given="+std::to_string(trial.given)+
+          " taken="+std::to_string(int(trial.taken))+" message="+trial.message);
+    }
+  } else if (verb == "editorproject" && toolsOnly_) {
+    roomHome_=false;requestedProject_=arg;
+  } else if (verb == "onboarding" && toolsOnly_) {
+    return ToolsIntroScript(arg);
+  } else if (verb == "editor" && toolsOnly_) {
+    if(arg=="room" || arg=="lab") toolRequest_=(hasModelTool_?1:0)+(arg=="lab");
+    else if(arg=="pack") toolRequest_=hasModelTool_?3:2;
+    else if(arg=="browse" || arg=="animations") {
+      toolRequest_=0;
+      modelEdit_.page=arg=="browse"?0:2;
+    } else return false;
+  } else if (verb == "modelimport" && toolsOnly_) {
+    toolRequest_ = 0;
+    modelEdit_.page = 1;
+    if (arg=="weights" || arg=="clearweights" || arg=="undo-paint" || arg.starts_with("weight=") || arg.starts_with("paint=")) {
+      modelEdit_.importStep=1;
+      modelEdit_.weightRequest=arg;
+    } else if(arg=="recommend" || arg=="compare" || arg=="trybest" || arg=="closecompare")
+      modelEdit_.compareRequest=arg;
+    else if (arg == "base") modelEdit_.importStep = 0;
+    else if (arg == "auto" && !modelEdit_.base.empty()) {
+      modelEdit_.importStep = 1;
+      modelEdit_.requestAutoRig = true;
+    }
+    else if ((arg == "mesh" || arg == "map" || arg == "applymap") && !modelEdit_.base.empty()) {
+      modelEdit_.importStep = 1;
+      modelEdit_.reviewBones = arg == "map";
+      modelEdit_.applyBoneMap = arg == "applymap";
+    }
+    else if ((arg == "fit" || arg == "review") && !modelEdit_.mesh.empty()) {
+      modelEdit_.importStep = arg == "fit" ? 2 : 3;
+      if (arg == "fit") {
+        modelEdit_.play = false;
+        modelEdit_.position = 0;
+      }
+    }
+  } else if (verb == "modeldest" && toolsOnly_) {
+    for (const auto& f : found_) if (!f.texturePack && f.manifest.id == arg) {
+      modelEdit_.dest = f.folder;
+      modelEdit_.output = arg;
+    }
+  } else if (verb == "modelpick") {
+    std::lock_guard<std::mutex> lock(pickMutex_);
+    modelEdit_.picked = arg;
+    modelEdit_.pickingMotion = false;
+    modelEdit_.page = Lower(Utf8(PathOf(arg).extension())) == ".pkx" ? 2 : 1;
   } else if (verb == "modstab") {
     page_ = Page::Mods;
-    wantModsTab_ = Lower(arg) == "browse" ? 1 : 0;
+    if (Lower(arg) == "models") OpenToolsWindow();
+    else wantModsTab_ = Lower(arg) == "browse" ? 1 : 0;
   } else if (verb == "modzip") {
     page_ = Page::Mods;
     wantModsTab_ = 0;
@@ -4722,6 +5362,28 @@ void App::RunScript() {
     return;
   }
   if (!waitFor_.empty()) {
+    if(waitFor_=="draft" && design_.active && (design_.changed || !design_.stroke.empty()) &&
+       !draftState_.failed && !draftState_.prior &&
+       (!draftState_.owns || draftState_.pending || draftState_.revision!=design_.draftRevision)) return;
+    if(waitFor_=="modelview" && modelEdit_.enabled && modelEdit_.serial<modelEdit_.waitSerial) return;
+    if(waitFor_=="live" && liveEnabled_ && (liveRestart_ || liveFrame_<liveWait_)) return;
+    if(waitFor_=="live" && liveEnabled_ && design_.active && liveImage_)
+      Log("Room viewport received game frame "+std::to_string(liveFrame_));
+    if(waitFor_=="assets") {
+      std::lock_guard<std::mutex> lock(pickMutex_);
+      if(dropQueued_ || propConvert_.Busy() || !assetPicked_.empty()) return;
+    }
+    if(waitFor_=="assets" && (!assets_.Poll() || assets_.count!=assets_.entries.size()+design_.parts.size() ||
+        assets_.cacheSource!=assets_.source || assets_.cacheTab!=assets_.tab || assets_.refresh ||
+        assets_.cacheSearch!=assets_.search || assets_.cacheCategory!=assets_.category ||
+        (assets_.filtered.size() && !cards_[std::min<size_t>(11,assets_.filtered.size()-1)].done))) return;
+    if(waitFor_=="trial" && (trial_ || !testRequest_.empty())) return;
+    if (waitFor_ == "toolswindow" && toolsChild_) return;
+    if (waitFor_ == "models" && toolsOnly_ && hasModelTool_) {
+      std::lock_guard<std::mutex> lock(pickMutex_);
+      if (dropQueued_ || meshConvert_.Busy() || modelEdit_.process || modelEdit_.requestAutoRig || !modelEdit_.compareRequest.empty() || !modelEdit_.weightRequest.empty() ||
+          !modelEdit_.indexed || !modelEdit_.picked.empty()) return;
+    }
     if (waitFor_ == "disc" && (bg_.busy || DiscPath().empty())) {
       return;
     }
@@ -4833,6 +5495,7 @@ void App::SetController(bool on) {
     return;
   }
   controller_ = on;
+  if (toolsOnly_) toolsPadFocusTab_ = on ? toolsTab_ : -1;
   rescale_ = true;
   focusPage_ = on;
   Log(std::string("controller mode ") + (on ? "on" : "off"));
@@ -4898,7 +5561,7 @@ bool App::FontCheck(const char* why) {
     const std::string name = std::string("level ") + std::to_string(level) + " (" + kFontLevelNames[level] + ")";
     ImGui_ImplSDLRenderer3_DestroyDeviceObjects();
     io.Fonts->Clear();
-    fonts_ = LoadFonts(scale_, level);
+    fonts_ = LoadFonts(toolsOnly_ ? scale_ * .94f : scale_, level, toolsOnly_);
     options_.headingFont = fonts_.heading;
     const bool built = io.Fonts->Build();
     char scaleText[32];
@@ -5940,7 +6603,7 @@ void App::ExtraStart() {
   sources_.reserve(sources_.size() + 32);
   extras_.reserve(sources_.capacity());
   for (size_t i = 0; i < sources_.size(); i++) extras_.push_back(std::make_unique<ExtraState>());
-  ExtraStartRows(0);
+  if (!toolsOnly_) ExtraStartRows(0);
 }
 
 void App::ExtraStartRows(int from) {
@@ -8601,11 +9264,19 @@ void App::PickModZip() {
 #ifndef XD_LAUNCHER_BROWSE_SOURCE
 #define XD_LAUNCHER_BROWSE_SOURCE 1
 #endif
+#include "launcher_trial.inc"
+#include "launcher_tools_intro.inc"
+#include "launcher_models.inc"
+#include "launcher_browser.inc"
+#include "launcher_plan.inc"
+#include "launcher_studio.inc"
+
 void App::DrawModsPage() {
   CheckAssetStamp();
   if (reviewDirty_) RebuildReview();
   PageTitle(Tr("Mods"), "");
   if (browser_.WantsTab()) wantModsTab_ = 1;
+  if (!toolsError_.empty()) ImGui::TextWrapped("%s", toolsError_.c_str());
   if (ImGui::BeginTabBar("##modstabs")) {
     if (ImGui::BeginTabItem(Lbl(Tr("Installed"), "Installed").c_str(), nullptr, wantModsTab_ == 0 ? ImGuiTabItemFlags_SetSelected : 0)) {
       modsTab_ = 0;
@@ -8621,6 +9292,12 @@ void App::DrawModsPage() {
       browser_.Draw(BrowseUi());
       ImGui::EndTabItem();
     }
+#endif
+#ifndef __ANDROID__
+    ImGui::BeginDisabled(toolsChild_ != nullptr);
+    if (ImGui::TabItemButton(toolsChild_ ? Tr("Mod Tools open") : Tr("Mod Tools"), ImGuiTabItemFlags_Trailing))
+      OpenToolsWindow();
+    ImGui::EndDisabled();
 #endif
     wantModsTab_ = -1;
     ImGui::EndTabBar();
@@ -10558,6 +11235,229 @@ void App::DrawMons(const sl::Slot& slot, bool locked) {
   ImGui::PopID();
 }
 
+bool App::DsPick(const std::string& file) {
+  const sl::Slot* open = OpenSlot();
+  if (open == nullptr || !game_.saves.dsOpen) {
+    Log("ds: no save is open (openslot:<n> first)");
+    return false;
+  }
+  dsFor_ = open->id;
+  dsFile_ = PathOf(file);
+  dsError_.clear();
+  dsHave_ = false;
+  dsSel_ = -1;
+  dsSend_ = dsSend_ && game_.saves.dsSendOpen;
+  if (!(dsSend_ ? game_.saves.dsSendOpen : game_.saves.dsOpen)(sl::RootOf(SavesFolder(), open->id), dsFile_, NamesDisc(), dsView_, dsError_)) {
+    Log("ds: " + dsError_);
+    return false;
+  }
+  dsHave_ = true;
+  Log("ds: " + (dsSend_ ? "sending: " + std::to_string(dsView_.rows.size()) + " Pokemon in this save, to the " : std::to_string(dsView_.rows.size()) + " Pokemon in the ") +
+      dsView_.gameName + " save of " + dsView_.who + "; " + dsView_.goesTo);
+  for (const std::string& w : dsView_.warnings) {
+    Log("ds: warning: " + w);
+  }
+  for (size_t i = 0; i < dsView_.rows.size(); i++) {
+    const auto& r = dsView_.rows[i];
+    Log("ds:   #" + std::to_string(i + 1) + " " + r.where + ": " + r.species + " L" + r.level + (r.problem.empty() ? (dsSend_ ? ": can go" : ": can come") : ": " + r.problem));
+    if (dsSel_ < 0 && r.problem.empty()) {
+      dsSel_ = static_cast<int>(i);
+    }
+  }
+  return true;
+}
+
+bool App::DsConfirm() {
+  std::string why;
+  if (SlotsLocked(why)) {
+    return SlotDone(false, why);
+  }
+  const sl::Slot* open = OpenSlot();
+  if (open == nullptr || !dsHave_ || dsFor_ != open->id || !game_.saves.dsDo) {
+    return SlotDone(false, "Choose a DS / 3DS save first.");
+  }
+  if (dsSel_ < 0 || dsSel_ >= static_cast<int>(dsView_.rows.size())) {
+    return SlotDone(false, "Choose a Pokemon first.");
+  }
+  const std::string id = open->id;
+  const int keep = dsSel_;
+  const GameInfo::Saves::TradeResult r = (dsSend_ ? game_.saves.dsSendDo : game_.saves.dsDo)(sl::RootOf(SavesFolder(), id), dsFile_, NamesDisc(), dsSel_);
+  SlotDone(r.ok, r.message);
+  dsDone_ = r.message;
+  dsDoneOk_ = r.ok;
+  if (r.ok) {
+    LookAtSlots(true);
+    backupsLookedAt_ = 0;
+    if (slots_.Active().id == id) {
+      ActiveSaveChanged();
+    } else {
+      openReadAgain_ = true;
+    }
+    DsPick(Utf8(r.file.empty() ? dsFile_ : r.file));
+    dsSel_ = !dsSend_ && keep < static_cast<int>(dsView_.rows.size()) ? keep : -1;
+  }
+  return r.ok;
+}
+
+void App::DsTurn(bool send) {
+  dsSend_ = send;
+  dsDone_.clear();
+  dsSel_ = -1;
+  if (dsHave_ || !dsError_.empty()) {
+    DsPick(Utf8(dsFile_));
+  }
+}
+
+void App::DrawDs(const sl::Slot& slot, bool locked) {
+  if (dsFor_ != slot.id) {
+    return;
+  }
+  ImGui::PushID("ds");
+  ImGui::Spacing();
+  ImGui::Separator();
+  Heading(game_.saves.dsName.c_str());
+  Dim(Tr("Move one Pokemon between this save and a save of a Nintendo DS game (Diamond to White 2) or a 3DS game (X, Y, Omega Ruby, Alpha Sapphire). From "
+         "Sun, Moon, Ultra Sun and Ultra Moon a Pokemon can only come here. The save you choose never changes: a Pokemon you send goes into a new copy "
+         "of it. Pick a Pokemon to see what changes before you confirm."));
+  if (locked) {
+    ImGui::BeginDisabled();
+  }
+  if (ImGui::Button(Lbl(Tr("Choose the DS / 3DS save..."), "dschoose").c_str())) {
+    static const SDL_DialogFileFilter kDs[] = {{"DS and 3DS saves", "*"}, {"Nintendo DS saves", "sav;dsv;dat"}};
+    ShowOpenDialog(
+        [](void* user, const char* const* files, int) {
+          App* app = static_cast<App*>(user);
+          if (files != nullptr && files[0] != nullptr) {
+            std::lock_guard<std::mutex> lock(app->pickMutex_);
+            app->slotPicked_ = files[0];
+            app->slotPickedKind_ = 5;
+          }
+        },
+        this, window_, kDs, 2, nullptr, false);
+  }
+  ImGui::SameLine();
+  if (ImGui::Button(Lbl(Tr("Close"), "dsclose").c_str())) {
+    dsFor_.clear();
+    dsHave_ = false;
+  }
+  if (game_.saves.dsSendOpen) {
+    bool send = dsSend_;
+    if (ImGui::RadioButton(Lbl(Tr("Bring into this save"), "dsin").c_str(), !send)) {
+      send = false;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton(Lbl(Tr("Send to the DS / 3DS save"), "dsout").c_str(), send)) {
+      send = true;
+    }
+    if (send != dsSend_) {
+      DsTurn(send);
+    }
+  }
+  if (locked) {
+    ImGui::EndDisabled();
+  }
+  if (!dsDone_.empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text, dsDoneOk_ ? kGood : kBad);
+    ImGui::TextWrapped("%s", dsDone_.c_str());
+    ImGui::PopStyleColor();
+  }
+  if (!dsError_.empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+    ImGui::TextWrapped("%s", dsError_.c_str());
+    ImGui::PopStyleColor();
+  }
+  if (dsHave_) {
+    ImGui::TextUnformatted(Fmt("%s  -  %s", dsView_.gameName.c_str(), Utf8(dsFile_.filename()).c_str()).c_str());
+    ImGui::SameLine();
+    ImGui::TextColored(kGood, "%s", Tr("only read, never changed"));
+    if (!dsView_.who.empty()) {
+      Dim(Fmt(Tr("Trainer in that save: %s"), dsView_.who.c_str()));
+    }
+    for (const std::string& n : dsView_.notes) {
+      Dim(n);
+    }
+    for (const std::string& w : dsView_.warnings) {
+      ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
+      ImGui::TextWrapped("%s", w.c_str());
+      ImGui::PopStyleColor();
+    }
+    if (dsView_.rows.empty() && !dsSend_) {
+      Dim(Tr("There are no Pokemon in that save."));
+    }
+    if (!dsView_.rows.empty() && ImGui::BeginTable("##dstable", 2, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) {
+    ImGui::TableSetupColumn("##dsl", ImGuiTableColumnFlags_WidthStretch, 0.42f);
+    ImGui::TableSetupColumn("##dsd", ImGuiTableColumnFlags_WidthStretch, 0.58f);
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(0);
+    ImGui::TextColored(kDim, "%s", dsSend_ ? Tr("In this XD save (party and PC boxes)") : Tr("In that save (party and boxes)"));
+    for (size_t i = 0; i < dsView_.rows.size(); i++) {
+      const auto& r = dsView_.rows[i];
+      ImGui::PushID(static_cast<int>(i));
+      const bool can = r.problem.empty();
+      const std::string label = r.species + (r.gender == "f" ? " (f)" : r.gender == "m" ? " (m)" : "") + (r.level.empty() ? "" : "  Lv " + r.level) +
+                                (r.shiny ? "  *" : "") + "    " + r.where;
+      if (!can) {
+        ImGui::BeginDisabled();
+      }
+      if (ImGui::Selectable(label.c_str(), dsSel_ == static_cast<int>(i))) {
+        dsSel_ = static_cast<int>(i);
+      }
+      if (!can) {
+        ImGui::EndDisabled();
+        ImGui::Indent(18 * scale_);
+        ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+        ImGui::TextWrapped("%s", Fmt(dsSend_ ? Tr("can't go: %s") : Tr("can't come: %s"), r.problem.c_str()).c_str());
+        ImGui::PopStyleColor();
+        ImGui::Unindent(18 * scale_);
+      }
+      ImGui::PopID();
+    }
+    ImGui::TableSetColumnIndex(1);
+    if (dsSel_ >= 0 && dsSel_ < static_cast<int>(dsView_.rows.size())) {
+      const auto& r = dsView_.rows[static_cast<size_t>(dsSel_)];
+      const std::string who = r.species + (r.gender == "f" ? " (f)" : r.gender == "m" ? " (m)" : "") + (r.level.empty() ? "" : ", Lv " + r.level) +
+                              (r.nickname.empty() ? std::string() : " \"" + r.nickname + "\"");
+      ImGui::TextUnformatted(Fmt(Tr("%s - what changes"), who.c_str()).c_str());
+      if (r.problem.empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kGood);
+        ImGui::TextWrapped("%s", Fmt(Tr("Kept: %s."), r.kept.c_str()).c_str());
+        ImGui::PopStyleColor();
+        ImGui::Spacing();
+        for (const auto& ch : r.changes) {
+          ImGui::PushStyleColor(ImGuiCol_Text, ch.kind == 0 ? kGood : ch.kind == 1 ? kWarn : kDim);
+          ImGui::Bullet();
+          ImGui::PopStyleColor();
+          ImGui::SameLine();
+          ImGui::TextWrapped("%s", ch.text.c_str());
+        }
+      } else {
+        ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+        ImGui::TextWrapped("%s", Fmt(dsSend_ ? Tr("can't go: %s") : Tr("can't come: %s"), r.problem.c_str()).c_str());
+        ImGui::PopStyleColor();
+      }
+    } else {
+      Dim(Tr("Pick a Pokemon on the left."));
+    }
+    ImGui::EndTable();
+    }
+    if (dsSel_ >= 0 && dsSel_ < static_cast<int>(dsView_.rows.size()) && dsView_.rows[static_cast<size_t>(dsSel_)].problem.empty()) {
+      const auto& r = dsView_.rows[static_cast<size_t>(dsSel_)];
+      ImGui::TextWrapped("%s", Fmt(Tr("Goes to: %s"), dsView_.goesTo.c_str()).c_str());
+      if (locked || !dsView_.room) {
+        ImGui::BeginDisabled();
+      }
+      if (ImGui::Button(Lbl(Fmt(dsSend_ ? Tr("Send %s to a new copy of the DS / 3DS save") : Tr("Bring %s into this save"), r.species.c_str()).c_str(), "dsbring").c_str())) {
+        DsConfirm();
+      }
+      if (locked || !dsView_.room) {
+        ImGui::EndDisabled();
+      }
+      Dim(dsView_.safeNote);
+    }
+  }
+  ImGui::PopID();
+}
+
 void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
   ImGui::PushID("openbox");
   BeginCard("##box");
@@ -10596,13 +11496,13 @@ void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
     slotAsk_ = SlotAsk::Rename;
   }
   if (found) {
-    SAMELINE_FIT(Tr("Duplicate"));
+    SameLineWrap(Tr("Duplicate"));
     if (ImGui::Button(Lbl(Tr("Duplicate"), "Duplicate").c_str())) {
       duplicate = true;
     }
   }
   if (found && game_.saves.monsOpen) {
-    ImGui::SameLine();
+    SameLineWrap((game_.saves.monsName + "...").c_str());
     if (ImGui::Button((game_.saves.monsName + "...").c_str())) {
       monsKind_ = 0;
       monsFor_ = slot.id;
@@ -10611,7 +11511,7 @@ void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
     }
   }
   if (found && game_.saves.monsOpen2) {
-    ImGui::SameLine();
+    SameLineWrap((game_.saves.monsName2 + "...").c_str());
     if (ImGui::Button((game_.saves.monsName2 + "...").c_str())) {
       monsKind_ = 1;
       monsFor_ = slot.id;
@@ -10620,7 +11520,7 @@ void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
     }
   }
   if (found && game_.saves.editOpen) {
-    SAMELINE_FIT(Tr("Edit save..."));
+    SameLineWrap(Tr("Edit save..."));
     if (ImGui::Button(Lbl(Tr("Edit save..."), "Edit save...").c_str())) {
       EditOpen(slot);
     }
@@ -10629,7 +11529,7 @@ void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
     }
   }
   if (found && game_.saves.tradeOpen) {
-    ImGui::SameLine();
+    SameLineWrap((game_.saves.tradeName + "...").c_str());
     if (ImGui::Button((game_.saves.tradeName + "...").c_str())) {
       tradeFor_ = slot.id;
       tradeHave_ = false;
@@ -10640,11 +11540,24 @@ void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
       ImGui::SetTooltip("%s", "Trade a Pokemon of this save with one of a Game Boy Advance save, here in the launcher, while the game and the emulator are closed.");
     }
   }
+  if (found && game_.saves.dsOpen) {
+    SameLineWrap((game_.saves.dsName + "...").c_str());
+    if (ImGui::Button(Lbl((game_.saves.dsName + "...").c_str(), "dstrade").c_str())) {
+      dsFor_ = slot.id;
+      dsHave_ = false;
+      dsError_.clear();
+      dsDone_.clear();
+      dsSel_ = -1;
+    }
+    if (Hot(ImGuiHoveredFlags_AllowWhenDisabled)) {
+      ImGui::SetTooltip("%s", Tr("Move a Pokemon between this save and the save of a Nintendo DS or 3DS game. The save you choose is never changed."));
+    }
+  }
   if (locked) {
     ImGui::EndDisabled();
   }
   if (found) {
-    SAMELINE_FIT(Tr("Export..."));
+    SameLineWrap(Tr("Export..."));
     bool doExport = false;
     if (ImGui::Button(Lbl(Tr("Export..."), "Export...").c_str())) {
       if (save.pcBoxes > 8) {
@@ -10693,7 +11606,7 @@ void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
   if (locked) {
     ImGui::BeginDisabled();
   }
-  SAMELINE_FIT(Tr("Delete..."));
+  SameLineWrap(Tr("Delete..."));
   if (ImGui::Button(Lbl(Tr("Delete..."), "Delete...").c_str())) {
     slotAsk_ = SlotAsk::Delete;
   }
@@ -10702,6 +11615,7 @@ void App::DrawSlotBox(const sl::Slot& slot, bool locked, bool& duplicate) {
   }
   DrawTrade(slot, locked);
   DrawMons(slot, locked);
+  DrawDs(slot, locked);
   EndCard();
   ImGui::PopID();
 }
@@ -12272,10 +13186,10 @@ void App::DrawBottomBar() {
     ImGui::PopFont();
     ImGui::SameLine(x + label);
   };
-  const float noteRight = right - playWidth - 28 * scale_ -
-                          (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x +
-                           ImGui::CalcTextSize(Tr("Keep this window open")).x) -
-                          14 * scale_;
+  const bool shortcuts = sys::ShortcutsHere() && !game_.shortcutTarget.empty();
+  const float columnWidth = std::max(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(Tr("Keep this window open")).x,
+                                     shortcuts ? ImGui::CalcTextSize(Tr("Make a shortcut")).x + ImGui::GetStyle().FramePadding.x * 2 : 0.0f);
+  const float noteRight = right - playWidth - 28 * scale_ - columnWidth - 14 * scale_;
   const auto Note = [&](const char* text, float reserve) {
     const float room = std::max(60 * scale_, noteRight - ImGui::GetCursorPosX() - reserve);
     std::string shownText = text;
@@ -12443,10 +13357,10 @@ void App::DrawBottomBar() {
   const float rowsHeight = groupBottom - top;
   const float playTop = top + std::max(0.0f, (rowsHeight - playHeight) * 0.5f);
   bool stay = registry_.Bool(kStaySetting).Get();
-  const float checkWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x +
-                           ImGui::CalcTextSize(Tr("Keep this window open")).x;
-  ImGui::SetCursorPos(ImVec2(right - playWidth - 28 * scale_ - checkWidth,
-                             playTop + (playHeight - ImGui::GetFrameHeight()) * 0.5f));
+  const float columnX = right - playWidth - 28 * scale_ - columnWidth;
+  const float columnRows = ImGui::GetFrameHeight() + (shortcuts ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y : 0.0f);
+  const float columnY = std::max(top, playTop + (playHeight - columnRows) * 0.5f);
+  ImGui::SetCursorPos(ImVec2(columnX, columnY));
 #if defined(__ANDROID__)
   if (!touch_ && ImGui::Checkbox(Lbl(Tr("Keep this window open"), "Keep this window open").c_str(), &stay)) {
     registry_.SetBool(kStaySetting, stay);
@@ -12456,6 +13370,18 @@ void App::DrawBottomBar() {
     registry_.SetBool(kStaySetting, stay);
   }
 #endif
+  if (shortcuts) {
+    std::string noDisc;
+    ImGui::SetCursorPos(ImVec2(columnX, columnY + ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y));
+    ImGui::BeginDisabled(!DiscPlayable(noDisc));
+    if (ImGui::Button(Lbl(Tr("Make a shortcut"), "Make a shortcut").c_str(), ImVec2(columnWidth, 0))) {
+      PlayShortcut();
+    }
+    ImGui::EndDisabled();
+    if (Hot(ImGuiHoveredFlags_AllowWhenDisabled)) {
+      ImGui::SetTooltip("%s", noDisc.empty() ? Tr("Puts a shortcut on your desktop that starts the game at once with this disc, without this window.") : noDisc.c_str());
+    }
+  }
   ImGui::SetCursorPos(ImVec2(right - playWidth, playTop));
 #if defined(__ANDROID__)
   if (portrait_) {
@@ -12485,6 +13411,8 @@ void App::DrawBottomBar() {
     ImGui::TextColored(kBad, "%s", playError_.c_str());
   } else if (!saveError_.empty()) {
     ImGui::TextColored(kBad, "%s", saveError_.c_str());
+  } else if (!playShortcutMessage_.empty()) {
+    ImGui::TextColored(playShortcutOk_ ? kGood : kWarn, "%s", playShortcutMessage_.c_str());
   } else if (shadersPreparing) {
     const uint32_t total = bg_.shadersTotal;
     const int percent = total > 0 ? static_cast<int>(std::min<uint32_t>(bg_.shadersDone, total) * 100ull / total) : 0;
@@ -12553,7 +13481,8 @@ void App::Frame() {
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
   DrawHeader();
   promptH_ = controller_ ? 46 * scale_ : 0.0f;
-  const bool message = !playError_.empty() || !saveError_.empty() || gameRunning_ || (bg_.preparing && bg_.shadersRunning) || (bg_.drawing && !bg_.preparing && !bg_.busy && !playWhenDrawn_) || (controller_ && !playWhy_.empty());
+  if (!playShortcutMessage_.empty() && std::chrono::steady_clock::now() - playShortcutAt_ > std::chrono::seconds(20)) playShortcutMessage_.clear();
+  const bool message = !playError_.empty() || !saveError_.empty() || !playShortcutMessage_.empty() || gameRunning_ || (bg_.preparing && bg_.shadersRunning) || (bg_.drawing && !bg_.preparing && !bg_.busy && !playWhenDrawn_) || (controller_ && !playWhy_.empty());
 #if defined(__ANDROID__)
   const int rows = (SlotsOn() ? 4 : 3) - ((controller_ || LAUNCHER_PHONE(touch_)) ? 1 : 0) - (touch_ && SlotsOn() ? 1 : 0) + (LanguageRowOn() ? 1 : 0);
 #else
@@ -12678,6 +13607,15 @@ static void OpenLauncherLog(const fs::path& folder) {
 #endif
 
 int App::Run() {
+#ifndef __ANDROID__
+  const char* mode = std::getenv("XD_LAUNCHER_MOD_TOOLS");
+  toolsOnly_ = mode && std::string(mode) == "1";
+  if (toolsOnly_) {
+    std::error_code ec;
+    hasModelTool_ = fs::is_regular_file(ModelProgram(), ec);
+    Log("mod tools: standalone window");
+  }
+#endif
 #if defined(__ANDROID__)
   if (!game_.logsFolder.empty() && std::getenv("XD_LOG") == nullptr) {
     OpenLauncherLog(game_.logsFolder);
@@ -12693,17 +13631,18 @@ int App::Run() {
   options_.hiddenPrefixes.push_back("playthrough.new_");
   script_ = Split(game_.script, '|');
   ReloadMods();
+  if (toolsOnly_) InitToolsIntro();
   InitModUpdater();
   InitModTools();
   InitModBrowser();
-  modUpd_.OnStart();
-  browser_.OnStart(!game_.script.empty());
+  if (!toolsOnly_) modUpd_.OnStart();
+  if (!toolsOnly_) browser_.OnStart(!game_.script.empty());
   ExtraStart();
 #if defined(__ANDROID__)
   LookForUnfinishedPackLogs();
 #endif
-  LookAtSlots(true);
-  if (SlotsOn()) {
+  if (!toolsOnly_) LookAtSlots(true);
+  if (!toolsOnly_ && SlotsOn()) {
     Log("save: \"" + slots_.Active().name + "\" of " + std::to_string(slots_.slots.size()) + " (" +
         Utf8(sl::RootOf(SavesFolder(), slots_.Active().id)) + ")");
   }
@@ -12724,6 +13663,10 @@ int App::Run() {
   scale_ =SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
   if (scale_ <= 0.0f) {
     scale_ = 1.0f;
+  }
+  if(toolsOnly_ && !game_.script.empty()) {
+    const char* dpi=std::getenv("XD_LAUNCHER_TEST_SCALE");
+    if(dpi && (std::string(dpi)=="1" || std::string(dpi)=="2")) scale_=float(dpi[0]-'0');
   }
   baseScale_ = scale_;
   {
@@ -12754,8 +13697,16 @@ int App::Run() {
   }
   const std::string title = (game_.windowTitle.empty() ? game_.title : game_.windowTitle) +
                             (game_.updates.version.empty() ? std::string() : " " + game_.updates.version) +
-                            " - launcher";
-  window_ = SDL_CreateWindow(title.c_str(), static_cast<int>(1100 * baseScale_), static_cast<int>(760 * baseScale_),
+                            (toolsOnly_ ? std::string(" - ") + Tr("Mod Tools") : " - launcher");
+  int width=int(1100*baseScale_),height=int(760*baseScale_);
+  if(toolsOnly_) {
+    SDL_Rect bounds{};
+    if(SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(),&bounds)) {
+      width=std::min(int(1520*baseScale_),bounds.w-36);
+      height=std::min(int(948*baseScale_),bounds.h-72);
+    }
+  }
+  window_ = SDL_CreateWindow(title.c_str(), width, height,
                              SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
   if (window_ == nullptr) {
     Log("no window: " + std::string(SDL_GetError()));
@@ -12822,47 +13773,49 @@ int App::Run() {
   ImGui_ImplSDL3_InitForSDLRenderer(window_, renderer_);
   ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
 
-  if (!DiscPath().empty()) {
-    StartWorker(DiscPath());
-  } else {
-    StartWorker("");
-  }
-  FindVersions();
-  if (layout_.macApp && layout_.valid && !game_.updates.off) {
-    std::string why;
-    if (eu::MacApplyPending(layout_, why)) {
-      Log("updates: an update was waiting: the update helper puts it in place, then opens the app");
-      quit_ = true;
-    } else if (!why.empty()) {
-      Log("updates: " + why);
+  if (!toolsOnly_) {
+    if (!DiscPath().empty()) {
+      StartWorker(DiscPath());
+    } else {
+      StartWorker("");
     }
-  }
-  Log("version " + (game_.updates.version.empty() ? std::string("?") : game_.updates.version) + " (" +
-      (layout_.valid ? "player's folder, " + layout_.running : std::string("not in a player's folder")) + "); updates " +
-      (game_.updates.Active() ? "available" : game_.updates.off ? "off (RecompLauncher)" : "not set up in this build"));
-  LoadLauncherState();
-  MaybeAskDataFolder();
-  {
-    const char* ask = std::getenv("XD_LAUNCHER_ASK_PRESET");
-    const bool allowed = ask != nullptr ? std::string(ask) == "1" : script_.empty();
-    if (!presetAsked_ && (!settingsFileFound_ || presetPending_) && allowed) {
-      if (!settingsFileFound_) {
-        registry_.ApplyPreset(es::Preset::Enhanced);
-        Log("first start: a new install, Enhanced is in use until a choice is made");
+    FindVersions();
+    if (layout_.macApp && layout_.valid && !game_.updates.off) {
+      std::string why;
+      if (eu::MacApplyPending(layout_, why)) {
+        Log("updates: an update was waiting: the update helper puts it in place, then opens the app");
+        quit_ = true;
+      } else if (!why.empty()) {
+        Log("updates: " + why);
       }
-      presetPending_ = true;
-      SaveLauncherState();
-      askPreset_ = true;
-      welcomeFromStart_ = true;
-      Log("first start: asking which preset");
     }
-  }
-  if (game_.updates.Active()) {
-    LoadUpdaterState();
-    if (!updatesAsked_) {
-      askUpdates_ = true;
-    } else if (registry_.Bool(kUpdateSetting).Get()) {
-      StartUpdateCheck(false);
+    Log("version " + (game_.updates.version.empty() ? std::string("?") : game_.updates.version) + " (" +
+        (layout_.valid ? "player's folder, " + layout_.running : std::string("not in a player's folder")) + "); updates " +
+        (game_.updates.Active() ? "available" : game_.updates.off ? "off (RecompLauncher)" : "not set up in this build"));
+    LoadLauncherState();
+    MaybeAskDataFolder();
+    {
+      const char* ask = std::getenv("XD_LAUNCHER_ASK_PRESET");
+      const bool allowed = ask != nullptr ? std::string(ask) == "1" : script_.empty();
+      if (!presetAsked_ && (!settingsFileFound_ || presetPending_) && allowed) {
+        if (!settingsFileFound_) {
+          registry_.ApplyPreset(es::Preset::Enhanced);
+          Log("first start: a new install, Enhanced is in use until a choice is made");
+        }
+        presetPending_ = true;
+        SaveLauncherState();
+        askPreset_ = true;
+        welcomeFromStart_ = true;
+        Log("first start: asking which preset");
+      }
+    }
+    if (game_.updates.Active()) {
+      LoadUpdaterState();
+      if (!updatesAsked_) {
+        askUpdates_ = true;
+      } else if (registry_.Bool(kUpdateSetting).Get()) {
+        StartUpdateCheck(false);
+      }
     }
   }
 #if defined(__ANDROID__)
@@ -12885,7 +13838,9 @@ int App::Run() {
     if (controls_.Listening()) {
       padIn_.Mute();
     }
-    const bool busy = bg_.busy || up_.busy || !script_.empty() || ImGui::IsAnyItemActive() || page_ == Page::Controls ||
+    const bool speciesPreview = toolsTab_ == 0 && modelEdit_.page == 3 && species_.useConversion;
+    const bool busy = (toolsOnly_ && (live_.data || modelEdit_.game || modelEdit_.process ||
+                      (modelEdit_.valid && (modelEdit_.play || speciesPreview)))) || bg_.busy || up_.busy || !script_.empty() || ImGui::IsAnyItemActive() || page_ == Page::Controls ||
                       padIn_.AnyDown() || osk_.Open() || !padQueue_.empty();
     if (SDL_WaitEventTimeout(&e, busy ? 16 : 100)) {
       do {
@@ -12897,7 +13852,20 @@ int App::Run() {
           const std::string dropped = e.drop.data != nullptr ? e.drop.data : "";
           std::string low = dropped;
           for (char& ch : low) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-          if (low.size() > 4 && low.compare(low.size() - 4, 4, ".zip") == 0) {
+          if(toolsOnly_ && (NeedsBlender(low) || low.ends_with(".glb") || low.ends_with(".pkx") || low.ends_with(".png"))) {
+            std::lock_guard<std::mutex> lock(pickMutex_);
+            if(hasModelTool_ && toolsTab_==0 && !low.ends_with(".png")) {
+              auto& m=modelEdit_;
+              if(meshConvert_.Busy() || !m.picked.empty()) m.message=Tr("Finish the current import first.");
+              else if(low.ends_with(".pkx") && (!m.offsets.empty() || !m.mesh.empty()))
+                m.message=Tr("Use Open PKX to replace your current edits.");
+              else if(!low.ends_with(".pkx") && m.base.empty()) m.message=Tr("Select a base model before dropping a mesh.");
+              else {m.pickingMotion=false;m.picked=dropped;}
+            } else if(toolsTab_==(hasModelTool_?1:0) && design_.active && !low.ends_with(".pkx") && !planWalking_) {
+              if(propConvert_.Busy() || !assetPicked_.empty()) studio_.status=Tr("Finish the current import first.");
+              else {assets_.open=true;assets_.showFx=false;assetPicked_=dropped;}
+            }
+          } else if (low.size() > 4 && low.compare(low.size() - 4, 4, ".zip") == 0) {
             Log("mods: a zip was dropped on the window: " + dropped);
             page_ = Page::Mods;
             wantModsTab_ = 0;
@@ -13024,7 +13992,7 @@ int App::Run() {
       ApplyScale();
     }
     LateFontCheck();
-    PresenceFrame();
+    if (!toolsOnly_) PresenceFrame();
     padIn_.Update(PadInfos(), (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0 && !gameRunning_);
     if (padIn_.Activity() && !controllerFixed_) {
       SetController(true);
@@ -13058,7 +14026,7 @@ int App::Run() {
       listenStart_ = 0;
     }
     files_.Poll();
-    ExtraPoll();
+    if (!toolsOnly_) ExtraPoll();
     {
       std::lock_guard<std::mutex> lock(pickMutex_);
       if (pickedReady_) {
@@ -13166,7 +14134,10 @@ int App::Run() {
           ExportAllSaves(PathOf(dataFolder));
         }
       }
-      if (kind == 4) {
+      if (kind == 5) {
+        dsDone_.clear();
+        DsPick(file);
+      } else if (kind == 4) {
         MonsPick(file);
       } else if (kind == 3) {
         TradePick(file);
@@ -13188,13 +14159,19 @@ int App::Run() {
         Log("import:   " + o.check.name + ", " + time + ", " + o.where);
       }
     }
+    if (toolsChild_ && sys::Ended(toolsChild_, 0)) {
+      Log("mod tools: window exited " + std::to_string(sys::ExitCode(toolsChild_)));
+      sys::Close(toolsChild_);
+      toolsChild_ = nullptr;
+      reviewDirty_ = true;
+    }
     PollGame();
     if (playWhenDrawn_ && !bg_.drawing) {
       playWhenDrawn_ = false;
       Play(true);
     }
     FollowIcon();
-    FollowUpdate();
+    if (!toolsOnly_) FollowUpdate();
     RunScript();
     FollowLanguage();
 
@@ -13207,6 +14184,11 @@ int App::Run() {
 #endif
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
+    if(planProbe_.down || planProbe_.release) {
+      io.AddMousePosEvent(planProbe_.cursor.x,planProbe_.cursor.y);
+      io.AddMouseButtonEvent(0,planProbe_.down);
+      planProbe_.release=false;
+    }
     if (padIn_.VirtualHeld()) {
       io.DeltaTime = std::min(io.DeltaTime, 1.0f / 60.0f);
     }
@@ -13215,10 +14197,12 @@ int App::Run() {
     if (controller_ && (padIn_.Activity() || padIn_.AnyDown())) {
       ImGui::SetNavCursorVisible(true);
     }
+    if (toolsOnly_) toolsPopupWasOpen_ = ImGui::IsPopupOpen(0u, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
     ImGui::NewFrame();
     static const bool sTimeFrames = std::getenv("XD_LAUNCHER_FRAME_LOG") != nullptr;
     const uint64_t frameStart = sTimeFrames ? SDL_GetTicksNS() : 0;
-    Frame();
+    if (toolsOnly_) ToolsFrame();
+    else Frame();
     if (sTimeFrames) {
       static uint64_t since = frameStart, total = 0, worst = 0;
       static int frames = 0;
@@ -13242,10 +14226,11 @@ int App::Run() {
       shotFile_.clear();
     }
     SDL_RenderPresent(renderer_);
-    SaveSettingsIfChanged();
+    if (!toolsOnly_) SaveSettingsIfChanged();
   }
 
-  SaveSettingsIfChanged();
+  if (toolsChild_) sys::Close(toolsChild_);
+  if (!toolsOnly_) SaveSettingsIfChanged();
 #if defined(__ANDROID__)
   if (extraZipThread_.joinable()) {
     extraZipThread_.join();
@@ -13285,6 +14270,30 @@ int App::Run() {
   if (presence_) {
     presence_->Stop();
     presence_.reset();
+  }
+  if (modelEdit_.process) {
+    sys::Stop(modelEdit_.process);
+    sys::Close(modelEdit_.process);
+  }
+  StopLive();
+  propConvert_.Stop();meshConvert_.Stop();
+  StopModelView();
+  if(trial_) {sys::Stop(trial_);sys::Close(trial_);}
+  if(gameView_) SDL_DestroyTexture(gameView_);
+  FreeStarters();ClearCards();
+  if(planImage_) SDL_DestroyTexture(planImage_);
+  if (studioImage_) SDL_DestroyTexture(studioImage_);
+  if (modelEdit_.image) SDL_DestroyTexture(modelEdit_.image);
+  for(auto* texture:modelEdit_.comparison) if(texture) SDL_DestroyTexture(texture);
+  if (modelEdit_.sheet) SDL_DestroyTexture(modelEdit_.sheet);
+  if (!modelEdit_.work.empty()) {
+    std::error_code error;
+    const auto& scratch = modelEdit_.work;
+    if (scratch.parent_path() == game_.settingsFolder / "model_preview" && !fs::is_symlink(scratch, error) && !error) {
+      for (const char* name : {"orbit.bin", "source.pkx", "disc.pkx", "preview.pkx", "motion.txt", "bone-map.txt", "bone-suggestions.txt", "preview.skin", "sheet.png", "info.txt", "catalog.txt", "converter.log"})
+        fs::remove(scratch / name, error);
+      fs::remove(scratch, error);
+    }
   }
   SDL_DestroyRenderer(renderer_);
   SDL_DestroyWindow(window_);

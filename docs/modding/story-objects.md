@@ -6,7 +6,16 @@ starts a script, a chest the game remembers, a room's song, and a changed door. 
 of your mod (see [story-scripts.md](story-scripts.md)).
 
 Rooms and their objects belong to XD. In a mod that also names Colosseum, keep `objects/` in `games/xd/` (see [two-games.md](two-games.md)).
-They are not available on Pokémon XG.
+For Pokémon XG, include `"xg"` in `game`. Use `games/xg/objects/` for an XG-specific layout. XG adds people rows 279 through 353. Give your own people named rows and check the room on the target disc.
+
+## Check placement in Room Builder
+
+On Windows, Linux and macOS, open **Mods → Mod Tools → Room Builder**. Choose your local project and load the room archive without its extension. Select an object in the scene list or center the view on the spot to test. **Live view** starts an isolated game in the background. You can edit during startup. The editor looks up the floor ID from the disc once the game loads the room. If you use the placement view alone, enter the floor ID before starting a playable test.
+
+- **Live view** draws the disc room with the game camera. Drag a handle or change coordinates and facing in the inspector. Right drag to orbit, middle drag to pan and scroll to zoom. The game updates the picture automatically. Uncheck **Live view** for the lightweight placement view. **Walkable floor** uses that view to show collision.
+- The preview loads visual stand-ins using the selected numeric character models and chest styles. New models or large additions can trigger an automatic room restart. Use **Test from here** for custom named models, mod assets, scripts and gameplay. The preview ignores player input and hides the player so you can work at the camera center.
+- **Test from here** starts a playable session. Leave the controls alone through the automated opening. The player starts near the selection or view center when the editor finds walkable ground. Otherwise the game uses the room entrance.
+- Close the game or choose **Stop test** to finish. The test uses a temporary card and a copy of the selected project, including current object and script edits. Save separately to keep those edits. Other installed mods and your normal story progress are absent, so rooms that depend on them may behave differently.
 
 ## What you can add
 
@@ -182,7 +191,7 @@ people + your chests at 44 or fewer (the game and the check warn at 44 and over,
 Models: a person's model and the three chest models must be in the game's shared people archive (`people_archive.fsys`) or in the room's own archive.
 A model that is only in some other room's archive does not load outside that room: the person is missing and the log says "person setup
 failed" (no crash). The game and the check warn when a model is not in either place. No new maps, models, songs or collision. Event zones need event numbers the
-map already has. Not in Pokémon XG.
+map already has.
 
 ## See also
 

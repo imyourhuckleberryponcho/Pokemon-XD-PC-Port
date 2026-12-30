@@ -15,8 +15,9 @@
 
 namespace xd::online {
 
-int RoomActionWidth(int count, size_t numbers) {
+int RoomActionWidth(int count, size_t numbers, bool zMoves) {
   if (count < 0 || count > 2) return 0;
+  if (zMoves && count > 0 && numbers == static_cast<size_t>(count) * 10) return 10;
   if (numbers == static_cast<size_t>(count) * 9) return 9;
   if (numbers == static_cast<size_t>(count) * 8) return 8;
   return 0;
@@ -224,12 +225,15 @@ uint32_t ArenaFloor(const RoomRules& r, uint32_t battleSeed) {
   return kDefaultArenaFloor;
 }
 
+bool ZMovesPossible(const RoomRules& r) { return RoomRuleSetId(r) == "gen7" && RoomGen57Pokemon(r) && r.team == "save"; }
+
 std::vector<std::string> RoomNeedsFeatures(const RoomRules& r) {
   std::vector<std::string> out;
   if (!r.arena.empty()) out.push_back("arena");
   if (r.format == kCustomFormat || !r.reg.empty()) out.push_back("custom");
   if (r.group > 0) out.push_back("group");
   if (!r.pool.empty()) out.push_back("pool");
+  if (r.zmoves) out.push_back("zmoves");
   return out;
 }
 
@@ -285,7 +289,7 @@ void SetCustom(RoomRules& r, const engine::rulesets::Format& in) {
 }
 
 namespace {
-const std::pair<char, const char*> kFeatureLetters[] = {{'a', "arena"}, {'c', "custom"}, {'g', "group"}, {'p', "pool"}, {'r', "record"}, {'w', "watch"}};
+const std::pair<char, const char*> kFeatureLetters[] = {{'a', "arena"}, {'c', "custom"}, {'g', "group"}, {'p', "pool"}, {'r', "record"}, {'w', "watch"}, {'z', "zmoves"}};
 std::string FeatureLetters(const std::string& names) {
   std::string out;
   for (const auto& f : kFeatureLetters) {
@@ -322,6 +326,7 @@ std::string ExtrasKeyText(const RoomRules& r) {
   if (!r.reg.empty()) o << ";reg=" << r.reg;
   if (!r.arena.empty()) o << ";arena=" << r.arena;
   if (!r.pool.empty()) o << ";pool=" << r.pool;
+  if (r.zmoves) o << ";z=on";
   if (!r.customFormat.empty()) o << ";fmt_text=" << EscapeFormatText(r.customFormat);
   return o.str();
 }
@@ -355,6 +360,7 @@ bool RulesValid(const RoomRules& r, std::string* error) {
     if (!c.empty() && !OneOf(c, {"freeze", "selfko", "dbond", "sonic", "swap"})) return fail("reg: freeze, selfko, dbond, sonic or swap");
   }
   if (!r.arena.empty() && !OneOf(r.arena, {"0", "1", "2", "3", "4", "5", "random"})) return fail("arena must be 0-5 or random");
+  if (r.zmoves && !ZMovesPossible(r)) return fail("z=on needs rs=gen7, the Gen 5-7 Pokemon (gens=3,4,5,6,7) and team=save");
   if (!r.watch.empty() && !OneOf(r.watch, {"seconds", "1", "2", "none"})) return fail("watch must be seconds, 1, 2 or none");
   if (!r.customFormat.empty() && r.format != kCustomFormat) return fail("fmt_text needs format=custom");
   if (r.customFormat.size() > 1500 || r.customFormat.find_first_of("!~\n\r") != std::string::npos) return fail("fmt_text is too long or has a character it can't have");
@@ -396,6 +402,7 @@ bool ParseRules(const std::string& text, RoomRules& out, std::string* error) {
     else if (k == "arena") r.arena = v;
     else if (k == "watch") r.watch = v;
     else if (k == "pool") r.pool = v;
+    else if (k == "z") r.zmoves = v == "on" || v == "1";
     else if (k == "group") { const int g = std::atoi(v.c_str()); r.group = g >= 3 ? std::min(g, 8) : 0; }
     else if (k == "fmt_text") r.customFormat = UnescapeFormatText(v);
     else {
@@ -444,17 +451,19 @@ std::string RulesText(const RoomRules& r, const std::string& edition) {
   if (!r.arena.empty()) o << "; arena: " << r.arena;
   o << "; teams: " << (r.team == "preset" ? "preset teams" : r.team == "save" ? "from a save" : r.team == "free12" ? "free pick, Gen 1-3" : r.team == "draft" ? "snake draft (" + r.draft + ")" : r.team == "offer" ? "random offers (" + r.draft + ")" : RoomGen57Pokemon(r) ? "free pick, Gen 1-7" : "free pick, Gen 1-4");
   if (!r.pool.empty()) o << "; Pokemon pool: " << PoolText(PoolGens(r));
+  if (r.zmoves) o << "; Z-Moves: allowed";
   if (r.group > 0) o << "; a room for up to " << r.group << " people";
   return o.str();
 }
 
 std::vector<uint8_t> EncodeChecked(const Fingerprint& f, bool* fits) {
   bool noLegacy = false;
+  const bool withZ = !f.caps.zdata.empty() && (f.rules.zmoves || (f.rules.ruleSet == RoomRules().ruleSet && f.rules.rs.empty() && f.rules.team == RoomRules().team && f.rules.format.empty()));
   auto build = [&](size_t maxModNames, bool withEx, bool lean = false) {
     std::ostringstream o;
     o << "XDB1\n";
     o << "proto=" << (NeedsExtras(f.rules) ? 3 : NeedsNewProtocol(f.rules) ? 2 : 1) << "\n";
-    o << "cap=" << f.caps.protocol << "\n";
+    o << "cap=" << (f.rules.zmoves && f.caps.protocol == kBattleProtocol ? kZMoveProtocol : f.caps.protocol) << "\n";
     if (!f.caps.version.empty() && !lean) o << "ver=" << f.caps.version << "\n";
     o << "disc=" << f.caps.disc << "\n";
     o << "edition=" << f.caps.edition << "\n";
@@ -474,6 +483,7 @@ std::vector<uint8_t> EncodeChecked(const Fingerprint& f, bool* fits) {
     o << "tables=" << Hex(f.caps.tables) << "\n";
     if (!f.caps.formatsDigest.empty()) o << "fmts=" << f.caps.formatsDigest << "\n";
     if (!f.caps.features.empty()) o << "feat=" << FeatureLetters(f.caps.features) << "\n";
+    if (withZ) o << "zd=" << f.caps.zdata << "\n";
     o << "maxgen=" << f.caps.knownMaxGen << "\n";
     if (f.caps.packFormat >= 2) {
       if (!f.caps.gen57HereLegacy.empty() && !noLegacy) o << "g57here=" << f.caps.gen57HereLegacy << "\n";
@@ -483,6 +493,7 @@ std::vector<uint8_t> EncodeChecked(const Fingerprint& f, bool* fits) {
     if (!f.rules.arena.empty()) o << "r.arena=" << f.rules.arena << "\n";
     if (f.rules.group > 0) o << "r.group=" << f.rules.group << "\n";
     if (!f.rules.pool.empty()) o << "r.pool=" << f.rules.pool << "\n";
+    if (f.rules.zmoves) o << "r.z=1\n";
     if (!f.rules.watch.empty() && !lean) o << "r.watch=" << f.rules.watch << "\n";
     o << "r.rules=" << f.rules.ruleSet << "\n";
     o << "r.items=" << f.rules.items << "\n";
@@ -552,6 +563,7 @@ bool Decode(const std::vector<uint8_t>& blob, Fingerprint& out) {
   f.caps.formatsDigest = get("fmts");
   f.caps.features = FeatureNames(get("feat").substr(0, 26));
   f.caps.cheats = get("cheats") == "1";
+  f.caps.zdata = get("zd").substr(0, 24);
   f.caps.knownMaxGen = kv.count("maxgen") ? std::atoi(get("maxgen").c_str()) : 4;
   f.caps.gen57Here = get("g57here").substr(0, 16);
   f.caps.gen57HereLegacy = f.caps.gen57Here;
@@ -573,6 +585,7 @@ bool Decode(const std::vector<uint8_t>& blob, Fingerprint& out) {
   f.rules.details = get("r.det");
   f.rules.arena = get("r.arena").substr(0, 8);
   f.rules.pool = get("r.pool").substr(0, 16);
+  f.rules.zmoves = get("r.z") == "1";
   { const int g = std::atoi(get("r.group").c_str()); f.rules.group = g >= 3 ? std::min(g, 8) : 0; }
   f.rules.watch = get("r.watch").substr(0, 8);
   if (const std::string fmt = get("r.fmt"); !fmt.empty()) {
@@ -641,8 +654,10 @@ std::string VersionLabel(const Capabilities& c) {
   return "0.7.4 or older";
 }
 
-Verdict Judge(const Capabilities& room, const RoomRules& rules, const Capabilities& mine, bool joiner) {
+Verdict Judge(const Capabilities& roomSent, const RoomRules& rules, const Capabilities& mine, bool joiner) {
   Verdict v;
+  Capabilities room = roomSent;
+  if (rules.zmoves && room.protocol == kZMoveProtocol) room.protocol = kBattleProtocol;
   const std::string they = joiner ? "The room" : "Your friend's game";
   const std::string you = joiner ? "your game" : "theirs";
   if (mine.cheats) {
@@ -723,9 +738,9 @@ Verdict Judge(const Capabilities& room, const RoomRules& rules, const Capabiliti
     const std::set<std::string> have = ModSet(mine.features);
     for (const std::string& need : RoomNeedsFeatures(rules)) {
       if (have.count(need)) continue;
-      const char* what = need == "custom" ? "the host's own rules" : need == "pool" ? "a Pokemon pool of its own" : need == "group" ? "a room for more than two people" : "an arena of its own";
-      const char* rooms = need == "custom" ? "rooms with your own rules" : need == "pool" ? "rooms with a Pokemon pool" : need == "group" ? "rooms for more than two people" : "room arenas";
-      const char* instead = need == "custom" ? "choose a ready-made format." : need == "pool" ? "let the pool follow the room's rules." : need == "group" ? "make a room for two." : "choose a ready-made format and the usual arena.";
+      const char* what = need == "custom" ? "the host's own rules" : need == "pool" ? "a Pokemon pool of its own" : need == "group" ? "a room for more than two people" : need == "zmoves" ? "Z-Moves" : "an arena of its own";
+      const char* rooms = need == "custom" ? "rooms with your own rules" : need == "pool" ? "rooms with a Pokemon pool" : need == "group" ? "rooms for more than two people" : need == "zmoves" ? "rooms with Z-Moves" : "room arenas";
+      const char* instead = need == "custom" ? "choose a ready-made format." : need == "pool" ? "let the pool follow the room's rules." : need == "group" ? "make a room for two." : need == "zmoves" ? "switch the room's Z-Moves off." : "choose a ready-made format and the usual arena.";
       v.refuse.push_back(joiner ? (need == "group" ? std::string("This is a room for more than two people, which this version of the game does not have. Update the game.")
                                                    : std::string("The room uses ") + what + ", which this version of the game does not have. Update the game.")
                                 : std::string("Your friend's game does not know ") + rooms + " (version " + VersionLabel(mine) + "). Ask them to update, or " + instead);
@@ -794,6 +809,18 @@ Verdict Judge(const Capabilities& room, const RoomRules& rules, const Capabiliti
                                   : "Your friend's game checks the Gen 4 pack another way (a different game version, " + VersionLabel(room) + "; yours is " + VersionLabel(mine) +
                                         "). Both players need the same game version for a Gen 4 room.");
       }
+    }
+  }
+  if (rules.zmoves && v.refuse.empty()) {
+    const auto part = [](const std::string& z, bool rows) { const size_t d = z.find('-'); return rows ? (d == std::string::npos ? std::string() : z.substr(d + 1)) : z.substr(0, d); };
+    if (mine.zdata.empty()) {
+      v.refuse.push_back(joiner ? "This room plays with Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page."
+                                : "Your friend's Gen 5-7 pack has no Z-Crystals, which this room's Z-Moves need. Ask them to make it again in the launcher, or switch the room's Z-Moves off.");
+    } else if (part(room.zdata, false) != part(mine.zdata, false)) {
+      v.refuse.push_back(joiner ? "The Z-Moves of your Gen 5-7 pack are not the room's. Both players should make the pack again with the same game version."
+                                : "The Z-Moves of your friend's Gen 5-7 pack are not yours. Both players should make the pack again with the same game version.");
+    } else if (!part(room.zdata, true).empty() && !part(mine.zdata, true).empty() && part(room.zdata, true) != part(mine.zdata, true)) {
+      v.refuse.push_back("The game data of the two games differs in a way the list above does not explain. Both players should use the same game version.");
     }
   }
   {
@@ -923,6 +950,19 @@ void Canonical(const engine::mods::json::Value& v, std::string& out) {
       break;
   }
 }
+}
+
+std::string PackZDigest(const std::filesystem::path& folder) {
+  std::ifstream in(folder / "forms.txt", std::ios::binary);
+  std::set<std::string> lines;
+  for (std::string line; std::getline(in, line);) {
+    while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+    if (line.compare(0, 6, "zitem ") == 0 || line.compare(0, 6, "zmove ") == 0) lines.insert(line);
+  }
+  if (lines.empty()) return std::string();
+  std::string all;
+  for (const std::string& l : lines) all += l + "\n";
+  return Hex(Fnv64(all.data(), all.size())).substr(0, 6);
 }
 
 std::string PackBattleDigest(const std::filesystem::path& folder, bool gen57) {

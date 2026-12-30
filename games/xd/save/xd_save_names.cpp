@@ -5,6 +5,7 @@
 
 #include <port_disc.h>
 
+#include <game/pxdvs/app/esaba/esabaData.h>
 #include <game/pxdvs/app/item/itemData.h>
 #include <game/pxdvs/app/pokemon/pokemonDB.hpp>
 #include <game/pxdvs/app/pokemon/pokemonSeikaku.h>
@@ -190,6 +191,50 @@ bool GameNames::LoadImpl(const std::string& discPath, bool running, std::string&
 }
 
 bool GameNames::Loaded() const { return impl_ != nullptr; }
+
+std::vector<GameNames::SpotRow> GameNames::SpotRows(int spot) const {
+  if (!impl_ || spot < 0 || spot > 2) return {};
+  const auto table = "esabapokemondata_E" + std::to_string(spot + 1);
+  const auto* entries = static_cast<const EsaEntry*>(impl_->Global(table.c_str()));
+  const uint32_t count = impl_->Count((table + "_number").c_str());
+  std::vector<SpotRow> rows;
+  if (!entries || count > 100) return rows;
+  for (uint32_t i = 0; i < count; ++i) {
+    const auto& entry = entries[i];
+    if (entry.prob > 100) return {};
+    rows.push_back({entry.id, entry.minLevel, entry.maxLevel, static_cast<int>(entry.prob), entry.rate});
+  }
+  return rows;
+}
+
+bool GameNames::SpeciesDetails(uint16_t id, SpeciesData& data) const {
+  if (!impl_ || id >= impl_->tables.pokemon_data_number || !impl_->tables.pokemon_data) return false;
+  const auto& row = impl_->tables.pokemon_data[id];
+  auto keys = [](const PokemonData& p) -> std::array<uint32_t, 3> {
+    return {uint32_t(uintptr_t(p.name)), uint32_t(p.typeName), uint32_t(p.doc)};
+  };
+  const auto ids = keys(row);
+  data.editableMessageIds = ids;
+  for (uint32_t i = 1; i < impl_->tables.pokemon_data_number; ++i) {
+    if (i == id) continue;
+    for (const auto key : keys(impl_->tables.pokemon_data[i]))
+      for (auto& editable : data.editableMessageIds)
+        if (editable == key) editable = 0;
+  }
+  for (size_t i = 0; i < ids.size(); ++i) data.text[i] = Message(ids[i]);
+  data.height = row.height;
+  data.weight = row.weight;
+  for (size_t i = 0; i < data.types.size(); ++i) {
+    data.types[i] = row.zokuseiDataId[i];
+    data.abilities[i] = row.tokuseiDataId[i];
+  }
+  const auto& stats = row.basisStatus[0];
+  data.stats = {stats.maxHp, stats.phyAtk, stats.phyDef, stats.speAtk, stats.speDef, stats.nimbleness};
+  for (size_t i = 0; i < data.moves.size(); ++i) data.moves[i] = {row.waza[i].level, row.waza[i].dataId};
+  for (size_t i = 0; i < data.evolutions.size(); ++i)
+    data.evolutions[i] = {row.sinka[i].kind, row.sinka[i].buff, row.sinka[i].pokemonDataId};
+  return true;
+}
 
 void GameNames::SetLiveText(std::function<std::string(uint32_t)> fn) {
   live_ = std::move(fn);

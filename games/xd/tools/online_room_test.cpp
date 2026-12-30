@@ -456,6 +456,8 @@ int main(int argc, char** argv) {
     CHECK(ActionNumbers(z, true) == 10 && ActionNumbers(z) == 0);
     CHECK(RoomActionWidth(1, 10) == 0 && RoomActionWidth(2, 20) == 0);
     CHECK(RoomActionWidth(2, 16) == 8 && RoomActionWidth(2, 18) == 9);
+    CHECK(RoomActionWidth(1, 10, true) == 10 && RoomActionWidth(2, 20, true) == 10 && RoomActionWidth(2, 16, true) == 8 && RoomActionWidth(1, 9, true) == 9);
+    CHECK(RoomActionWidth(3, 30, true) == 0 && RoomActionWidth(1, 11, true) == 0 && RoomActionWidth(2, 10, true) == 0);
     CHECK(ActionNumbers("1 0 8 0 0 0 0 0 0 0") == 9);
   }
 
@@ -538,7 +540,7 @@ int main(int argc, char** argv) {
       fs::remove_all(b, ec);
     }
     {
-    CHECK(kBattleProtocol == 18);
+    CHECK(kBattleProtocol == 18 && kZMoveProtocol == 19);
     Fingerprint cur;
     cur.caps.protocol = kBattleProtocol;
     const std::vector<uint8_t> blob = Encode(cur);
@@ -558,6 +560,12 @@ int main(int argc, char** argv) {
     classic.ruleSet = "classic";
     Capabilities now2 = now;
     CHECK(Judge(now, classic, now2, true).refuse.empty() && Judge(now, classic, now2, false).refuse.empty());
+    for (int previous : {16, 17, 19}) {
+      Capabilities prior = now;
+      prior.protocol = previous;
+      CHECK(Has(Judge(prior, classic, now, true).refuse, "same game version"));
+      CHECK(Has(Judge(now, classic, prior, false).refuse, "same game version"));
+    }
     Capabilities rev4 = now;
     rev4.protocol = 4;
     CHECK(Has(Judge(rev4, classic, now, true).refuse, "same game version") && Has(Judge(now, classic, rev4, false).refuse, "same game version"));
@@ -802,6 +810,64 @@ int main(int argc, char** argv) {
     fresh.gen57Here = "cccc3333dddd4444";
     v = Judge(room, g, fresh, true);
     CHECK(v.Ok() && Has(v.restart, "Gen 4 Pokemon") && Has(v.restart, "Gen 5-7 Pokemon") && NotCuredByRestart(room, g, AfterRoomRestart(fresh, g)).empty());
+  }
+
+  {
+    RoomRules z;
+    std::string why;
+    CHECK(ParseRules("rules=gen4pokemon;rs=gen7;gens=3,4,5,6,7;team=save;z=on", z, &why) && z.zmoves && ZMovesPossible(z));
+    CHECK(ExtrasKeyText(z).find(";z=on") != std::string::npos && RulesText(z).find("Z-Moves") != std::string::npos);
+    RoomRules off = z, bad;
+    off.zmoves = false;
+    CHECK(ExtrasKeyText(off).find(";z=") == std::string::npos);
+    CHECK(!ParseRules("rules=gen4pokemon;rs=gen6;gens=3,4,5,6,7;team=save;z=on", bad, &why));
+    CHECK(!ParseRules("rules=gen4pokemon;rs=gen7;gens=3,4;team=save;z=on", bad, &why));
+    CHECK(!ParseRules("rules=gen4pokemon;rs=gen7;gens=3,4,5,6,7;team=preset;z=on", bad, &why));
+    Fingerprint f;
+    f.rules = z;
+    f.caps.protocol = kBattleProtocol, f.caps.version = "0.10.0", f.caps.features = kThisVersionFeatures, f.caps.zdata = "11223344-55667788";
+    f.caps.ruleSet = "gen4", f.caps.gen4Pack = "aaaa1111bbbb2222+g57cccc3333dddd4444";
+    const std::vector<uint8_t> blob = Encode(f);
+    const std::string text(blob.begin(), blob.end());
+    CHECK(blob.size() <= 400 && text.find("cap=19\n") != std::string::npos && text.find("r.z=1\n") != std::string::npos && text.find("zd=11223344-55667788\n") != std::string::npos);
+    Fingerprint back;
+    CHECK(Decode(blob, back) && back.rules.zmoves && back.caps.protocol == 19 && back.caps.zdata == f.caps.zdata && back.caps.features == kThisVersionFeatures);
+    {
+      Fingerprint g;
+      g.caps = f.caps;
+      g.caps.zdata = "112233-556677", g.caps.gen4Pack = g.caps.gen4PackLegacy = "0123456789abcdef+g570123456789abcdef", g.caps.numbers = "7f", g.caps.tables = 0x0123456789abcdefull;
+      g.caps.formatsDigest = "0123456789abcdef", g.caps.knownMaxGen = 7;
+      const std::vector<uint8_t> gb = Encode(g);
+      Fingerprint got;
+      std::printf("  a guest's blob with both packs: %zu bytes\n", gb.size());
+      CHECK(gb.size() <= 400 && Decode(gb, got) && got.caps.zdata == "112233-556677" && got.caps.version == "0.10.0" && got.caps.protocol == 18 && !got.rules.zmoves);
+    }
+    f.rules = off;
+    const std::vector<uint8_t> offBlob = Encode(f);
+    const std::string offText(offBlob.begin(), offBlob.end());
+    CHECK(offText.find("cap=18\n") != std::string::npos && offText.find("r.z=") == std::string::npos);
+    { Fingerprint decoded; CHECK(Decode(offBlob, decoded)); off = decoded.rules; }
+    z = back.rules;
+    Capabilities room = back.caps, me = f.caps;
+    CHECK(Judge(room, z, me, true).refuse.empty() && Judge(f.caps, z, me, false).refuse.empty());
+    Capabilities old = me;
+    old.version = "0.9.24", old.features = "arena,custom,group,pool,record,watch", old.zdata.clear();
+    CHECK(!Judge(room, z, old, false).Ok() && !Judge(f.caps, z, old, false).Ok());
+    CHECK(Judge(f.caps, off, old, false).refuse.empty() && Judge(old, off, me, true).refuse.empty());
+    Capabilities noCrystals = me, otherTable = me, otherRows = me, notLoaded = me;
+    noCrystals.zdata.clear(), otherTable.zdata = "99999999-55667788", otherRows.zdata = "11223344-00000001", notLoaded.zdata = "11223344";
+    CHECK(Has(Judge(room, z, noCrystals, true).refuse, "no Z-Crystals") && Has(Judge(room, z, otherTable, true).refuse, "not the room's"));
+    CHECK(Has(Judge(room, z, otherRows, true).refuse, "does not explain") && !Has(Judge(room, z, notLoaded, true).refuse, "does not explain"));
+    CHECK(Judge(f.caps, off, noCrystals, true).refuse.empty());
+    {
+      Fingerprint big = f;
+      big.rules = z;
+      big.rules.sleepClause = big.rules.preview = true, big.rules.pick = 3, big.rules.previewSeconds = 90, big.rules.bankSeconds = 420;
+      big.caps.mods = std::string(200, 'm'), big.caps.knownFormats = "gen4_singles:ab12cd34,gen7_singles:ab12cd34";
+      const std::vector<uint8_t> b = Encode(big);
+      Fingerprint got;
+      CHECK(b.size() <= 400 && Decode(b, got) && got.rules.zmoves && got.caps.zdata == big.caps.zdata && got.caps.protocol == 19);
+    }
   }
 
   {

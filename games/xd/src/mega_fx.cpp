@@ -122,6 +122,8 @@ struct Show {
   double tReact = 0, tLink = 0, tBurst = 0;
   CamPose from;
   bool reacted = false;
+  bool zPower = false;
+  double tSkip = 0;
   uint32_t serial = 0;
 };
 std::mutex sLock;
@@ -132,6 +134,15 @@ bool Log() {
   static int on = -1;
   if (on < 0) { const char* e = std::getenv("XD_MEGA_FX_LOG"); on = e != nullptr && e[0] == '1'; }
   return on == 1;
+}
+float ZGlowSeconds() {
+  static float length = 0.f;
+  if (length == 0.f) {
+    const char* e = std::getenv("XD_Z_GLOW");
+    const double v = e != nullptr ? std::atof(e) : 0.;
+    length = v >= .3 && v <= 6. ? static_cast<float>(v) : 2.5f;
+  }
+  return length;
 }
 bool CameraWanted() {
   static int on = -1;
@@ -862,11 +873,16 @@ void Draw() {
   }
   Scene sc;
   const bool have = Gather(sh.fop, sh.trainerSeq, sc);
-  float t = 0.f;
+  float t = 0.f, skip = 1.f;
   bool end = false;
   if (sh.phase == kReact) { t = static_cast<float>(now - sh.tReact); end = t > 9.f; }
   if (sh.phase == kLink) { t = static_cast<float>(now - sh.tLink); end = t > 9.f; }
   if (sh.phase == kBurst) { t = static_cast<float>(now - sh.tBurst); end = t > 2.8f; }
+  if (sh.zPower) {
+    skip = sh.tSkip > 0 ? Clamp01(1.f - static_cast<float>(now - sh.tSkip) / .15f) : 1.f;
+    t *= 1.65f / ZGlowSeconds();
+    end = t > 1.65f || skip <= 0.f;
+  }
   if (sh.phase >= kRise) { t = static_cast<float>(now - sh.tBurst); end = t > (sh.phase == kLeave ? 1.0f : 12.f); }
   if (!have && Log()) {
     V3 mn, mx;
@@ -908,6 +924,12 @@ void Draw() {
     cm.aim = 0.4f + 0.5f * Smooth(t / 1.4f);
     cm.dolly = 0.3f * Smooth((t - 0.5f) / 1.7f);
     cm.orbit = (sh.fop != nullptr ? 1.f : 0.f) * 8.f * Smooth((t - 0.6f) / 1.8f);
+    if (sh.zPower) {
+      const float k = std::min(Smooth(t / 0.3f), Smooth((1.65f - t) / 0.45f)) * skip;
+      cm.aim *= k;
+      cm.dolly *= k;
+      cm.orbit = 0.f;
+    }
   } else {
     const float back = Smooth((t - 0.7f) / 1.6f);
     cm.aim = 0.6f * (1.f - back);
@@ -923,7 +945,7 @@ void Draw() {
     if (partial <= 256 || sFieldsSinceSet >= 3 || !sOverrideOn) {
       M34 o;
       CameraMatrix(cm, o);
-      SetOverride(o, true, sh.phase >= kRise);
+      SetOverride(o, true, sh.phase >= kRise || sh.zPower);
     }
   } else if (!other && !sOverrideOn) {
     M34 id;
@@ -967,7 +989,33 @@ void Draw() {
     if (sc.trainer && p.At(sc.key, &K)) p.dl->AddCircle(K, 8.f * p.s, IM_COL32(0, 255, 0, 255), 16, 2.f);
   }
 
-  if (sh.phase >= kRise) DrawBoss(p, sc, sh, t, C, Rpx);
+  if (sh.zPower) {
+    const float fade = skip * (1.f - Smooth((t - 1.05f) / .6f));
+    ImVec2 wrist;
+    if (!sc.trainer || !p.At(sc.key, &wrist)) wrist = C;
+    const float reach = Smooth(t / .58f);
+    for (int i = 0; i < 2; ++i) {
+      ImVec2 last = wrist;
+      for (int j = 1; j <= 32; ++j) {
+        const float u = reach * j / 32.f;
+        const float wave = std::sin(u * 6.283185f) * (i ? 1.f : -1.f);
+        ImVec2 v(wrist.x + (C.x - wrist.x) * u, wrist.y + (C.y - wrist.y) * u + wave * Rpx * .38f);
+        const float a = fade * (1.f - Smooth((t - .4f) / .35f));
+        p.dl->AddLine(last, v, Rgba(1.f, .65f, .06f, a * .42f), 7.f * p.s);
+        p.dl->AddLine(last, v, Rgba(1.f, .96f, .66f, a), 2.f * p.s);
+        last = v;
+      }
+    }
+    Sparkles(p, wrist, 24.f * p.s, t, skip * (1.f - reach), 39);
+    const float charge = skip * Smooth((t - .25f) / .4f);
+    for (int i = 0; i < 4; ++i) {
+      const float u = Clamp01((t - .36f - i * .09f) / .83f);
+      const float r = Rpx * (.18f + 1.22f * EaseOut(u));
+      p.dl->AddCircle(C, r, Rgba(1.f, .77f, .15f, charge * (1.f - u) * .68f), 64, p.s * (7.f - 5.f * u));
+    }
+    Sparkles(p, C, Rpx * 1.2f, t, charge * fade, 151);
+    p.dl->AddRectFilled(ImVec2(0, 0), size, Rgba(1.f, .89f, .48f, skip * .44f * Clamp01(1.f - std::abs(t - .58f) * 6.f)));
+  } else if (sh.phase >= kRise) DrawBoss(p, sc, sh, t, C, Rpx);
   else if (UsumWanted()) DrawUsum(p, sc, sh, t, C, Rpx, Rs, tint, primal);
   else DrawBeta(p, sc, sh, t, C, Rpx, Rs, tint, primal);
   p.dl->PopClipRect();
@@ -1544,6 +1592,23 @@ void Begin(void* fop) {
   sShow.reacted = true;
   sShow.phase = kReact;
   if (Log()) std::fprintf(stderr, "[mega fx] begin at %.3f (trainer model %s)\n", sShow.tReact, sShow.trainerSeq != nullptr ? "found" : "not found");
+}
+
+void ZPower(void* fop) {
+  if (!Enabled() || !fop) return;
+  Begin(fop);
+  std::lock_guard<std::mutex> l(sLock);
+  sShow.zPower = true;
+  sShow.phase = kLink;
+  sShow.tLink = GameNow();
+}
+
+void SkipZ() {
+  std::lock_guard<std::mutex> l(sLock);
+  if (sShow.zPower && sShow.phase == kLink && sShow.tSkip == 0 && GameNow() - sShow.tLink > .1) {
+    sShow.tSkip = GameNow();
+    if (Log()) std::fprintf(stderr, "[mega fx] Z glow skipped after %.2f s\n", sShow.tSkip - sShow.tLink);
+  }
 }
 
 void Charge(void* fop, int primal) {

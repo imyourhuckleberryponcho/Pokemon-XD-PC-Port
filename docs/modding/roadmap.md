@@ -14,7 +14,7 @@
 
 ## Pokémon, moves and items
 
-- A tool that makes a Pokémon model in the game's format. Today a model comes from the game's own files or from a converter.
+- Retargeting custom clips between different skeletons. [Models](pokemon-model.md) can already generate weights for an unrigged or differently rigged mesh using a game base and its motions.
 - Changing the inside of a move animation (particles, camera path, sounds). Mixing the three pieces of existing animations works today.
 - The Pokémon's big body picture in menus for a new species. It uses the copy's picture today.
 - More than 4096 new Pokémon, moves or items (raised from 1024 in 0.7.1). The limit comes from the spare rows in the game's tables, and the port follows when that number is raised.

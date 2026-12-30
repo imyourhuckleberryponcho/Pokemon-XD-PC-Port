@@ -175,6 +175,7 @@ void PortXD_HeapCheckFrame(void);
 void PortXD_ShadersFrame(void);
 void PortXD_TaskStacksInit(void);
 void PortXD_ParticleCheckInit(void);
+void PortXD_RoomEffectsFrame(void);
 void PortXD_ParticleCheckFrame(void);
 void PortXD_SpeedupsFrame(void);
 void PortXD_ReplayPacingInit(void);
@@ -303,7 +304,20 @@ static int sShotCount, sShotNext;
 static const char* sShotDir;
 static bool sShotExit;
 void PortXD_ScreenshotTo(void* hwnd, const char* folder, uint32_t field, uint32_t gameFrame);
+#if defined(__linux__) || defined(__APPLE__)
+bool PortXD_ScriptedScreenshotsPending(void);
+#endif
 void PortInput_StopRecording(void);
+static void exit_after_shots(void) {
+  fprintf(stderr, "[games/xd] XD_SHOT_EXIT: last picture taken\n");
+  PortInput_StopRecording();
+  fflush(stdout);
+  fflush(stderr);
+#if defined(__linux__) || defined(__APPLE__)
+  PortLog_Flush();
+#endif
+  _Exit(0);
+}
 static int compare_u32(const void* a, const void* b) {
   const uint32_t x = *(const uint32_t*)a, y = *(const uint32_t*)b;
   return x < y ? -1 : x > y;
@@ -342,13 +356,9 @@ static void take_due_shots(void) {
   while (sShotNext < sShotCount && sShotFrames[sShotNext] <= frame) {
     sShotNext++;
   }
-  if (sShotNext >= sShotCount && sShotExit) {
-    fprintf(stderr, "[games/xd] XD_SHOT_EXIT: last picture taken\n");
-    PortInput_StopRecording();
-    fflush(stdout);
-    fflush(stderr);
-    _Exit(0);
-  }
+#if !defined(__linux__) && !defined(__APPLE__)
+  if (sShotNext >= sShotCount && sShotExit) exit_after_shots();
+#endif
 }
 
 static void present_extra(void) {
@@ -393,6 +403,9 @@ static void frame_hook(void) {
     PortFrameRate_AfterBegin();
   }
   PortXD_GamePictureFrame();
+#if defined(__linux__) || defined(__APPLE__)
+  if (sShotExit && sShotCount > 0 && sShotNext >= sShotCount && !PortXD_ScriptedScreenshotsPending()) exit_after_shots();
+#endif
   PortXD_HeapCheckFrame();
   PortXD_ShadersFrame();
   PortXD_DevMenuFrame();
@@ -411,6 +424,7 @@ static void frame_hook(void) {
   PortMenu_Frame(handle_events);
   PortXD_PlaythroughFrame();
   PortXD_SpeedupsFrame();
+  PortXD_RoomEffectsFrame();
   PortXD_ParticleCheckFrame();
   PortXD_SavestateFrame();
 }

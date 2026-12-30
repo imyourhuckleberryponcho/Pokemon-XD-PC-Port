@@ -4,6 +4,7 @@
 #include "xd_challenges.h"
 
 #include "data/xd_battle_defs.h"
+#include "battle_replay.h"
 #include "xd_forms.h"
 #include "xd_zmoves.h"
 #include "xd_gen_rules.h"
@@ -1499,7 +1500,9 @@ bool PortCommand(uint8_t id) {
     Run run;
     run.user = atk; run.other = def; run.move = move;
     const xb::AbilityDef* ab = AbilityOf(atk);
-    RunBlocks(it->second->effects, run, ab != nullptr && ab->removesSecondary && id == kCmdAfter);
+    const bool spark = move == 720 && def != nullptr && xd::z::ActiveMove(atk, move).signature;
+    if (!spark || fightOutPokemonGetTokuseiDataId(def) != 0x13) RunBlocks(it->second->effects, run, ab != nullptr && ab->removesSecondary && id == kCmdAfter);
+    if (spark && std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] Stoked Sparksurfer: target paralysed %d, ability %u\n", fightOutPokemonIsJoutaiDataId(def, 5), unsigned(fightOutPokemonGetTokuseiDataId(def)));
     return false;
   }
   case kCmdTraceStart: case kCmdTraceFail: case kCmdTraceEnd: {
@@ -1604,6 +1607,10 @@ int FormulaPower(int formula, void* atk, void* def) {
 }
 
 uint16_t PowerOf(uint16_t waza, uint16_t power, void* attacker, void* defender) {
+  if (const int z = xd::z::ActiveMove(attacker, waza).power) {
+    if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] damage calculation: move %u power %d\n", waza, z);
+    return static_cast<uint16_t>(z);
+  }
   const auto it = sMoves.find(waza);
   if (it == sMoves.end() || (it->second->power.empty() && it->second->powerFormula == 0 && it->second->special == 0)) return 0;
   int32_t p = power != 0 ? power : wazaDB_GetIryoku(waza);
@@ -1702,9 +1709,24 @@ void StrongSync(void* leaving, bool say);
 int32_t Damage(void* attacker, void* defender, uint16_t waza, uint16_t type, int32_t damage) {
   if (sLoaded && attacker != nullptr && defender != nullptr && damage > 0) {
     if (const int g = MvGambitHp(attacker, waza); g > 0) return g;
-    if (MvMinimizeBonus(defender, waza)) damage *= 2;
+    if (MvMinimizeBonus(defender, waza)) {
+      damage *= 2;
+      if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] move %u: the target is minimized: damage %d\n", waza, damage);
+    }
   }
-  if (!sLoaded || attacker == nullptr || defender == nullptr || damage <= 2) return damage;
+  if (!sLoaded || attacker == nullptr || defender == nullptr) return damage;
+  if (waza == 718 && xd::z::ActiveMove(attacker, waza).signature) {
+    void* p = fightOutPokemonGetPokemonPtr(defender);
+    if (!p || damage <= 0 || xd::forms::DisguiseIntact(defender)) return 0;
+    const int hp = pokemon_GetHp(p);
+    const int hit = hp * 3 / 4;
+    if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] Guardian of Alola: HP %d, takes %d\n", hp, hit);
+    return std::max(1, fightOutPokemonIsJoutaiDataId(defender, 0x2B) ? hit / 4 : hit);
+  }
+  if (damage <= 2) {
+    const auto z = xd::z::ActiveMove(attacker, waza);
+    return damage == 2 && z.move && !z.bonus && !z.statusResult && fightOutPokemonIsJoutaiDataId(defender, 0x2B) ? 1 : damage;
+  }
   if (xd::forms::DisguiseIntact(defender) && wazaDB_GetIryoku(waza) > 0) return 0;
   if (const int terrain = TerrainNow()) {
     const uint16_t ty = type;
@@ -1728,6 +1750,17 @@ int32_t Damage(void* attacker, void* defender, uint16_t waza, uint16_t type, int
   }
   const xb::AbilityDef* a = AbilityOf(attacker);
   const xb::AbilityDef* d = AbilityOf(defender);
+  const auto z = xd::z::ActiveMove(attacker, waza);
+  if (z.move && !z.bonus && !z.statusResult && damage > 0 && fightOutPokemonIsJoutaiDataId(defender, 0x2B)) {
+    const int full = damage;
+    damage = std::max(1, damage / 4);
+    if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] Protect reduced %d to %d\n", full, damage);
+  }
+  if (fightOutPokemonGetTokuseiDataId(attacker) == 233 && xd::z::Enabled() && Effect(type, defender) >= 8) {
+    const int before = damage;
+    damage = Scale(damage, 125);
+    if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] Neuroforce: %d -> %d\n", before, damage);
+  }
   if (a == nullptr && d == nullptr) return damage;
   Cx atk;
   atk.holder = attacker; atk.other = defender; atk.move = waza; atk.type = type;
@@ -1761,7 +1794,13 @@ uint8_t Accuracy(uint16_t waza, uint8_t avg) {
   }
   if (sLoaded && avg == 0) {
     const auto nit = sMoves.find(waza);
-    if (nit != sMoves.end() && nit->second->special != 0 && wazaDB_GetIryoku(waza) > 0) return 255;
+    if (nit != sMoves.end() && wazaDB_GetIryoku(waza) > 0) {
+      if (nit->second->special != 0 || xd::z::GuardMove(Target(0x11), waza).signature) return 255;
+      const bool sure = xd::replay::SureHits();
+      static int told = 0;
+      if (told++ < 6) Log(sure ? "never misses: " : "never misses, but this battle keeps the rule of 0.9.24: it misses: ", nit->second->name);
+      if (sure) { xd::replay::SureHitUsed(); return 255; }
+    }
   }
   if (sLoaded && avg != 0 && avg < 255) {
     void* atk = Target(0x11);
@@ -2264,7 +2303,8 @@ bool BreaksProtect(void* mover, uint16_t move) {
   return it != sMoves.end() && it->second->special == kSpBreakProtect && MonOf(mover).charging == 0;
 }
 bool GuardPasses(void* attacker, void* defender, uint16_t move) {
-  (void)attacker;
+  const auto z = xd::z::GuardMove(attacker, move);
+  if (z.move && !z.bonus && !z.statusResult) return true;
   if (!sLoaded || defender == nullptr || move == 0) return false;
   const int kind = MonOf(defender).protect;
   if (kind < 4) return false;
@@ -2277,9 +2317,27 @@ bool GuardPasses(void* attacker, void* defender, uint16_t move) {
   default: return status;
   }
 }
+int SignatureKind(uint16_t move) {
+  if (move != 743) return 0;
+  void* user = Target(0x11);
+  if (user == nullptr || !xd::z::GuardMove(user, move).signature) return 0;
+  void* p = fightOutPokemonGetPokemonPtr(user);
+  if (p == nullptr) return 0;
+  auto staged = [](int stat, int stage) { return stage >= 6 ? stat * (stage - 4) / 2 : stat * 2 / (8 - stage); };
+  const int atk = staged(pokemon_GetPhyAtk(p), fightOutPokemonBiosGetAbicntPhyAtk(static_cast<uint8_t*>(user)));
+  const int spa = staged(pokemon_GetSpeAtk(p), fightOutPokemonBiosGetAbicntSpeAtk(static_cast<uint8_t*>(user)));
+  static const bool log = std::getenv("XD_Z_LOG") != nullptr;
+  if (log) std::fprintf(stderr, "[z] Light That Burns the Sky: Attack %d, Sp. Atk %d: %s\n", atk, spa, atk > spa ? "physical" : "special");
+  return atk > spa ? 1 : 2;
+}
 bool MoveIgnoresAbility(void* attacker) {
   if (!sLoaded || attacker == nullptr) return false;
-  const auto it = sMoves.find(fightOutPokemon_GetUseWazaDataId(attacker));
+  const auto move = fightOutPokemon_GetUseWazaDataId(attacker);
+  if (move >= 743 && move <= 745 && xd::z::GuardMove(attacker, move).signature) {
+    if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] move %u ignores defender ability\n", move);
+    return true;
+  }
+  const auto it = sMoves.find(move);
   return it != sMoves.end() && (it->second->special == kSpIgnoreAbility || it->second->special == kSpCoreEnforcer);
 }
 
@@ -2662,6 +2720,11 @@ bool WazaEndHook() {
       fightFloor_SetAppointPokemonPtr(nullptr, other);
     }
   }
+  if (void* user = Target(0x11); user != nullptr && xd::z::TakeEndBoost(user) && Alive(user)) {
+    EnsureInstalled();
+    for (int i = 1; i <= 5; ++i) ChangeStat(user, i, 1);
+    std::fprintf(stderr, "[z] boosts after the hits: stages %d %d %d %d %d\n", StageGet(user, 0), StageGet(user, 1), StageGet(user, 2), StageGet(user, 3), StageGet(user, 4));
+  }
   if (sLoaded) { MvMoveEnded(Target(0x11)); CheckBerry(Target(0x12)); CheckBerry(Target(0x11)); SymbiosisCheck(Target(0x12)); SymbiosisCheck(Target(0x11)); }
   if (sPendingSwitch == nullptr) {
     if (sSwitchKeepAtk != nullptr) {
@@ -2700,6 +2763,23 @@ bool WazaEndHook() {
   return true;
 }
 
+static void SignatureField(void* attacker, uint16_t move) {
+  const int before = TerrainNow();
+  if (move == 723) {
+    sTerrain = 3;
+    sTerrainEnd = sLastTurn + 4;
+    Say(sMsgTerrain[3], attacker);
+  }
+  if (move == 747 && TerrainNow()) {
+    const int old = sTerrain;
+    sTerrain = 0;
+    sTerrainEnd = -1;
+    Say(sMsgTerrainEnd[old], attacker);
+  }
+  if (move == 748) xd::z::BoostAtEnd(attacker);
+  if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] signature move %u: field before %d, after %d\n", move, before, TerrainNow());
+}
+
 void HitAfter(void* attacker, void* defender) {
   FlushDrops();
   StrongSync(nullptr, true);
@@ -2718,15 +2798,26 @@ void HitAfter(void* attacker, void* defender) {
     const auto it = sBlockScript.find(&sDisguiseHurt);
     HurtWith(defender, std::max<uint32_t>(1, fightOutPokemonMaxHpWaruValue(defender, 8)), it == sBlockScript.end() ? -1 : it->second, false);
     if (Alive(defender)) xd::forms::DisguiseBust(defender);
+    if (const uint16_t used = fightOutPokemon_GetUseWazaDataId(attacker); xd::z::FirstSignatureHit(attacker, used)) {
+      SignatureField(attacker, used);
+    }
     sDealt = 0;
     return;
   }
-  if (!sLoaded || attacker == nullptr || defender == nullptr || attacker == defender || sDealtTo != defender || sDealt <= 0) return;
+  if (!sLoaded || attacker == nullptr || defender == nullptr || attacker == defender || sDealtTo != defender) return;
+  if (sDealt <= 0) {
+    const uint16_t used = fightOutPokemon_GetUseWazaDataId(attacker);
+    if (sDealt == kDealtToSubstitute && xd::z::FirstSignatureHit(attacker, used)) { Tick(); EnsureInstalled(); SignatureField(attacker, used); }
+    return;
+  }
   Tick();
   EnsureInstalled();
   const uint16_t move = fightOutPokemon_GetUseWazaDataId(attacker);
   void* pk = fightOutPokemonGetPokemonPtr(defender);
   const bool ko = pk != nullptr && pokemon_GetHp(pk) == 0;
+  if (xd::z::FirstSignatureHit(attacker, move)) {
+    SignatureField(attacker, move);
+  }
   using xd::helditems::Kind;
   const auto held = xd::helditems::ActiveFor(defender);
   if (held == Kind::AirBalloon) {
@@ -2910,6 +3001,48 @@ void ChosenMove(void* fop, uint16_t move) {
   if (it->second->needsPhysicalHit && !m.shellArmed) { m.shellArmed = true; m.shellHit = false; }
 }
 
+static void CommitZChoice() {
+  if (!xd::z::Enabled()) return;
+  void* attacker = Target(0x11);
+  if (!attacker) return;
+  const uint16_t move = fightOutPokemon_GetUseWazaDataId(attacker);
+  const auto z = xd::z::Launch(attacker, move);
+  if (z.signature && move == 722) {
+    for (int i = 1; i <= 5; ++i) ChangeStat(attacker, i, 2);
+  }
+  if (z.bonus || (z.signature && move == 722)) {
+    constexpr int stats[] = {1, 2, 4, 5, 3, 6, 7};
+    if (z.bonus >= 1 && z.bonus <= 21) ChangeStat(attacker, stats[(z.bonus - 1) / 3], 1 + (z.bonus - 1) % 3);
+    else if (z.bonus == 22) {
+      for (int i = 1; i <= 5; ++i) ChangeStat(attacker, i, 1);
+    } else if (z.bonus == 25) {
+      if (fightOutPokemonCheckWriteJoutaiDataId(attacker, 0x0F) == 2)
+        fightOutPokemonWriteJoutaiDataId(attacker, 0x0F, 0);
+    } else if (z.bonus == 26) {
+      for (int i = 0; i < 7; ++i) if (StageGet(attacker, i) < 6) StageSet(attacker, i, 6);
+    } else if (z.bonus == 27 || (z.bonus == 30 && HasType(attacker, 7))) {
+      HealWith(attacker, HealAmount(attacker, 1000), -1, true);
+    } else if (z.bonus == 28) {
+      xd::z::HealNext(attacker);
+    } else if (z.bonus == 29) {
+      void* side = reinterpret_cast<SideFn>(&fightTargetGetPtrAsNowFightType)(2, attacker);
+      if (side && fightSideCheckWriteJoutaiDataId(side, 0x4D) == 2)
+        fightSideWriteJoutaiDataId(side, 0x4D, fightTargetGetTragetPtrToRelativeHostSideFightTargetId(attacker, fightFloor_GetFightType(0)));
+    } else if (z.bonus == 30) {
+      ChangeStat(attacker, 1, 1);
+    }
+    std::fprintf(stderr, "[z] stages %d %d %d %d %d %d %d\n", StageGet(attacker, 0), StageGet(attacker, 1),
+                 StageGet(attacker, 2), StageGet(attacker, 3), StageGet(attacker, 4), StageGet(attacker, 5), StageGet(attacker, 6));
+  }
+}
+
+extern "C" {
+void WS_ATTACK_MESSAGE();
+void WS_PP_DEC();
+void PortXD_ZAttackMessage() { CommitZChoice(); WS_ATTACK_MESSAGE(); }
+void PortXD_ZSpendPP() { CommitZChoice(); WS_PP_DEC(); }
+}
+
 void MoveStarting(void* attacker, uint16_t move) {
   if (!sLoaded || attacker == nullptr) return;
   sPbSecond = false; sPbNoSecond = false;
@@ -2957,6 +3090,7 @@ void Appear(void* p) {
   m = Mon();
   m.fop = p;
   m.entry = sLastTurn;
+  if (xd::z::TakeHealing(p)) HealWith(p, HealAmount(p, 1000), -1, true);
   m.berryNoted = IsBerry(fightOutPokemon_GetUsedItemDataId(p));
   m.prevItem = fightOutPokemonGetSoubiItemDataId(p);
   if (sRules != nullptr && sRules->weather != 0 && !sRuleWeatherDone) {

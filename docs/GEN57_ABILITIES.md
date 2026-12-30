@@ -8,7 +8,7 @@ Gen 1-3 abilities (1-75) are the game's own and are not listed. What the summary
 built / partial (games/xd/src/gen57_pack.cpp `Implemented`),
 "Its effect isn't in the game yet." for a missing one with a Gen 5-7 rule set, "No effect with the XD rules." with the rules off.
 
-Totals: built 149, missing 1, none 1, partial 5
+Totals: built 150, none 1, partial 5
 
 | No. | Ability | Status | Note | Pokemon |
 |---|---|---|---|---|
@@ -131,7 +131,7 @@ Totals: built 149, missing 1, none 1, partial 5
 | 194 | Emergency Exit | built | the same as Wimp Out (in the games the two abilities differ only in name; no other difference is known, 0.9.8) | Golisopod |
 | 195 | Water Compaction | built |  | Sandygast, Palossand |
 | 196 | Merciless | built |  | Mareanie, Toxapex |
-| 197 | Shields Down | built | Minior: Core form at half HP or less, Meteor form above it; the Meteor form takes no status problems (0.9.8) | Minior, Minior (Core), Minior (Orange Meteor), Minior (Yellow Meteor), Minior (Green Meteor), Minior (Blue Meteor), Minior (Indigo Meteor), Minior (Violet Meteor) |
+| 197 | Shields Down | built | Minior: Core form at half HP or less, Meteor form above it; the Meteor form takes no status problems (0.9.8) | Minior, Minior (Core), Minior (Orange Meteor), Minior (Yellow Meteor), Minior (Green Meteor), Minior (Blue Meteor), Minior (Indigo Meteor), Minior (Violet Meteor), Minior (Core Orange), Minior (Core Yellow), Minior (Core Green), Minior (Core Blue) and 2 more |
 | 198 | Stakeout | built |  | Yungoos, Gumshoos |
 | 199 | Water Bubble | built | the burn is stopped only for extra effects of moves | Dewpider, Araquanid |
 | 200 | Steelworker | built |  | Dhelmise |
@@ -167,4 +167,4 @@ Totals: built 149, missing 1, none 1, partial 5
 | 230 | Full Metal Body | built |  | Solgaleo |
 | 231 | Shadow Shield | built |  | Lunala |
 | 232 | Prism Armor | built |  | Necrozma, Necrozma (Dusk Mane), Necrozma (Dawn Wings) |
-| 233 | Neuroforce | missing | no Pokemon has it here: Ultra Necrozma (its only owner) is a battle-only form the pack does not make (Ultra Burst needs Z-moves) | (none) |
+| 233 | Neuroforce | built | With Gen 7 Z-Moves, Ultra Necrozma deals 25% more damage on super effective hits after Ultra Burst. | Necrozma (Ultra) |

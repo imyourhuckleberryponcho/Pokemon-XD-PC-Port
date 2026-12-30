@@ -63,8 +63,19 @@ struct StarterPlan {
 constexpr uint32_t kStarterEevee = 0x85;
 constexpr uint32_t kStarterEeveeMoves[4] = {0x21, 0x27, 0x2C, 0x1C};
 
+struct EvolutionPlan {
+  struct Entry {
+    uint16_t from = 0, to = 0;
+    uint16_t now = 0;
+  };
+  bool on = false;
+  uint32_t fallbacks = 0;
+  std::vector<Entry> entries;
+};
+
 struct Result {
   engine::randomizer::ModOutput mod;
+  EvolutionPlan evolutions;
   StarterPlan starter;
   TextFix text;
   std::string code;

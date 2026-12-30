@@ -482,6 +482,21 @@ std::vector<Definition> StandardSettings() {
               false, false)
           .Preference()
           .Implemented(),
+      D::Bool("gameplay.pc_box_grid", C::Gameplay, "PC box grid",
+              "On the PC's Pokemon Storage screen the X button shows every box at once, each as a small copy of the box with its "
+              "Pokemon's pictures. Pick one with the d-pad and press A to go to that box, B to stay where you are. With more than "
+              "eight boxes (the More PC boxes option or a mod) the boxes are shown smaller. It only moves the screen between "
+              "boxes and never changes a box. The game's own use of X on that screen (switching quick mode) is taken over while it is on; Y still switches it.",
+              false, true)
+          .OriginalNote("the PC screen exactly as the GameCube game has it; X switches quick mode there.")
+          .Implemented(),
+      D::Bool("gameplay.move_category_icons", C::Gameplay, "Physical / special signs",
+              "In the battle's move menu a small sign follows every move's name: a red-orange burst for a physical move, a blue swirl "
+              "for a special move and a grey disc for a move that does no damage. The sign shows what the battle will really use, so it "
+              "follows the Physical/special split and the rule set of your playthrough. Only a drawing: nothing in the battle changes.",
+              false, false)
+          .OriginalNote("the move menu exactly as the GameCube game has it.")
+          .Implemented(),
       D::Bool("gameplay.fast_forward", C::Gameplay, "Fast-forward key",
               "While the fast-forward key is held (Tab at first, or the right stick pressed in; Controls page), the "
               "whole game runs faster (Fast-forward speed) and its sound plays sped up. Only the waiting gets "

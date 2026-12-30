@@ -300,6 +300,20 @@ void make_gen57_forms_data(const DataOptions& o, const Plan& plan, const ModelRe
     item_rows.push_back(it);
     form_lines.push_back("charm Alola Charm");
   }
+  std::vector<int> crystals{797};
+  for (int i = 776; i <= 794; ++i) crystals.push_back(i);
+  for (int i = 798; i <= 806; ++i) crystals.push_back(i);
+  crystals.push_back(835);
+  for (int i = 921; i <= 926; ++i) crystals.push_back(i);
+  for (int i : crystals) form_lines.push_back("zitem " + std::to_string(i) + "|" + u.item_name(i, "en"));
+  for (int i = 1; i <= 728; ++i) {
+    const auto& m = u.move(i);
+    if (!m.z_base && !m.z_status) continue;
+    const int row = i <= 354 ? i : i + 20;
+    const int result = m.z_base ? m.z_base + 20 + (m.category == 2) : 0;
+    form_lines.push_back("zmove " + std::to_string(row) + " " + std::to_string(m.type) + " " +
+                         std::to_string(result) + " " + std::to_string(m.z_power) + " " + std::to_string(m.z_status));
+  }
   for (int li = 0; li < 6; li++) {
     const std::string lg = kLangs[li], dl = kDumpLang[li];
     const std::string folder = lg == "us" ? "data" : "data_" + lg;
@@ -390,6 +404,25 @@ void make_gen57_forms_data(const DataOptions& o, const Plan& plan, const ModelRe
     top.set("add", add);
     fs::create_directories(pack + "/" + folder);
     pf.write(folder + "/03_forms.json", top.dump(1, false));
+    Json zitems = Json::object(), zadd = Json::object(), ztop = Json::object();
+    for (int id : crystals) {
+      Json item = Json::object(), text = Json::object();
+      text.set("name", Json(shown(u.item_name(id, dl))));
+      text.set("doc", Json(desc_text(u.lines(dl, 39).at(id))));
+      item.set("text", text);
+      item.set("copy", Json(stone_copy));
+      item.set("coupon", Json(id == 797 ? 0 : stone_coupon));
+      item.set("price", Json(0));
+      if (id == 797) {
+        item.set("kind", Json(5));
+        item.set("important", Json(1));
+        item.set("field_03", Json(0));
+      }
+      zitems.set(u.item_name(id, "en"), item);
+    }
+    zadd.set("items", zitems);
+    ztop.set("add", zadd);
+    pf.write(folder + "/93_zitems.json", ztop.dump(1, false));
     if (!plate_items.o.empty()) {
       Json padd = Json::object(), ptop = Json::object();
       padd.set("items", plate_items);

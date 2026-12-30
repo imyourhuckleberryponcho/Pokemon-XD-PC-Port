@@ -189,9 +189,11 @@ void Drive(PADStatus* status, int menuId, bool titleOpen, int select) {
     if (++sSteer % 8 == 1) pad->button |= select < target ? PAD_BUTTON_DOWN : PAD_BUTTON_UP;
     return;
   }
+  static uint32_t pressBegan = 0;
+  if (sPressed == 0) pressBegan = PortVI_GetFlipCount();
   if (sPressed < 3) {
     pad->button |= PAD_BUTTON_A;
-    sPressed++;
+    if (sPressed < 2 || PortVI_GetFlipCount() - pressBegan >= 3) sPressed++;
     if (sIntent == Intent::NewGame) sNewGamePressed = true;
     if (sPressed == 3) sPressEndedAt = PortVI_GetFlipCount();
     return;

@@ -219,7 +219,7 @@ out.write("x", "y")
   {
     Fixture f("api");
     check(!RunCode(f, "need_make_api(99)").ok, "a script that needs a newer make interface stops");
-    check(kMakeApi == 6 && RunCode(f, "assert(MAKE_API == 6)\nneed_make_api(6)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(5)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(4)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(3)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(2)\nout.write('x', 'y')").ok, "make interface 6 is offered and 1 / 2 scripts still run");
+    check(kMakeApi == 6 && RunCode(f, "assert(MAKE_API == 6 and type(model.apply_skin) == 'function' and type(model.retarget) == 'function')\nneed_make_api(6)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(5)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(4)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(3)\nout.write('x', 'y')").ok && RunCode(f, "need_make_api(2)\nout.write('x', 'y')").ok, "make interface 6 is offered and 1 / 2 scripts still run");
     check(RunCode(f, "need_make_api(5)\nlocal l = texture.list('x.fsys', 'garbage')\nout.write('n', tostring(#l))").ok, "texture.list of bytes that are no archive gives an empty list");
     Env e = f.MakeEnv("out.write('x', 'y')");
     e.makeApi = kMakeApi + 1;

@@ -14,6 +14,7 @@
 #include <iterator>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -1767,6 +1768,120 @@ int run_selftest(const em::DataCatalog& cat) {
       } else {
         check(ok9 && k9.tmDamaging <= 2 && k9.tutorDamaging == 0 && moveTables(r9) != moveTables(r10),
               "move kinds (XG): an older code still makes what it made (TMs " + std::to_string(k9.tmDamaging) + " damaging / " + std::to_string(k9.tmStatus) + " status)");
+      }
+    }
+  }
+  {
+    uint32_t good = 0, runs = 0;
+    for (uint64_t seed : {1u, 2u, 3u, 4u, 5u, 6u}) {
+      er::Settings off;
+      xr::ApplyStyle(off, xr::Style::Classic);
+      off.seed = seed;
+      off.Set(sc, "shops", 1 + static_cast<uint32_t>(seed % 3));
+      er::Settings on = off;
+      on.Set(sc, "shops.balls", 1);
+      on.Set(sc, "shops.vending", static_cast<uint32_t>(seed % 2));
+      on.Set(sc, "items.tm_places", 1);
+      xr::Result a, b, plain;
+      const bool made = xr::Generate(cat, read_disc_entry, on, a, error) && xr::Generate(cat, read_disc_entry, on, b, error) && xr::Generate(cat, read_disc_entry, off, plain, error);
+      runs++;
+      bool tmPlaces = false;
+      for (const std::string& l : a.mod.spoiler) tmPlaces = tmPlaces || l.rfind("TM place:", 0) == 0;
+      const auto x = a.mod.tables.find("item_waza_machine_no"), y = plain.mod.tables.find("item_waza_machine_no");
+      const bool tmTable = (x == a.mod.tables.end()) == (y == plain.mod.tables.end()) && (x == a.mod.tables.end() || x->second == y->second);
+      if (made && a.code == b.code && a.mod.ToJson("x") == b.mod.ToJson("x") && a.code.rfind("XDR17-", 0) == 0 && plain.code.rfind("XDR17-", 0) != 0 && tmPlaces && tmTable &&
+          a.mod.ToJson("x") != plain.mod.ToJson("x")) good++;
+    }
+    check(good == runs, "code 17, 6 seeds: same code = same game, an older code is no version 17, TM places move TMs but the TM table stays: " + std::to_string(good) + " of " + std::to_string(runs));
+  }
+  {
+    const xr::StarterBase* base = PortXD_IsXG() ? &xr::kXGStarterBase : nullptr;
+    using SetList = std::vector<std::pair<const char*, uint32_t>>;
+    const em::DataTable* table = cat.FindTable("pokemon_data");
+    std::vector<uint8_t> tableBytes;
+    check(table != nullptr && !table->places.empty() && read_disc_entry(table->places[0].archive, table->places[0].entry, tableBytes), "code 18: the species table is read");
+    const auto discValue = [&](uint32_t row, const char* name, uint32_t el = 0) {
+      for (const auto& f : table->fields) {
+        if (f.name == name) return em::ReadDataField(tableBytes.data() + table->places[0].offset + row * table->entrySize, f, el);
+      }
+      return 0u;
+    };
+    struct Case { const char* name; SetList set; };
+    std::vector<Case> cases = {{"disc", {}}, {"Gen 1 only", {{"gens_2", 1}, {"gens_3", 1}}}, {"Gen 2 only", {{"gens_1", 1}, {"gens_3", 1}}}, {"legendaries any", {{"legendaries", 2}}}};
+    const bool packs = !sGen4Pack.empty(), packs57 = packs && !sGen57Pack.empty();
+    if (packs) cases.push_back({"Gen 4", {{"gen4", 1}}});
+    if (packs57) {
+      cases.push_back({"Gen 4-7", {{"gen4", 1}, {"gen57", 1}}});
+      cases.push_back({"Gen 5 only", {{"gen4", 1}, {"gen57", 1}, {"gens_1", 1}, {"gens_2", 1}, {"gens_3", 1}, {"gens_4", 1}, {"gens_6", 1}, {"gens_7", 1}}});
+      cases.push_back({"Gen 4-7, legendaries any", {{"gen4", 1}, {"gen57", 1}, {"legendaries", 2}}});
+    }
+    for (const Case& c : cases) {
+      for (uint32_t mode : {1u, 2u}) {
+        uint32_t good = 0, runs = 0, least = ~0u, most = 0, fallbacks = 0;
+        std::string why;
+        std::set<uint32_t> targets;
+        for (uint64_t seed = 1; seed <= 12; seed++) {
+          er::Settings off;
+          xr::ApplyStyle(off, xr::Style::Classic);
+          off.seed = seed * 7919;
+          off.Set(sc, "shadow.lugia_dex_order", 1);
+          for (const auto& [id, v] : c.set) off.Set(sc, id, v);
+          er::Settings on = off;
+          on.Set(sc, "evolutions", mode);
+          xr::Result a, b, plain;
+          if (!xr::Generate(cat, read_disc_entry, off, plain, error, base)) continue;
+          runs++;
+          if (!xr::Generate(cat, read_disc_entry, on, a, error, base) || !xr::Generate(cat, read_disc_entry, on, b, error, base)) {
+            why = error;
+            continue;
+          }
+          std::string bad;
+          const auto& list = a.evolutions.entries;
+          const auto same = [](const xr::EvolutionPlan::Entry& x, const xr::EvolutionPlan::Entry& y) { return x.from == y.from && x.to == y.to && x.now == y.now; };
+          if (!a.evolutions.on || plain.evolutions.on || !plain.evolutions.entries.empty()) bad = "the plan is on / off where it must not be";
+          if (a.code.rfind("XDR18-", 0) != 0 || plain.code.rfind("XDR18-", 0) == 0) bad = "the code's version";
+          if (a.code != b.code || !std::equal(list.begin(), list.end(), b.evolutions.entries.begin(), b.evolutions.entries.end(), same)) bad = "two runs of one code differ";
+          std::map<uint32_t, std::vector<uint32_t>> disc, now;
+          std::set<uint32_t> evolves, evolved;
+          for (const auto& e : list) disc[e.from].push_back(e.to), now[e.from].push_back(e.now), evolves.insert(e.from), evolved.insert(e.to), targets.insert(e.now);
+          const uint32_t rows = table->count;
+          for (uint32_t x = 1; x < rows; x++) {
+            for (uint32_t k = 0; k < 5; k++) {
+              const uint32_t to = discValue(x, "sinka.pokemonDataId", k);
+              if (to == 0 || discValue(x, "sinka.kind", k) == 0 || discValue(x, "numPokemon") == 0) continue;
+              if (std::count(disc[x].begin(), disc[x].end(), to) != 1) bad = "evolution " + std::to_string(x) + " -> " + std::to_string(to) + " is not in the list once";
+            }
+          }
+          std::function<bool(uint32_t, uint32_t, std::map<uint32_t, std::vector<uint32_t>>&, int)> reaches = [&](uint32_t x, uint32_t goal, auto& next, int depth) {
+            if (depth > 60) return true;
+            for (uint32_t y : next[x]) if (y == goal || reaches(y, goal, next, depth + 1)) return true;
+            return false;
+          };
+          uint32_t shorter = 0;
+          for (const auto& e : list) {
+            const std::string who = std::to_string(e.from) + " -> " + std::to_string(e.now);
+            if (e.now == e.from || e.now == 0) bad = who + ": itself";
+            if (reaches(e.from, e.now, disc, 0) || reaches(e.now, e.from, disc, 0)) bad = who + ": its own family";
+            if (std::count(now[e.from].begin(), now[e.from].end(), e.now) != 1) bad = who + ": two branches alike";
+            if (reaches(e.from, e.from, now, 0)) bad = who + ": a circle";
+            if (e.now < rows && (discValue(e.now, "numPokemon") == 0 || e.now == 413 || e.now == 414)) bad = who + ": a placeholder";
+            if (mode == 2 && !evolves.count(e.to) && evolves.count(e.now)) bad = who + ": not a last stage";
+            if (mode == 2 && evolves.count(e.to) && !(evolves.count(e.now) && evolved.count(e.now))) shorter++;
+          }
+          if (shorter != a.evolutions.fallbacks) bad = "a middle stage became another stage";
+          fallbacks += shorter;
+          if (a.mod.ToJson("x") != plain.mod.ToJson("x")) bad = "another part of the game changed";
+          if (static_cast<size_t>(std::count_if(a.mod.spoiler.begin(), a.mod.spoiler.end(), [](const std::string& l) { return l.rfind("Evolution: ", 0) == 0; })) != list.size()) bad = "the spoiler log does not name every evolution";
+          least = std::min(least, static_cast<uint32_t>(list.size())), most = std::max(most, static_cast<uint32_t>(list.size()));
+          if (bad.empty()) good++;
+          else why = bad;
+        }
+        if (runs == 0) {
+          std::printf("--   code 18, %s: not possible on this disc (the option off neither): %s\n", c.name, error.c_str());
+          continue;
+        }
+        check(good == runs, std::string("code 18, ") + c.name + ", " + (mode == 1 ? "random" : "same stage") + ": " + std::to_string(good) + " of " + std::to_string(runs) + " seeds, " + std::to_string(least) + ".." +
+                                std::to_string(most) + " evolutions, " + std::to_string(targets.size()) + " different results, " + std::to_string(fallbacks) + " shortened lines" + (why.empty() ? "" : ": " + why));
       }
     }
   }

@@ -7,6 +7,13 @@
 #include <cstdarg>
 #include <cstdio>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace launcher::modtools {
 
 namespace em = engine::mods;
@@ -45,14 +52,98 @@ std::string WhereText(const mc::Finding& f) {
 
 int sFindingRow = 0;
 
-void FindingRow(const std::string& text, ImVec4 color, float width) {
+bool FindingRow(const std::string& text, ImVec4 color, float width, bool selected = false) {
   ImGui::PushID(sFindingRow++);
   const ImVec2 size = ImGui::CalcTextSize(text.c_str(), nullptr, false, width);
   const ImVec2 at = ImGui::GetCursorScreenPos();
-  ImGui::Selectable("##finding", false, 0, ImVec2(0, size.y));
+  const bool activated = ImGui::Selectable("##finding", selected, 0, ImVec2(0, size.y));
   ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), at, ImGui::ColorConvertFloat4ToU32(color), text.c_str(),
                                       nullptr, width);
   ImGui::PopID();
+  return activated;
+}
+
+fs::path RoomFindingFolder(const fs::path& root, const mc::Finding& f) {
+  if (f.code.rfind("room-", 0) != 0 || f.file.empty()) return {};
+  std::error_code ec;
+  const fs::path project = fs::canonical(root, ec);
+  if (ec) return {};
+  const fs::path folder = fs::weakly_canonical((project / fs::path(f.file)).parent_path(), ec);
+  if (ec) return {};
+  const fs::path relative = folder.lexically_relative(project);
+  if (relative.empty() || *relative.begin() == "..") return {};
+  return fs::is_directory(folder, ec) ? folder : project;
+}
+
+bool PlainEntry(const fs::path& path, fs::file_type type) {
+  std::error_code ec;
+  if (fs::symlink_status(path, ec).type() != type || ec) return false;
+#ifdef _WIN32
+  const DWORD attributes = GetFileAttributesW(path.c_str());
+  if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+#endif
+  return true;
+}
+
+bool MissingEntry(const fs::path& path) {
+  std::error_code ec;
+  return fs::symlink_status(path, ec).type() == fs::file_type::not_found &&
+      (!ec || ec == std::errc::no_such_file_or_directory);
+}
+
+bool ImportPath(const fs::path& path) {
+  if (path.empty() || path.has_root_path()) return false;
+  std::vector<fs::path> parts;
+  for (const auto& part : path) {
+    if (part.empty() || part == "." || part == ".." || !mc::UnsafeNameReason(part.string()).empty()) return false;
+    parts.push_back(part);
+  }
+  if (parts.size() != 4 || parts[0] != "rooms" || parts[2] != "parts") return false;
+  const auto ext = Lower(parts.back().extension().string());
+  return ext == ".png" || ext == ".glb";
+}
+
+bool PlainDirectories(fs::path base, const fs::path& relative, bool create = false) {
+  if (!PlainEntry(base, fs::file_type::directory)) return false;
+  for (const auto& part : relative) {
+    base /= part;
+    if (create && MissingEntry(base)) {
+      std::error_code ec;
+      fs::create_directory(base, ec);
+      if (ec) return false;
+    }
+    if (!PlainEntry(base, fs::file_type::directory)) return false;
+  }
+  return true;
+}
+
+struct ImportRoots {
+  fs::path project, parent, backup;
+};
+
+ImportRoots CleanupRoots(const fs::path& modsFolder, const fs::path& folder, const std::string& id) {
+  if (modsFolder.empty() || id.empty() ||
+      id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos) return {};
+  std::error_code ec;
+  const auto mods = fs::absolute(modsFolder, ec).lexically_normal();
+  if (ec || Lower(mods.filename().string()) == "room_cleanup_backups" || !PlainEntry(mods, fs::file_type::directory)) return {};
+  const auto project = fs::absolute(folder, ec).lexically_normal();
+  if (ec || project.parent_path() != mods || !PlainEntry(project, fs::file_type::directory)) return {};
+  const auto parent = fs::canonical(mods.parent_path(), ec);
+  if (ec) return {};
+  return {parent / mods.filename() / project.filename(), parent, fs::path("room_cleanup_backups") / mods.filename() / project.filename() / id};
+}
+
+std::error_code MoveImport(const fs::path& from, const fs::path& to) {
+#ifdef _WIN32
+  if (MoveFileW(from.c_str(), to.c_str())) return {};
+  return {static_cast<int>(GetLastError()), std::system_category()};
+#else
+  std::error_code ec;
+  fs::create_hard_link(from, to, ec);
+  if (!ec && !fs::remove(from, ec) && !ec) ec = std::make_error_code(std::errc::no_such_file_or_directory);
+  return ec;
+#endif
 }
 
 }
@@ -149,7 +240,12 @@ void Tools::PackTo(const std::string& id, const std::string& zipPath) {
 void Tools::Start(const Job& job) {
   if (thread_.joinable()) thread_.join();
   busy_ = true;
-  Log(std::string(job.kind == Kind::Pack ? "pack " : job.kind == Kind::BeforeOn ? "check before switching on " : "check ") + job.id);
+  const char* action = "check ";
+  if (job.kind == Kind::Pack) action = "pack ";
+  if (job.kind == Kind::BeforeOn) action = "check before switching on ";
+  if (job.kind == Kind::BackupImports) action = "back up imports for ";
+  if (job.kind == Kind::RestoreImports) action = "restore imports for ";
+  Log(std::string(action) + job.id);
   thread_ = std::thread([this, job] { Run(job); });
 }
 
@@ -160,6 +256,7 @@ void Tools::Run(Job job) {
   options.folder = job.folder;
   options.rules = host_.rules;
   options.modsFolder = host_.modsFolder;
+  if (job.kind == Kind::BackupImports || job.kind == Kind::RestoreImports) RunImportAction(result, options);
   em::LoadOptions load;
   bool opened = false;
   const std::string disc = host_.discPath ? host_.discPath() : std::string();
@@ -208,15 +305,112 @@ void Tools::Run(Job job) {
     }
     fs::remove_all(pack.outDir, ec);
   } else {
-    result.report = mc::CheckMod(options);
+    result.report = job.kind == Kind::BeforeOn ? mc::CheckBeforeOn(options) : mc::CheckMod(options);
   }
   if (opened && host_.closeDisc) host_.closeDisc();
+  if (job.kind != Kind::BeforeOn) ReadImportChoices(result);
   {
     std::lock_guard<std::mutex> lock(mutex_);
     result_ = std::move(result);
   }
-  busy_ = false;
   serial_++;
+  busy_ = false;
+}
+
+std::optional<Tools::ImportStamp> Tools::StampImport(const fs::path& file) {
+  if (!PlainEntry(file, fs::file_type::regular)) return std::nullopt;
+  std::error_code ec;
+  const auto size = fs::file_size(file, ec);
+  if (ec) return std::nullopt;
+  const auto modified = fs::last_write_time(file, ec);
+  if (ec) return std::nullopt;
+  return ImportStamp{size, modified};
+}
+
+void Tools::ReadImportChoices(Result& result) const {
+  const auto roots = CleanupRoots(host_.modsFolder, result.job.folder, result.job.id);
+  if (roots.project.empty() || !result.report.manifestOk || result.report.manifest.id != result.job.id) return;
+  if (result.report.Count(mc::Severity::Problem) == 0) {
+    for (const auto& finding : result.report.findings) {
+      if (finding.code != "room-part-cleanup") continue;
+      const fs::path relative(finding.file);
+      if (!ImportPath(relative) || !PlainDirectories(roots.project, relative.parent_path())) continue;
+      if (const auto stamp = StampImport(roots.project / relative)) result.movable.emplace(finding.file, *stamp);
+    }
+  }
+  if (!PlainDirectories(roots.parent, roots.backup)) return;
+  const auto backup = roots.parent / roots.backup;
+  std::error_code ec;
+  for (fs::recursive_directory_iterator it(backup, ec), end; !ec && it != end; it.increment(ec)) {
+    if (it.depth() >= 3 || !PlainEntry(it->path(), fs::file_type::directory)) it.disable_recursion_pending();
+    const auto relative = it->path().lexically_relative(backup);
+    if (!ImportPath(relative)) continue;
+    if (const auto stamp = StampImport(it->path())) result.backedUp.emplace(relative.generic_string(), *stamp);
+  }
+}
+
+void Tools::RunImportAction(Result& result, const mc::Options& options) {
+  const bool restore = result.job.kind == Kind::RestoreImports;
+  result.report = mc::CheckMod(options);
+  ReadImportChoices(result);
+  const auto roots = CleanupRoots(host_.modsFolder, result.job.folder, result.job.id);
+  const auto& available = restore ? result.backedUp : result.movable;
+  const auto backup = roots.parent / roots.backup;
+  const auto& from = restore ? backup : roots.project;
+  const auto& to = restore ? roots.project : backup;
+  const auto sourceReady = [&](const fs::path& path) {
+    return restore ? PlainDirectories(roots.parent, roots.backup / path.parent_path())
+                   : PlainDirectories(roots.project, path.parent_path());
+  };
+  const auto destinationReady = [&](const fs::path& path, bool create) {
+    return restore ? PlainDirectories(roots.project, path.parent_path(), create)
+                   : PlainDirectories(roots.parent, roots.backup / path.parent_path(), create);
+  };
+  for (const auto& [path, stamp] : result.job.imports) {
+    const auto current = available.find(path);
+    if (current == available.end() || current->second != stamp ||
+        !sourceReady(path) || !destinationReady(path, true) || !MissingEntry(to / path)) {
+      result.cleanupMessages.push_back(Fmt(Tr("No files moved. The import changed, is in use, or its destination is unavailable: %s"), path.c_str()));
+      result.movable.clear();
+      result.backedUp.clear();
+      return;
+    }
+  }
+  for (const auto& [path, stamp] : result.job.imports) {
+    if (!sourceReady(path) || !destinationReady(path, false) || StampImport(from / path) != stamp || !MissingEntry(to / path)) {
+      result.cleanupMessages.push_back(Fmt(Tr("Stopped because the import or destination changed: %s"), path.c_str()));
+      break;
+    }
+    const auto error = MoveImport(from / path, to / path);
+    if (error) {
+      result.cleanupMessages.push_back(Fmt(Tr("Stopped at %s: %s"), path.c_str(), error.message().c_str()));
+      break;
+    }
+    result.cleanupMessages.push_back(Fmt(restore ? Tr("Restored: %s") : Tr("Moved to backup: %s"), path.c_str()));
+  }
+  result.movable.clear();
+  result.backedUp.clear();
+}
+
+bool Tools::QueueImportAction(bool restore) {
+  if (busy_.load()) return false;
+  const auto& selection = restore ? selectedBackups_ : selectedImports_;
+  if (selection.empty()) return false;
+  Job job;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    job = result_.job;
+    job.imports.clear();
+    const auto& available = restore ? result_.backedUp : result_.movable;
+    for (const auto& path : selection) {
+      const auto file = available.find(path);
+      if (file == available.end()) return false;
+      job.imports.insert(*file);
+    }
+  }
+  job.kind = restore ? Kind::RestoreImports : Kind::BackupImports;
+  Start(job);
+  return true;
 }
 
 void Tools::Poll() {
@@ -224,7 +418,10 @@ void Tools::Poll() {
   seen_ = serial_.load();
   std::lock_guard<std::mutex> lock(mutex_);
   const Result& r = result_;
+  selectedImports_.clear();
+  selectedBackups_.clear();
   Log("done: " + r.job.id + ": " + Verdict(r.report) + (r.job.kind == Kind::Pack ? (r.packed ? " packed" : " not packed") : ""));
+  for (const auto& message : r.cleanupMessages) Log(message);
   if (r.job.kind == Kind::BeforeOn) {
     const bool readable = r.report.Count(mc::Severity::Problem) + r.report.Count(mc::Severity::Warning) > 0 || r.report.Count(mc::Severity::Note, mc::Category::Safety) > 0;
     if (!readable) {
@@ -264,10 +461,70 @@ void Tools::DoStep(const std::string& verb, const std::string& arg, bool& ok) {
     const std::string what = Lower(arg);
     if (what == "on") answer_ = 1;
     else if (what == "close" || what == "keep") answer_ = 2;
+    else if (what == "move-imports") ok = QueueImportAction(false);
+    else if (what == "restore-imports") ok = QueueImportAction(true);
+    else if (what.starts_with("select-import=") || what.starts_with("select-backup=")) {
+      const bool restore = what.starts_with("select-backup=");
+      const auto path = arg.substr(arg.find('=') + 1);
+      std::lock_guard<std::mutex> lock(mutex_);
+      const auto& available = restore ? result_.backedUp : result_.movable;
+      ok = !busy_.load() && available.contains(path);
+      if (ok) (restore ? selectedBackups_ : selectedImports_).insert(path);
+    }
     else ok = false;
   } else {
     ok = false;
   }
+}
+
+void Tools::DrawImportChoices(const Result& result, const launcher::modupd::Ui& ui) {
+  std::map<std::string, std::vector<std::string>> imports;
+  for (const auto& finding : result.report.findings) {
+    if (finding.code == "room-part-unused" || finding.code == "room-part-duplicate") imports[finding.file].push_back(finding.text);
+  }
+  for (const auto& [path, stamp] : result.movable) imports.try_emplace(path);
+  if (imports.empty() && result.backedUp.empty() && result.cleanupMessages.empty()) return;
+  for (const auto& message : result.cleanupMessages) ImGui::TextWrapped("%s", message.c_str());
+  if (!ImGui::CollapsingHeader(Tr("Review unused and duplicate imports"),ImGuiTreeNodeFlags_DefaultOpen)) return;
+  ImGui::TextWrapped("%s", Tr("Select imports to move to a backup outside the mods directory. Restore backed-up imports here."));
+  ImGui::BeginDisabled(Busy());
+  const auto toggle = [](const std::string& path, std::set<std::string>& selected, bool enabled) {
+    ImGui::PushID(path.c_str());
+    ImGui::BeginDisabled(!enabled);
+    bool checked = selected.contains(path);
+    if (ImGui::Checkbox("##picked", &checked)) {
+      if (checked) selected.insert(path);
+      else selected.erase(path);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", path.c_str());
+    ImGui::PopID();
+  };
+  if (ImGui::BeginChild("##cleanup", ImVec2(0, 170 * ui.scale), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened)) {
+    if (!imports.empty()) ui.heading(Tr("Project imports"));
+    for (const auto& [path, reasons] : imports) {
+      const bool movable = result.movable.contains(path) && !result.backedUp.contains(path);
+      toggle(path, selectedImports_, movable);
+      for (const auto& reason : reasons) ui.dimText(reason);
+      if (!movable) ui.dimText(Tr("Unavailable for cleanup"));
+    }
+    if (!result.backedUp.empty()) {
+      ImGui::PushID("backups");
+      ui.heading(Tr("Backed-up imports"));
+      for (const auto& [path, stamp] : result.backedUp) toggle(path, selectedBackups_, true);
+      ImGui::PopID();
+    }
+  }
+  ImGui::EndChild();
+  ImGui::BeginDisabled(selectedImports_.empty());
+  if (ImGui::Button(Tr("Move selected to backup"))) QueueImportAction(false);
+  ImGui::EndDisabled();
+  ImGui::SameLine();
+  ImGui::BeginDisabled(selectedBackups_.empty());
+  if (ImGui::Button(Tr("Restore selected"))) QueueImportAction(true);
+  ImGui::EndDisabled();
+  ImGui::EndDisabled();
 }
 
 void Tools::Draw(const launcher::modupd::Ui& ui) {
@@ -275,6 +532,7 @@ void Tools::Draw(const launcher::modupd::Ui& ui) {
     ImGui::OpenPopup("###modtool");
     openWindow_ = false;
     windowOpen_ = true;
+    selectedRoomFolder_.clear();
   }
   if (!windowOpen_) return;
   Result r;
@@ -291,6 +549,12 @@ void Tools::Draw(const launcher::modupd::Ui& ui) {
   }
   const bool closeScript = ui.closeNow ? ui.closeNow() : false;
   const mc::Report& report = r.report;
+  if(selectedRoomFolder_.empty()) {
+    for(const auto& finding:report.findings) if(finding.severity==mc::Severity::Problem) {
+      selectedRoomFolder_=RoomFindingFolder(r.job.folder,finding);
+      if(!selectedRoomFolder_.empty()) break;
+    }
+  }
   const bool problems = report.Count(mc::Severity::Problem) > 0;
   const bool isOn = r.job.kind == Kind::BeforeOn;
   bool closeIt = false, switchOn = false;
@@ -331,19 +595,25 @@ void Tools::Draw(const launcher::modupd::Ui& ui) {
   ImGui::PopTextWrapPos();
 
   if (!report.support.empty()) ui.dimText(Fmt(Tr("Works with: %s"), em::SupportText(report.support, false).c_str()));
+  if (!isOn) DrawImportChoices(r, ui);
 
   const auto section = [&](mc::Category cat, mc::Severity sev, const char* heading, ImVec4 color) {
     std::vector<const mc::Finding*> list;
     for (const mc::Finding& f : report.findings) {
-      if (f.category == cat && f.severity == sev) list.push_back(&f);
+      if (f.category == cat && f.severity == sev && f.code != "room-part-cleanup") list.push_back(&f);
     }
     if (list.empty()) return;
     ui.heading(heading);
     std::stable_sort(list.begin(), list.end(), [](const mc::Finding* a, const mc::Finding* b) { return a->file < b->file; });
-    for (const mc::Finding* f : list) FindingRow(WhereText(*f), color, ImGui::GetContentRegionAvail().x - 6 * ui.scale);
+    for (const mc::Finding* f : list) {
+      if (FindingRow(WhereText(*f), color, ImGui::GetContentRegionAvail().x - 6 * ui.scale))
+        selectedRoomFolder_ = RoomFindingFolder(r.job.folder, *f);
+    }
   };
   const bool anything = !report.findings.empty() || !report.permissions.empty();
-  if (anything && ImGui::BeginChild("##findings", ImVec2(wrap, std::min(360.0f * ui.scale, 40 * ui.scale + 26 * ui.scale * (report.findings.size() + report.permissions.size() + 4))),
+  const bool cleanup=!r.movable.empty() || !r.backedUp.empty() || !r.cleanupMessages.empty();
+  const float reportHeight=cleanup?std::clamp(ImGui::GetMainViewport()->WorkSize.y-555*ui.scale,100*ui.scale,245*ui.scale):360*ui.scale;
+  if (anything && ImGui::BeginChild("##findings", ImVec2(wrap, std::min(reportHeight, 40 * ui.scale + 26 * ui.scale * (report.findings.size() + report.permissions.size() + 4))),
                                     ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened)) {
     sFindingRow = 0;
     section(mc::Category::Safety, mc::Severity::Problem, Tr("Safety problems"), ui.bad);
@@ -384,6 +654,10 @@ void Tools::Draw(const launcher::modupd::Ui& ui) {
     std::string text = report.Format();
     if (r.job.kind == Kind::Pack) text += "\n" + r.pack.Format();
     ImGui::SetClipboardText(text.c_str());
+  }
+  if (!selectedRoomFolder_.empty() && host_.openFolder) {
+    ImGui::SameLine();
+    if (ImGui::Button(Tr("Show finding folder"))) host_.openFolder(selectedRoomFolder_);
   }
   if (r.job.kind == Kind::Pack && r.packed && host_.openFolder) {
     ImGui::SameLine();

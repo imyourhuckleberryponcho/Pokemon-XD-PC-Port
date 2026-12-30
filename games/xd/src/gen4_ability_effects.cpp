@@ -3,6 +3,7 @@
 #include "xd_gen4_abilities.h"
 #include "xd_mod_battle.h"
 #include "xd_gen_rules.h"
+#include "xd_zmoves.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -892,7 +893,9 @@ void fightSeqFightOutPokemonTokuseiCheckAppear(void* p) {
 void PortXD_Gen4CriticalCheck(void) {
   if (On()) xd::rulegen::SetCritTable();
   void* attacker = fightTargetGetPtrAsNowFightType(0x11, 0);
-  if (!On() || attacker == nullptr || Ab(attacker) != kSuperLuck) {
+  const bool lucky = On() && attacker != nullptr && Ab(attacker) == kSuperLuck;
+  const bool volt = attacker != nullptr && fightOutPokemon_GetUseWazaDataId(attacker) == 739 && xd::z::ActiveMove(attacker, 739).signature;
+  if (!lucky && !volt) {
     WS_CRITICAL_CHECK();
     if (xd::modbattle::Active()) xd::modbattle::AfterCritical();
     return;
@@ -905,7 +908,7 @@ void PortXD_Gen4CriticalCheck(void) {
   const uint16_t seq = wazaDB_GetSeqId(move);
   uint32_t score = (fightOutPokemonIsJoutaiDataId(attacker, 0xF) == 1 ? 2u : 0u) + (seq == 0x2B) + (seq == 0x4B) + (seq == 200) +
                    (seq == 0xD1) + (item == 0x29) + (item == 0x3F && species == 0x71 ? 2u : 0u) + (item == 0x42 && species == 0x53 ? 2u : 0u);
-  score += 1;
+  score += (lucky ? 1u : 0u) + (volt ? 2u : 0u);
   const uint32_t top = static_cast<uint32_t>(fight_waza_critical_data_number - 1);
   if (score > top) score = top;
   const uint16_t t = Ab(target);
@@ -913,12 +916,13 @@ void PortXD_Gen4CriticalCheck(void) {
     const uint16_t rnd = HSD_Rand();
     const uint8_t den = fightWazaCriticalDataBiosGetBunbo(fightWazaCriticalDataBiosGetPtr(static_cast<uint16_t>(score)));
     fightWaza_SetCritical(fw, (den != 0 && rnd % den == 0) ? 2 : 1);
-    std::fprintf(stderr, "[gen4] ability: Super Luck: critical stage %u, 1 in %u, roll %u -> %s\n", score, den, rnd % (den ? den : 1),
+    std::fprintf(stderr, "[gen4] %s: critical stage %u, 1 in %u, roll %u -> %s\n", volt ? "10,000,000 Volt Thunderbolt" : "ability: Super Luck", score, den, rnd % (den ? den : 1),
                  (den != 0 && rnd % den == 0) ? "critical" : "no");
   } else {
     fightWaza_SetCritical(fw, 1);
   }
   fightSeq_NextWazaSeq(1);
+  if (volt && xd::modbattle::Active()) xd::modbattle::AfterCritical();
 }
 
 uint8_t fightSeqAttackPokemonJoutaiCheck(void) {

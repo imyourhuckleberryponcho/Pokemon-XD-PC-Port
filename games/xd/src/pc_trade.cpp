@@ -1,5 +1,6 @@
 #include "script_ext.h"
 #include "xd_pc_trade.h"
+#include "xd_gen4.h"
 #include "xd_pc_boxes.h"
 #include "xd_shiny.h"
 #include "i18n.h"
@@ -195,7 +196,7 @@ class LiveTrader : public xd::trade::Trader {
                                  : "PC box " + std::to_string(at.box + 1) + ", place " + std::to_string(at.slot + 1);
     uint8_t kind = 0;
     xd::save::Pokemon asReceived = incoming;
-    const uint16_t to = TradeEvolution(*cfg_.rules, asReceived, kind);
+    const uint16_t to = xd::gen4::RandomEvolution(asReceived.species, TradeEvolution(*cfg_.rules, asReceived, kind));
     if (to != 0 && to < cfg_.rules->species.size() && cfg_.rules->species[to].exists) {
       result_.evolved = true;
       result_.evolvedFrom = Name(incoming.species);

@@ -215,6 +215,12 @@ uint8_t* PortDisc_ReaderReadFile(PortDiscReader* reader, const char* path, size_
   return reader != nullptr ? ReadFromPartition(reader->partition, path, size) : nullptr;
 }
 
+void PortDisc_ReaderListFiles(PortDiscReader* reader, PortDiscFileCallback callback, void* user) {
+  if (!reader || !reader->partition || !callback) return;
+  ListState state{callback, user, {}};
+  nod_partition_iterate_fst(reader->partition, &list_entry, &state);
+}
+
 uint8_t* PortDisc_ReaderDol(PortDiscReader* reader, size_t* size) {
   NodPartitionMeta meta{};
   if (reader == nullptr || reader->partition == nullptr || nod_partition_meta(reader->partition, &meta) != NOD_RESULT_OK || meta.raw_dol.data == nullptr) {

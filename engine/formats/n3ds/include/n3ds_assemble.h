@@ -62,6 +62,7 @@ struct ConvertInfo {
   pbr::WriteReport report;
   int step = 0;
   bool kept_left_out = false;
+  bool own_light = false;
   bool iris2 = false;
   struct Shiny {
     bool done = false;

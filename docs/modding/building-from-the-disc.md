@@ -103,6 +103,8 @@ hero on the world map's bike: `scene` and `body` are model files' bytes (from `d
 joint-tree names inside them (`"bike_hizuki"`, `"mana_0000"`). It answers the fitted scene's bytes, to write with `out.write`. More Player
 Models uses it for its riders (`tools/mods/hero-looks/make/make.luau`).
 
+`model.apply_skin(base, skin)` (same interface) applies a local `.skin` recipe, made by the `pokemon_model` tool, to a Pokemon's base model: `base` and `skin` are the files' bytes, and it answers the new model's bytes, to write with `out.write`. See [pokemon-model.md](pokemon-model.md).
+
 ### The plan language of `tiga.edit`
 
 A plan holds no game data: the instructions to put into a room's script and the new words. First line `plan 1`; then `text <name> <words>`,
@@ -187,3 +189,7 @@ holds the player's hero model, `model.retarget` for the bodies, the battle model
 faces, `out.write` for everything. It makes the same bytes as the old maker program (proof: the made folder compared file by file; the pictures differ only
 where the graphics card's two runs differ). The script holds the hero tables (which body, which battle model, the texture names); the port holds only the
 generic builders.
+
+### Apply a local model skin
+
+In a make script, `model.apply_skin(base, skin)` takes the original PKX bytes and the skin recipe bytes and returns PKX bytes. For example, `out.write("models/pebble.pkx", model.apply_skin(base, mod.read("make/pebble.skin")))`. See [Models](pokemon-model.md).

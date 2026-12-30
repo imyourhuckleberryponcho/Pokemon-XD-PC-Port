@@ -561,7 +561,7 @@ struct Built {
   double scale = 0;
   bool eyes_ties = false;
   ConvertInfo::Shiny shiny;
-  bool iris2 = false;
+  bool iris2 = false, own_light = false;
 };
 
 Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts& opts, const Logger& log, double step) {
@@ -778,6 +778,10 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
   for (auto& e : gfi::iris_plan(gm, texs, opts)) for (auto& n : e.second) baked_iris.insert(n);
   if (!baked_iris.empty()) log("INFO: iris plates painted into the eye picture");
   m.images = mi.images;
+  gfi::GlowLook glow;
+  if (!opts.fx) glow = gfi::glow_look(gm, texs);
+  B.own_light = glow.own_light;
+  if (glow.own_light) log("INFO: a body made of light: drawn unlit");
   for (size_t k = 0; k < gm.materials.size(); k++) {
     const GfMaterial& mt = gm.materials[k];
     pbr::Material ma;
@@ -798,6 +802,11 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
       } else if (ma.draw_class == "xlu") {
         tx.flags = 0x00230010;
         ma.rendermode = 0x60002015;
+      }
+      if (glow.tints.count(mt.name)) ma.rendermode = (ma.rendermode & ~3u) | 2u;
+      if (glow.own_light) {
+        ma.rendermode &= ~4u;
+        tx.flags = (tx.flags & ~0x000F0000u) | 0x00040000u;
       }
       ma.textures.push_back(tx);
     } else {
@@ -886,6 +895,8 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
       if (baked_iris.count(mt.name)) continue;
       if (gfi::is_effect_layer(mt)) continue;
       const GfVerts& V = sm.verts;
+      auto tint_at = glow.tints.find(mt.name);
+      const std::array<double, 3>* tint = tint_at == glow.tints.end() ? nullptr : &tint_at->second;
       const GfCoord* co = gfi::colour_coord(mt);
       std::vector<std::array<double, 2>> uv;
       bool has_uv = false;
@@ -967,6 +978,16 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
         vt.pos = {pv[0] * bk, pv[1] * bk, pv[2] * bk};
         vt.nrm = nv;
         vt.uv = uvv;
+        if (tint) {
+          double al = 1.0;
+          for (auto& f : sm.fixed) if (f.first == "col") al = f.second[3];
+          if (V.has("col")) { const Arr& c = V.get("col"); al = c.cols > 3 ? c.at((int)v, 3) : 1.0; }
+          al = al < 0.0 ? 0.0 : al > 1.0 ? 1.0 : al;
+          std::vector<int> cl;
+          for (int k = 0; k < 3; k++) cl.push_back((int)std::nearbyint(255.0 * (1.0 - al * (1.0 - (*tint)[k]))));
+          cl.push_back(255);
+          vt.color = cl;
+        }
         vt.weights = wq;
         me.verts.push_back(vt);
       }
@@ -1560,6 +1581,7 @@ std::vector<uint8_t> convert(const Species& sp, const std::vector<uint8_t>& xd_b
       info->scale = B.scale;
       info->shiny = B.shiny;
       info->iris2 = B.iris2;
+      info->own_light = B.own_light;
       info->report = rep;
       info->kept_left_out = !extras.empty() && !kept;
     }
@@ -1653,7 +1675,9 @@ Species load_species(const Garc& g, int group, int motion_group) {
   Species sp;
   sp.group = group;
   size_t base = 1 + 9 * (size_t)group;
-  sp.gm = parse_model(pc_split(lz11_maybe(g.read(base)))[0]);
+  auto own = pc_split(lz11_maybe(g.read(base)));
+  sp.gm = parse_model(own[0]);
+  if (own.size() > 2) read_combiners(own[2], sp.gm);
   for (auto& t : pc_split(lz11_maybe(g.read(base + 1)))) {
     GfTexture T = parse_texture(t);
     sp.texs[T.name] = decode_texture(T);
@@ -1722,6 +1746,17 @@ Species load_species(const Garc& g, int group, int motion_group) {
         break;
       }
     }
+  }
+  for (auto& cc : sp.mot("idle")->cols) {
+    std::array<double, 4> v = {-1, -1, -1, -1};
+    const int n = std::max(1, sp.mot("idle")->frames);
+    for (int e = 0; e < 4; e++) {
+      double sum = 0, x = 0;
+      if (cc.ch[e].empty()) continue;
+      for (int f = 0; f < n; f++) { herp(cc.ch[e], (double)f, &x); sum += x; }
+      v[e] = std::max(0.0, std::min(1.0, sum / (double)n));
+    }
+    for (auto& m : sp.gm.materials) if (m.name == cc.name) m.idle_colors[cc.index] = v;
   }
   for (const char* role : {"hit", "faint", "phys", "special"}) {
     if (has(sp.mots, role)) continue;

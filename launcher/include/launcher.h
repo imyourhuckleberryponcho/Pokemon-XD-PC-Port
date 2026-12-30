@@ -9,6 +9,7 @@ struct GameRules;
 #include <mods.h>
 #include <settings.h>
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -60,11 +61,24 @@ struct SaveSummary {
   std::filesystem::path pcBoxesFile;
 };
 
+struct PackSlot {
+  std::string id, defaultSpecies;
+  int minimum = 0, maximum = 0, chance = 0;
+  unsigned baitRate = 0;
+};
+
+struct PackGroup {
+  std::string id, label;
+  std::array<std::vector<PackSlot>, 3> spots;
+  std::vector<std::string> species;
+};
+
 struct GameInfo {
   std::string title;
   std::string windowTitle;
   std::string subtitle;
   std::string gameId;
+  std::function<std::vector<std::string>(const std::filesystem::path&,bool,int)> editorScenario;
   std::string textureGameId;
   std::string discHelp;
   std::string discOverride;
@@ -94,6 +108,15 @@ struct GameInfo {
   std::function<bool(const std::filesystem::path& setupFile, const std::string& style, std::string& error)> changeLooks;
   std::function<bool(const std::filesystem::path& setupFile, const std::vector<std::string>& order, const std::vector<std::pair<int, std::string>>& pins, std::string& error)> saveLooks;
   std::function<std::vector<std::pair<int, std::string>>(const std::string& discPath)> looksSpecies;
+  struct SpeciesSpotRow {
+    int species, minimum, maximum, chance;
+    uint32_t baitRate;
+  };
+  std::function<std::vector<std::pair<std::string,std::string>>(const std::string&)> modelDisplayNames;
+  std::function<std::vector<PackGroup>(const std::filesystem::path&, bool)> loadPackCatalog;
+  using SpeciesSpots = std::array<std::vector<SpeciesSpotRow>, 3>;
+  std::function<std::array<std::vector<std::pair<int, std::string>>, 4>(const std::string&, SpeciesSpots&)> editorSpeciesChoices;
+  std::function<std::string(const std::string&, int)> editorSpeciesRow;
   std::function<bool(const std::filesystem::path& setupFile, const std::string& modId, const std::string& choiceId, const std::string& value, std::string& error)> changeModChoice;
   std::function<bool(const std::filesystem::path& setupFile, int boxes, std::string& error)> raisePcBoxes;
   engine::mods::LooksOrSound modLooks;
@@ -196,6 +219,7 @@ struct GameInfo {
     struct TradeResult {
       bool ok = false;
       std::string message;
+      std::filesystem::path file;
     };
     std::function<bool(const std::filesystem::path& cardRoot, const std::filesystem::path& file,
                        const std::string& discPath, TradeView& out, std::string& error)>
@@ -221,6 +245,37 @@ struct GameInfo {
                               const std::string& discPath, const std::vector<int>& rows)>
         monsDo;
     std::string monsName = "Colosseum import";
+    struct DsChange {
+      int kind = 2;
+      std::string text;
+    };
+    struct DsRow {
+      std::string where, species, nickname, level, gender;
+      bool shiny = false;
+      std::string problem;
+      std::string kept;
+      std::vector<DsChange> changes;
+    };
+    struct DsView {
+      std::string who, gameName;
+      std::vector<DsRow> rows;
+      std::vector<std::string> notes;
+      std::vector<std::string> warnings;
+      std::string goesTo;
+      std::string safeNote;
+      bool room = false;
+    };
+    std::function<bool(const std::filesystem::path& cardRoot, const std::filesystem::path& file, const std::string& discPath,
+                       DsView& out, std::string& error)>
+        dsOpen;
+    std::function<TradeResult(const std::filesystem::path& cardRoot, const std::filesystem::path& file, const std::string& discPath, int row)>
+        dsDo;
+    std::function<bool(const std::filesystem::path& cardRoot, const std::filesystem::path& file, const std::string& discPath,
+                       DsView& out, std::string& error)>
+        dsSendOpen;
+    std::function<TradeResult(const std::filesystem::path& cardRoot, const std::filesystem::path& file, const std::string& discPath, int row)>
+        dsSendDo;
+    std::string dsName = "DS / 3DS trade";
     std::function<bool(const std::filesystem::path& cardRoot, const std::filesystem::path& file, const std::string& discPath,
                        MonsView& out, std::string& error)>
         monsOpen2;

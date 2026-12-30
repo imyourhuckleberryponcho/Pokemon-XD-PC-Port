@@ -19,6 +19,8 @@ using ReadFile = std::function<bool(const std::string& file, std::vector<uint8_t
 using ReadPart = std::function<bool(const std::string& path, std::vector<uint8_t>& out)>;
 
 constexpr int kTypeMap = 1, kTypeCollision = 3, kTypeScript = 7, kTypeParticles = 10;
+constexpr int kTypeUnlinkedParticles = 18;
+constexpr uint32_t kFirstRoomTextEntryId = 0x7E00;
 
 struct Entry { uint32_t index = 0, type = 0, size = 0; std::string name; };
 struct FloorArchive {
@@ -37,6 +39,7 @@ struct BuiltRoom {
   engine::rooms::RoomRecipe recipe;
   FloorArchive base;
   engine::rooms::RoomOutputs out;
+  std::vector<uint32_t> particleResources;
   std::vector<uint8_t> baseArchive;
   std::vector<uint8_t> archive;
   uint32_t sizeBaseBytes = 0;
@@ -55,7 +58,7 @@ bool IsEffectsFloor(uint32_t floor);
 bool AnyEffectsFloor();
 const std::vector<std::pair<std::string, std::string>>& RoomHashes();
 
-bool AddParticleEntry(std::vector<uint8_t>& archive, const BuiltRoom& room, std::string& problem);
+bool AddParticleEntry(std::vector<uint8_t>& archive, BuiltRoom& room, std::string& problem);
 
 bool BuildRoom(const std::string& recipeJson, const std::string& baseOverride, const ReadFile& read, const std::vector<std::string>& discFiles, BuiltRoom& out,
                const ReadPart& readPart = ReadPart());

@@ -1,3 +1,5 @@
+#include "story_track.h"
+#include "../../../platform/video/room_preview.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -14,6 +16,7 @@ struct _GScamera;
 _GScamera* GScameraGetActiveCamera(void);
 float (*GScameraGetMatrixPtr(_GScamera* camera))[4];
 uint8_t GScameraIsAnimating(_GScamera* camera);
+void GScameraGetPerspective(_GScamera*,float*,float*,float*,float*);
 void GScameraLoadActiveCameraMatrix(int32_t id);
 void PortInput_HideSubstick(bool on);
 void PortInput_DeliveredSubstick(int port, int* x, int* y);
@@ -86,7 +89,40 @@ void RotAbout(float ax, float ay, float az, float deg, const float p[3], float o
   }
 }
 
+extern "C" int32_t GSfloorGetCurrent();
+extern "C" uint8_t fightIsFight();
 void Begin() {
+  if(room_preview::ready) {
+    const auto& input=room_preview::current;
+    auto* cam=GScameraGetActiveCamera();
+    room_preview::distance=0;
+    if(!cam || GScameraIsAnimating(cam) || fightIsFight() || GSfloorGetCurrent()!=input.floor) return;
+    float fov,aspect,nearZ,farZ;
+    GScameraGetPerspective(cam,&fov,&aspect,&nearZ,&farZ);
+    if(!(fov>1 && fov<170 && aspect>.1f && aspect<5)) return;
+    constexpr float rad=.01745329252f;
+    float c=std::cos(input.yaw*rad),s=std::sin(input.yaw*rad);
+    float a=std::cos(input.tilt*rad),b=std::sin(input.tilt*rad);
+    float d=input.span/(2*aspect*std::tan(fov*rad*.5f));
+    float view[3][4]={{c,0,-s,0},{-s*b,a,-c*b,0},{s*a,b,c*a,-d}};
+    for(auto& row:view) for(int j=0;j<3;++j) row[3]-=row[j]*input.center[j];
+    auto v=GScameraGetMatrixPtr(cam);
+    std::memcpy(sGame,v,sizeof(sGame));std::memcpy(v,view,sizeof(view));
+    sCam=cam;sTurned=true;
+    room_preview::distance=d;room_preview::aspect=aspect;
+    return;
+  }
+  const auto& scene = xd::storytrack::shot;
+  if (scene.active) {
+    auto* cam = GScameraGetActiveCamera();
+    if (!cam || fightIsFight() || scene.floor != GSfloorGetCurrent()) return;
+    auto* v = GScameraGetMatrixPtr(cam);
+    std::memcpy(sGame, v, sizeof(sGame));
+    std::memcpy(v, scene.view, sizeof(sGame));
+    sCam = cam;
+    sTurned = true;
+    return;
+  }
   if (!Step()) return;
   _GScamera* cam = GScameraGetActiveCamera();
   if (cam == nullptr || GScameraIsAnimating(cam) || peopleGet(0, 0x64) == nullptr) return;

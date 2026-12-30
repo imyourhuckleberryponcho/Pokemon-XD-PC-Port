@@ -659,6 +659,34 @@ void TestPacker(const mc::GameRules& rules) {
 }
 
 void TestPackerRefusals(const mc::GameRules& rules) {
+  {
+    mc::PackOptions preview;
+    preview.check.folder = Fresh("private-model") / "m";
+    preview.check.rules = &rules;
+    preview.outDir = sTemp / "private-model" / "out";
+    CopyFixture("good-data", preview.check.folder);
+    const std::string path = "games/xd/models/Preview.PkX";
+    write_file(preview.check.folder / path, "synthetic preview");
+    const auto report = mc::CheckMod(preview.check);
+    const auto* issue = Find(report, "private-model", path);
+    check(issue && issue->severity == mc::Severity::Problem, "check: tell authors to keep PKX previews private");
+    const auto packed = mc::PackMod(preview);
+    check(!packed.ok && packed.zip.empty() && Find(packed.report, "private-model", path), "pack: refuse nested mixed-case PKX previews");
+  }
+  {
+    mc::Options options;
+    options.folder = Fresh("installed-model") / "m";
+    options.rules = &rules;
+    write_file(options.folder / "mod.json", R"({"id":"pet","name":"Pet","version":"1.0","game":"GXXE01","make":{"script":"make/model.luau","make_api":6,"required":true}})");
+    write_file(options.folder / "make/model.luau", "need_make_api(6)");
+    write_file(options.folder / "make/pet.skin", "synthetic skin");
+    const std::string file = "made/models/pet.pkx";
+    write_file(options.folder / file, "synthetic model");
+    check(Find(mc::CheckBeforeOn(options), "private-model", file), "enable: reject unverified made directory");
+    write_file(options.folder / "made/mod.json", R"({"id":"pet","name":"Pet","version":"1.0","game":"GXXE01"})");
+    check(!Find(mc::CheckBeforeOn(options), "private-model", file), "enable: allow player's own generated model");
+    check(Find(mc::CheckMod(options), "private-model", file), "check: reject local output even after installation");
+  }
   const fs::path folder = Fresh("refuse") / "m";
   CopyFixture("good-data", folder);
   const std::vector<uint8_t> fsys = make_fsys({{"hello", "world"}});

@@ -29,6 +29,10 @@ struct GfMaterial {
   std::vector<GfCoord> coords;
   uint32_t blend = 0, depth = 0;
   bool has_blend = false, has_depth = false;
+  uint8_t assign[6] = {0, 1, 2, 3, 4, 5};
+  bool has_tev = false;
+  uint32_t tev[6][5] = {}, tev_buffer = 0;
+  std::map<int, std::array<double, 4>> idle_colors;
 };
 
 struct GfAttr {
@@ -77,6 +81,7 @@ struct GfModel {
 };
 
 GfModel parse_model(const Bytes& b);
+void read_combiners(const Bytes& shaders, GfModel& gm);
 std::string model_first_texture(const Bytes& package);
 GfVerts decode_verts(const GfSub& sm);
 std::vector<std::array<int64_t, 3>> triangles(const GfSub& sm);
@@ -108,12 +113,18 @@ struct GfMatChan {
   int unit = 0;
   GfChannel sx, sy, rot, tx, ty;
 };
+struct GfColChan {
+  std::string name;
+  int index = 0;
+  GfChannel ch[4];
+};
 struct GfMotion {
   int frames = 0;
   bool loop = false;
   std::vector<GfMotionBone> bones;
   std::vector<std::pair<std::string, std::vector<bool>>> vis;
   std::vector<GfMatChan> mats;
+  std::vector<GfColChan> cols;
   const GfMotionBone* bone(const std::string& n) const {
     for (auto& b : bones) if (b.name == n) return &b;
     return nullptr;

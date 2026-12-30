@@ -19,10 +19,13 @@ Scenarios:
   editsave   Save page: the D-pad reaches "Edit save...", A opens the save editor, the rows take the focus, B closes it (asks first
              when changes wait); on a COPY of a library save
   looks      Save page: "Change looks..." (style, order of the model sources, pins) by script and by pad; the setup file read back
+  shortcut   the bottom bar's "Make a shortcut": off without a disc; by D-pad and A it writes one into the scenario's folder, read back
   names      the prompt bar for an Xbox, a PlayStation and a Switch pad (screenshots; the Switch's A is the right-hand
              button: padtype only changes the names, the logical Confirm stays)
 """
 import argparse
+from contextlib import contextmanager
+import tempfile
 import os
 import re
 import shutil
@@ -39,6 +42,24 @@ def check(cond, what):
     global OK
     print(('ok   ' if cond else 'FAIL ') + what, flush=True)
     OK &= bool(cond)
+
+
+@contextmanager
+def editor_tempdir():
+    """Wait briefly for Windows to release a live preview's graphics cache."""
+    folder = tempfile.mkdtemp()
+    try:
+        yield folder
+    finally:
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                shutil.rmtree(folder)
+                break
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) != 32 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.1)
 
 
 class Run:
@@ -231,7 +252,7 @@ def scenario_editsave(r):
     card = os.path.join(r.dir, 'appdata', 'Pokemon XD', 'USA', 'Card A')
     os.makedirs(card, exist_ok=True)
     shutil.copy2(os.path.join(entry, 'Card A', '01-GXXE-PokemonXD.gci'), card)
-    to_button = ['pad:right', 'pad:down:5', 'pad:right:4']
+    to_button = ['pad:right', 'pad:down:6', 'pad:right:4']
     r.run('|'.join(['size:1280x1000', 'padmode:on', 'update:no', 'disc:' + DISC.replace('\\', '/'), 'wait:disc', 'page:save', 'wait:save'] + to_button +
                    ['padwhere', 'pad:a', 'pad:down', 'padwhere', shot('edit_1'), 'pad:down:2', 'pad:a', 'padwhere', shot('edit_2'),
                     'pad:right', 'padwhere', 'pad:b', 'padwhere', shot('edit_closed'),
@@ -651,11 +672,39 @@ def scenario_reach(r):
         return
 
     r.run('|'.join(['size:1280x800', 'padmode:on'] + UPD + ['disc:' + DISC.replace('\\', '/'), 'wait:disc', 'page:mods', 'pad:b',
-                    'pad:right', 'pad:down:8', 'padwhere', shot('reach_1'), 'pad:right', 'padwhere', 'pad:a', 'wait:game',
+                    'pad:right', 'pad:down:8', 'padwhere', shot('reach_1'), 'pad:right:2', 'padwhere', 'pad:a', 'wait:game',
                     'quit']), timeout=300)
     ids = re.findall(r'item 0x([0-9A-F]{8}); play button 0x([0-9A-F]{8})', r.log)
     check(any(a == b for a, b in ids), 'the D-pad reaches the Play button: %s' % ids[-3:])
     check(r.count(r"couldn't be started") == 1, 'A on Play pressed it')
+
+
+def read_link(path):
+    """The target and the arguments inside a .lnk (Windows) or .desktop file."""
+    if os.name != 'nt':
+        with open(path, encoding='utf-8') as f:
+            return re.search(r'^Exec=(.*)$', f.read(), re.M).group(1)
+    ps = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LINK); [Console]::OutputEncoding=[Text.Encoding]::UTF8; $s.TargetPath+' | '+$s.Arguments+' | '+$s.IconLocation"
+    return subprocess.run(['powershell', '-NoProfile', '-Command', ps], env=dict(os.environ, LINK=path), capture_output=True, encoding='utf-8').stdout.strip()
+
+
+def scenario_shortcut(r):
+
+    folder = os.path.join(r.dir, 'shortcuts')
+    r.run('|'.join(['size:1280x800', 'padmode:on'] + UPD + ['wait:30', shot('shortcut_nodisc'), 'playshortcut', 'quit']), timeout=120)
+    check(os.listdir(folder) == [], 'no disc: no shortcut is made')
+    if not os.path.exists(DISC):
+        print('SKIPPED shortcut with a disc: needs the disc image at %s' % DISC, flush=True)
+        return
+    r.run('|'.join(['size:1280x800', 'padmode:on'] + UPD + ['disc:' + DISC.replace('\\', '/'), 'wait:disc', 'page:mods', 'pad:b', 'pad:right', 'pad:down:8',
+                    'padwhere', shot('shortcut_1'), 'pad:right', 'padwhere', shot('shortcut_2'), 'pad:a', 'wait:20', shot('shortcut_3'), 'padmode:off',
+                    'wait:20', shot('shortcut_mouse'), 'quit']), timeout=300)
+    made = os.listdir(folder)
+    check(len(made) == 1 and made[0] in ('Play Pokemon XD.lnk', 'Play Pokemon XD.desktop'), 'the pad made one shortcut: %s' % made)
+    if len(made) == 1:
+        text = read_link(os.path.join(folder, made[0]))
+        print('     ' + text, flush=True)
+        check('"--no-launcher" "--disc" "%s"' % (DISC.replace('/', '\\') if os.name == 'nt' else DISC) in text, 'it starts the game at once with this disc')
 
 
 def scenario_modextract(r):
@@ -681,6 +730,48 @@ def scenario_modextract(r):
     check(len(wheres) >= 6 and '##box_' in wheres[1] and '##box_' in wheres[2], 'the D-pad walks from the save row into the buttons of the open save: %s' % wheres[:4])
     check(all('##page' in w or '##bottom' in w or '##nav' in w for w in wheres[3:]), 'after A on "Take a Pokemon out of a mod..." the focus stays inside the page: %s' % wheres[3:])
     check(not r.has(r'not NavFlattened'), 'no child window out of reach: %s' % re.findall(r'pad: child window "[^"]*"', r.log))
+
+
+def scenario_dstrade(r):
+
+
+
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    try:
+        import savepoints
+        entry = savepoints.find_entry('menusweep_agate')
+    except ImportError:
+        savepoints, entry = None, None
+    if savepoints is None or entry is None:
+        print('SKIPPED dstrade: needs tools/savepoints.py and the save point library menusweep_agate (private working tree only, not in the public copy)', flush=True)
+        return
+    card = os.path.join(r.dir, 'appdata', 'Pokemon XD', 'USA', 'Card A')
+    os.makedirs(card)
+    shutil.copy2(os.path.join(entry, 'Card A', '01-GXXE-PokemonXD.gci'), card)
+    ds = os.path.join(r.dir, 'ds.sav')
+    subprocess.check_call([os.path.join(BUILD_DIR[0], 'ds_test_save.exe'), ds, 'b2w2', 'party:133,lvl=25', 'party:25,lvl=20', 'box:1.1:132,lvl=30'])
+    steps = ['size:1900x1300', 'padmode:on'] + UPD + ['disc:' + DISC.replace(chr(92), '/'), 'wait:disc', 'page:save', 'wait:save']
+    steps += ['pad:b', 'pad:right', 'pad:down', 'pad:a', 'wait:save', 'pad:down:4', 'padwhere', 'pad:right:6', 'padwhere', shot('dstrade_button'),
+              'pad:a', 'wait:save', 'padwhere', 'pad:down', 'padwhere', 'dsfile:' + ds.replace(chr(92), '/'), 'wait:save', 'padwhere'] + ['pad:down', 'padwhere'] * 5 + [shot('dstrade_page'), 'pad:a', 'wait:save', 'quit']
+    r.run('|'.join(steps), timeout=300)
+    wheres = re.findall(r'pad focus: window "([^"]*)"', r.log)
+    check(len(wheres) >= 4 and '##box_' in wheres[1] and '##box_' in wheres[2],
+          'the D-pad walks from the page into the buttons of the open save (the 6th right of Rename is "DS / 3DS trade..."): %s' % wheres[:4])
+    items = re.findall(r'pad focus: window "[^"]*##box_[^"]*", item 0x([0-9A-F]{8})', r.log)
+    check(len(set(items[-6:])) >= 5, 'after A on "DS / 3DS trade..." and a chosen DS file the D-pad walks through Choose, every row of the list and Bring: %s' % items[-6:])
+    check(r.has(r'brought into the PC boxes of this save'), 'the focus reaches "Bring ... into this save" below the list, and A on it brings the Pokemon in')
+    check(not r.has(r'not NavFlattened'), 'no child window out of reach: %s' % re.findall(r'pad: child window "[^"]*"', r.log))
+
+
+    before = open(ds, 'rb').read()
+    steps = ['size:1900x1300', 'padmode:on'] + UPD + ['disc:' + DISC.replace(chr(92), '/'), 'wait:disc', 'page:save', 'wait:save']
+    steps += ['pad:b', 'pad:right', 'pad:down', 'pad:a', 'wait:save', 'pad:down:4', 'pad:right:6', 'pad:a', 'wait:save', 'pad:down', 'dsfile:' + ds.replace(chr(92), '/'), 'wait:save',
+              'pad:down', 'pad:right', 'pad:a', 'wait:save', shot('dstrade_send'), 'padwhere'] + ['pad:down', 'padwhere'] * 5 + [shot('dstrade_send_button'), 'pad:a', 'wait:save', shot('dstrade_sent'), 'quit']
+    r.run('|'.join(steps), timeout=300)
+    check(r.has(r'ds: sending: '), 'the pad reaches "Send to the DS save" and A lists the Pokemon of this save')
+    check(r.has(r'left this save') and os.path.isfile(ds[:-4] + '.traded.sav'), 'the pad reaches "Send ... to a new copy of the DS save", and A sends it')
+    check(open(ds, 'rb').read() == before, 'the chosen DS save is byte for byte the same')
+    check(not r.has(r'not NavFlattened'), 'no child window out of reach (sending): %s' % re.findall(r'pad: child window "[^"]*"', r.log))
 
 
 def scenario_modscripts(r):
@@ -730,7 +821,7 @@ def scenario_modgames(r):
     check(os.path.exists(os.path.join(r.shots, 'modgames_1.png')), 'the Mods page with "Works with" lines was drawn (modgames_1.png)')
 
 
-PAD_DOWN_TO_REMOVE = 6
+PAD_DOWN_TO_REMOVE = 7
 PAD_DOWN_TO_ALLOW = 6
 
 def scenario_extrausum(r):
@@ -842,6 +933,7 @@ SCENARIOS = {
     'extratabs': scenario_extratabs,
     'modtools': scenario_modtools,
     'modextract': scenario_modextract,
+    'dstrade': scenario_dstrade,
     'modscripts': scenario_modscripts,
     'modgames': scenario_modgames,
     'play': scenario_play,
@@ -855,6 +947,7 @@ SCENARIOS = {
     'padsetup_axes': scenario_padsetup_axes,
     'padsetup_unplug': scenario_padsetup_unplug,
     'reach': scenario_reach,
+    'shortcut': scenario_shortcut,
     'tour': scenario_tour,
     'preset': scenario_preset,
     'quit': scenario_quit,

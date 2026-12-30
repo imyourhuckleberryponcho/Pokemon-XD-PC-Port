@@ -142,7 +142,7 @@ public:
       return false;
     }
     if (v.kind != Value::Kind::String || v.text.empty()) {
-      Problem(file, v.line, Quote(key) + " of " + EntryText(t, entry) + " must be a text in quotes (a picture file of the mod, or a name)");
+      Problem(file, v.line, Quote(key) + " of " + EntryText(t, entry) + " must be a text in quotes (an asset file of the mod, or a name)");
     } else if (v.text.find("..") != std::string::npos || v.text.find('\\') != std::string::npos || v.text[0] == '/' || (v.text.find(':') == 1 && v.text.size() > 2)) {
       Problem(file, v.line, Quote(key) + " of " + EntryText(t, entry) + " must be a path inside the mod with '/' (no \"..\", no drive letter)");
     } else if (entry >= t.count) {

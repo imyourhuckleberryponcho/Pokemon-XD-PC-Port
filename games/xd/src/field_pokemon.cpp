@@ -1,8 +1,11 @@
 #include "xd_field_pokemon.h"
+#include "battle_replay.h"
+#include "online_battle.h"
 #include "xd_locomotion.h"
 #include "xd_pack_motions.h"
 
 #include <aurora/imgui.h>
+#include <aurora/time.hpp>
 #include <imgui.h>
 #include <port_imgui.h>
 #include <port_video.h>
@@ -12,9 +15,12 @@
 #include <game/gsmodellayout.h>
 
 #include <algorithm>
+#include <chrono>
+#include <thread>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <iterator>
 #include <mutex>
 #include <vector>
@@ -51,9 +57,18 @@ void Sequence_Free(void* seq);
 void Sequence_SetStatus(void* seq, u8 flags);
 void Sequence_ResetStatus(void* seq, u8 flags);
 GSthread* GSthreadGetCurrentThread(void);
+bool PortTime_IsDeterministic(void);
+bool PortInput_ReplayingInFrameHook(void);
+bool PortFreeze_Active(void);
+uint8_t fightIsFight(void);
+int floorGetFloorState(void);
+uint8_t menuFieldIsOpen(void);
+int8_t fadeCheck(int32_t wait);
+uint8_t GSgfxVideoGetLockFrameActive(void);
+int32_t GSgfxVideoGetLockFrameRate(void);
 void GSfsysFreeCache(s32 group);
 void GSthreadSwitch(void);
-int32_t fightIsFight(void);
+
 extern int32_t pokecoloFrameCounter;
 uintptr_t pokemonGetStatus(void* pokemon, u16 id, u16 kind, u16 index);
 void* peopleGet(uint32_t group, uint32_t id);
@@ -461,11 +476,90 @@ void EnsureKeeper() {
   sKeeper = GSthreadCreate(1, group, 0x4000, 1, 1, reinterpret_cast<void*>(&KeeperThread));
 }
 
+constexpr double kWindowSeconds = 2.0, kHealthySeconds = 8.0, kGapSeconds = 0.25, kLateShare = 0.2, kLateBy = 1.25;
+constexpr int kBudgets[3] = {100, 75, 50};
+int sBudgetStep = 0;
+int64_t sBudgetLast = 0;
+int32_t sBudgetFloor = -1;
+int64_t sBudgetT0 = 0;
+double sWindowSeconds = 0.0, sHealthySeconds = 0.0;
+int sWindowFrames = 0, sWindowLate = 0;
+
+int ForcedBudget() {
+  static const int forced = [] {
+    const char* v = std::getenv("XD_TEST_FIELD_BUDGET");
+    const int n = v != nullptr ? std::atoi(v) : 0;
+    return n == 75 || n == 50 || n == 100 ? n : 0;
+  }();
+  return forced;
+}
+
+void BudgetBreak() { sBudgetLast = 0, sWindowSeconds = 0.0, sWindowFrames = sWindowLate = 0; }
+
+void BudgetFrame(int32_t floor, bool hero) {
+  const bool fixed = PortTime_IsDeterministic() || xd::online::Active() || xd::replay::Watching() || PortInput_ReplayingInFrameHook();
+  if (fixed) { sBudgetStep = 0, sHealthySeconds = 0.0, sBudgetFloor = floor; BudgetBreak(); return; }
+  if (floor != sBudgetFloor) {
+    if (sBudgetStep != 0) std::fprintf(stderr, "[field pokemon] budget back to 100 (another room)\n");
+    sBudgetStep = 0, sHealthySeconds = 0.0, sBudgetFloor = floor;
+    BudgetBreak();
+    return;
+  }
+  const int32_t rate = GSgfxVideoGetLockFrameRate();
+  const int state = floorGetFloorState();
+  const bool ordinary = hero && (state == 4 || state == 5) && GSgfxVideoGetLockFrameActive() == 1 && rate >= 0 && rate < 60 &&
+                        fightIsFight() == 0 && menuFieldIsOpen() == 0 && fadeCheck(0) == 0 && !PortFreeze_Active() &&
+                        aurora::time::scale() == 1.0f;
+  static const bool log = std::getenv("XD_FIELD_BUDGET_LOG") != nullptr;
+  if (!ordinary) {
+    static int skipped = 0;
+    if (log && ++skipped % 90 == 1) std::fprintf(stderr, "[field pokemon] budget: frame not counted (hero %d, floor state %d, lock %d/%d, fight %d, menu %d, fade %d, frozen %d, speed %.2f)\n", hero, state, GSgfxVideoGetLockFrameActive(), rate, fightIsFight(), menuFieldIsOpen(), fadeCheck(0), PortFreeze_Active(), aurora::time::scale());
+    BudgetBreak();
+    return;
+  }
+  const int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  const int64_t last = sBudgetLast;
+  sBudgetLast = now;
+  if (sBudgetT0 == 0) sBudgetT0 = now;
+  if (last == 0) return;
+  const double dt = static_cast<double>(now - last) * 1e-9;
+  if (dt >= kGapSeconds) { BudgetBreak(); sBudgetLast = now; return; }
+  {
+    static double slow[3] = {0, 0, 0};
+    static const bool have = [] {
+      const char* v = std::getenv("XD_TEST_FIELD_BUDGET_SLOW");
+      return v != nullptr && std::sscanf(v, "%lf,%lf,%lf", &slow[0], &slow[1], &slow[2]) == 3;
+    }();
+    const double at = static_cast<double>(now - sBudgetT0) * 1e-9;
+    if (have && at >= slow[1] && at < slow[2]) std::this_thread::sleep_for(std::chrono::microseconds(static_cast<int64_t>(slow[0] * 1000.0)));
+  }
+  const double target = (rate + 1) * (1.0 / 59.94);
+  sWindowSeconds += dt, sWindowFrames++, sWindowLate += dt > target * kLateBy ? 1 : 0;
+  if (sWindowSeconds < kWindowSeconds) return;
+  const bool bad = sWindowLate > kLateShare * sWindowFrames;
+  if (log) std::fprintf(stderr, "[field pokemon] budget window: %d of %d frames late in %.2f s (target %.1f ms), step %d\n", sWindowLate, sWindowFrames, sWindowSeconds, target * 1000.0, sBudgetStep);
+  if (bad) {
+    sHealthySeconds = 0.0;
+    if (sBudgetStep < 2) {
+      sBudgetStep++;
+      std::fprintf(stderr, "[field pokemon] budget down to %d (%d of %d frames late in %.1f s; real time %.1f s)\n", kBudgets[sBudgetStep], sWindowLate, sWindowFrames, sWindowSeconds, static_cast<double>(now - sBudgetT0) * 1e-9);
+    }
+  } else if (sBudgetStep > 0) {
+    sHealthySeconds += sWindowSeconds;
+    if (sHealthySeconds >= kHealthySeconds) {
+      sBudgetStep--, sHealthySeconds = 0.0;
+      std::fprintf(stderr, "[field pokemon] budget up to %d (8 s without slow frames; real time %.1f s)\n", kBudgets[sBudgetStep], static_cast<double>(now - sBudgetT0) * 1e-9);
+    }
+  }
+  sWindowSeconds = 0.0, sWindowFrames = sWindowLate = 0;
+}
+
 void OnFrame(uint32_t frame) {
   if (sPrevious != nullptr) sPrevious(frame);
   const int32_t floor = GSfloorGetCurrent();
   const bool hero = HeroModel() != nullptr;
   if (!hero || sKeeperFloor != floor) sKeeper = nullptr;
+  BudgetFrame(floor, hero);
   if (sLoader != nullptr && sLoaderFloor != floor) sLoader = nullptr, sLoadingSlot = -1, PortXD_OutsideGroupsClear(), PortXD_OutsideScopesClear();
   bool left = false;
   for (Slot& s : sSlots) {
@@ -589,6 +683,21 @@ void Clear() {
 }
 
 long long MemoryFree() { return RoomMemoryFree(); }
+
+int Limit() {
+  constexpr int64_t kWorstModel = 700 * 1024;
+  int inUse = 0;
+  for (const Slot& s : sSlots) inUse += s.species != 0 ? 1 : 0;
+  const int64_t spare = RoomMemoryFree() - kReserve;
+  const int more = spare > 0 ? static_cast<int>(std::min<int64_t>(spare / kWorstModel, kSlots)) : 0;
+  return std::min(kSlots, inUse + more);
+}
+
+int Budget() {
+  Install();
+  if (const int forced = ForcedBudget(); forced != 0) return forced;
+  return kBudgets[sBudgetStep];
+}
 
 bool InView(float x, float y, float z, float marginDegrees) {
   float view[3][4], p11 = 0, p00 = 0;

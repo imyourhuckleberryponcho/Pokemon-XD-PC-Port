@@ -14,6 +14,7 @@ namespace engine::rulesets { struct Format; }
 namespace xd::online {
 
 constexpr int kExtrasProtocol = 3;
+constexpr int kZMoveProtocol = 19;
 constexpr int kBattleProtocol = 18;
 
 struct RoomRules {
@@ -45,6 +46,7 @@ struct RoomRules {
   std::string watch;
   std::string pool;
   int group = 0;
+  bool zmoves = false;
 };
 
 constexpr const char* kCustomFormat = "custom";
@@ -52,7 +54,7 @@ constexpr uint32_t kArenaFloors[6] = {0x24, 0x26, 0x25, 0x3C, 0x3D, 0x3E};
 constexpr uint32_t kDefaultArenaFloor = 0x24;
 uint32_t ArenaFloor(const RoomRules& r, uint32_t battleSeed);
 std::string ResolveArena(const RoomRules& r, uint32_t battleSeed);
-constexpr const char* kThisVersionFeatures = "arena,custom,group,pool,record,watch";
+constexpr const char* kThisVersionFeatures = "arena,custom,group,pool,record,watch,zmoves";
 std::vector<std::string> RoomNeedsFeatures(const RoomRules& r);
 engine::rulesets::Format CustomFormatOf(const RoomRules& r);
 bool CustomIsBlank(const engine::rulesets::Format& f);
@@ -71,6 +73,7 @@ std::string RoomRuleSetId(const RoomRules& r);
 std::string RoomGens(const RoomRules& r);
 std::string RoomDetails(const RoomRules& r);
 void SetRuleChoice(RoomRules& r, const std::string& rs, const std::string& gens, const std::string& details);
+bool ZMovesPossible(const RoomRules& r);
 bool NeedsNewProtocol(const RoomRules& r);
 bool NeedsExtras(const RoomRules& r);
 std::string ExtrasKeyText(const RoomRules& r);
@@ -99,6 +102,7 @@ struct Capabilities {
   std::string gen4PackLegacy;
   std::string gen57HereLegacy;
   std::string gen57Here;
+  std::string zdata;
   std::string mods;
   std::string randomizer;
   uint64_t tables = 0;
@@ -148,11 +152,12 @@ std::vector<std::string> NotCuredByRestart(const Capabilities& room, const RoomR
 std::string VersionLabel(const Capabilities& c);
 
 int ActionNumbers(const std::string& text, bool offlineReplay = false);
-int RoomActionWidth(int count, size_t numbers);
+int RoomActionWidth(int count, size_t numbers, bool zMoves = false);
 
 uint64_t Fnv64(const void* data, size_t size, uint64_t seed = 1469598103934665603ull);
 std::string Hex(uint64_t v);
 std::string PackBattleDigest(const std::filesystem::path& folder, bool gen57 = false);
+std::string PackZDigest(const std::filesystem::path& folder);
 std::string PackLegacyDigest(const std::filesystem::path& folder, bool gen57 = false);
 std::string PackPart57(const std::string& pack);
 std::string PackWithout57(const std::string& pack);

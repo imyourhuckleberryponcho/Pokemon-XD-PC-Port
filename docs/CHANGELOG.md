@@ -7,6 +7,33 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.10.0
+
+- Press X in Pokemon Storage to pick a box from the grid. Press Y on the summary screen to open that Pokemon's Pokedex entry. Optional move icons show which attacks use physical or special stats.
+- New cheats fill empty PC slots by generation and level, heal the party or warp to a Poke Spot.
+- **Ability Capsule** at Mt. Battle's prize desk (9,000 Poke Coupons, Enhanced with the Gen 4 rules or later): it changes a Pokemon to the other of its species' two normal Abilities. It is not used up when it can't do anything. Saves keep their item numbers.
+- **Page dots on the Mt. Battle prize desk**: small dots under the title show how many pages the desk has and which one is open. Long names no longer touch their price there.
+- Challenge runs can exclude Shadow Pokemon from the party, disable experience or evolution, and cap base stat totals.
+- **Launcher: "Make a shortcut"** (next to Play, Windows and Linux) puts a shortcut on your desktop that starts the game at once with your disc. It keeps working after updates. How to add the game to Steam or ES-DE: [COMMAND_LINE.md](COMMAND_LINE.md).
+- Randomizer codes now support shuffling Ball stock, vending machines and TM locations. Existing codes keep their original settings.
+- **Short Exp. messages** (Settings, off by default): with "Exp. Share for the whole team" on, the Pokemon that battled are named as always and one line stands for the rest of the team. Level-ups and new moves are still shown. The experience is the same.
+- The randomizer can change what each Pokemon evolves into: random, or the same stage (a last stage stays a last stage). How it evolves stays. Off by default.
+
+- **Field Pokémon in mods.** Scripts can ask `field_pokemon_limit()` how many models fit in memory, up to 22. Use `field_pokemon_budget()` to scale decorative crowds to 100%, 75% or 50% as performance changes. The budget stays at 100% for deterministic runs, replays and online play.
+
+- **Mod Tools: Models and room builder.** Preview a Pokemon model, make skin recipes, place room objects and camera keys, and try gift scripts without leaving the launcher.
+- **Story camera and actor paths.** A story mod can play a camera move and a decorative actor's path when you enter a room (`scene_on_entry`, `story_scene`). A skip finishes the scene once; a warp or battle gives the camera and controls back.
+- Battle recordings that were ended by a developer command (forced win or loss) are discarded instead of kept as a broken replay.
+- **Gen 7 battles on new and existing saves** now let you use a Z-Move once per battle. Rebuild the Gen 5-7 pack, collect a free Z-Ring at Mt. Battle and give a matching crystal to a Pokemon. Press Z in the move menu and the list shows the Z-Moves' names, with "Z-" before a status move. The Mt. Battle desk sells every crystal from the start, the signature ones and Eevium Z too, and signature Z-Moves have their extra effects from Ultra Sun and Ultra Moon. The gold glow can be skipped with a button. Dusk Mane and Dawn Wings Necrozma can also use Ultra Burst: Ultra Necrozma has its own model, face and Neuroforce. Z-Moves work alongside custom Mega mods, and a Pokemon can change to a second form after Mega Evolution.
+- **DS / 3DS trade** (launcher, Save page): bring a Pokemon in from a Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 save, or from X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun or Ultra Moon. You can also send one there, except to the Sun and Moon games: they sign their saves with a secret key. From the 3DS you need the plain file `main` that a save manager (Checkpoint, JKSM) exports. The save you choose is never changed: a sent Pokemon goes into a new file beside it (`<name>.traded.sav`, `main.traded`), which is the one to use from then on, and your XD save is backed up first. Tested with made-up saves only so far, so keep a copy of your save. [How to try it](SAVE_TRANSFERS.md#for-the-first-tester-a-real-save).
+- **Fix: an online battle could fail to start** and go round in the VS menus instead. It now waits for each menu to be open.
+- **Fix: a battle replay that needs other mods** now shows its message and closes. It wrote a crash report before.
+- **Starting straight into your save** works on very slow PCs too. The game could miss the press on CONTINUE and leave you on the title menu.
+- **Fix: Hyperspace Fury (Hoopa) always missed.** It now never misses. The same is true for moves that never miss when a mod gives them an effect of their own. In online rooms without Z-Moves it still misses, so battles against 0.9.21 to 0.9.24 stay in step. Battles you recorded with an older version play back as they were.
+- **Fix: long move names no longer run into the frame or under the move icon** (the German PHOTONEN-GEYSIR with icons on): a Gen 4 to 7 name that is too wide is drawn a little narrower.
+- **Fix: glowing Gen 6 and 7 Pokemon have their glow** (make the Ultra Sun / Ultra Moon models again to get it): Mega Banette, Black and White Kyurem, Xerneas, Celesteela, Litleo, Pyroar, Inkay, Malamar and Primal Kyogre were drawn without the light their pose switches on.
+- **Z-Moves and Ultra Burst online.** Rooms with the Gen 7 rules and teams from a save have a Z-Moves switch. Each player gets one Z-Move and one Ultra Burst a battle. Both players need 0.10.0 and a rebuilt Gen 5-7 pack. With the switch off, 0.9.21 to 0.9.24 can still join.
+
 ## 0.9.24
 
 - **The Save page and the save editor no longer lag.** With mods or a texture pack installed, the launcher searched all of them again for every picture it drew. One large texture pack was enough to slow the whole page down. It now takes less than a thousandth of a second.

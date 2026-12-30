@@ -61,6 +61,8 @@
 extern "C" int PortXD_CheatsUsedHere(void);
 
 extern "C" {
+void* pokemonDataBiosGetPtr(uint16_t row);
+uint16_t pokemonDataBiosGetNumPokemon(void* data);
 uint8_t fightTrainerSelectFightAction(void* trainer, uint32_t side);
 void PortXD_ControllerAsk(void* fop);
 void PortXD_ControllerEnd(void);
@@ -347,6 +349,14 @@ xd::online::Capabilities MyCapabilities() {
       c.gen57Here = xd::online::PackBattleDigest(xd::gen57::PackFolder(), true);
       c.gen57HereLegacy = xd::online::PackLegacyDigest(xd::gen57::PackFolder(), true);
     }
+    if (!xd::xg::On() && (xd::gen57::Loaded() || xd::gen57::PackPresent())) {
+      c.zdata = xd::online::PackZDigest(xd::gen57::PackFolder());
+      if (xd::gen57::Loaded() && !c.zdata.empty()) {
+        char rows[8];
+        std::snprintf(rows, sizeof rows, "-%06x", static_cast<unsigned>(xd::z::RowsDigest() & 0xFFFFFF));
+        c.zdata += rows;
+      }
+    }
     if (xd::xg::On()) c.gen4Pack += "+xg3", c.gen4PackLegacy += "+xg3";
   }
   std::vector<std::string> ids = xd::pt::LoadedModIds();
@@ -357,8 +367,10 @@ xd::online::Capabilities MyCapabilities() {
   c.randomizer = xd::pt::LoadedRandomizer();
   c.tables = xd::modbattle::Digest();
   if (!c.tables) c.tables = 14695981039346656037ull;
+  if (!ids.empty()) c.tables = (c.tables ^ 0x0100) * 1099511628211ull;
   if (xd::helditems::Loaded() && xd::pt::HeldBattleItemsActive()) {
     for (uint16_t id : xd::helditems::CatalogIds())
+      if (xd::helditems::Of(id) != xd::helditems::Kind::AbilityCapsule)
       c.tables = (c.tables ^ id) * 1099511628211ull;
     if (!c.tables) c.tables = 1;
   }
@@ -465,6 +477,10 @@ uint64_t Digest(uint32_t turn) {
     }
     h = Mix(h, S.timeouts[0]);
     h = Mix(h, S.timeouts[1]);
+  }
+  if (S.rules.zmoves) {
+    h = Mix(h, xd::z::SpentWord());
+    if (dlog) Log("digest %u: z used %u", turn, static_cast<unsigned>(xd::z::SpentWord()));
   }
   return h;
 }
@@ -991,6 +1007,7 @@ void ApplyFriendItemEffect(void* trainer, unsigned item, unsigned slot) {
 }
 
 std::vector<xd::save::Pokemon> sLocalDraft1;
+bool TestTeam(const std::string& text, std::vector<xd::save::Pokemon>& team, std::string& why);
 bool LocalFriendTeam() {
   auto* link = dynamic_cast<LocalLink*>(S.link.get());
   if (link == nullptr) { EndEarly("on this PC: no local link"); return false; }
@@ -1011,6 +1028,7 @@ bool LocalFriendTeam() {
   } else if (!S.p2Species.empty()) {
     if (!xd::online::BuildTeamFromSpecies(S.rules, S.p2Species, team, why)) { EndEarly(why); return false; }
   }
+  if (const char* tt = Env("XD_ONLINE_TEST_TEAM2"); tt != nullptr && !TestTeam(tt, team, why)) { EndEarly("test team: " + why); return false; }
   sBagItems2 = sBagItems;
   sBagBerries2 = sBagBerries;
   sBagItems.clear();
@@ -1023,6 +1041,40 @@ bool LocalFriendTeam() {
   link->card = xd::card::Encode(xd::card::Card());
   Log("on this PC: player 2's team is %zu Pokemon (%s)", team.size(), !S.p2Save.empty() ? "from a save on this PC" : (S.rules.team == "draft" || S.rules.team == "offer") ? "drafted here" : "chosen species");
   return true;
+}
+
+bool TestTeam(const std::string& text, std::vector<xd::save::Pokemon>& team, std::string& why) {
+  team.clear();
+  for (const std::string& one : SplitList(text.c_str())) {
+    const size_t a = one.find(':'), b = a == std::string::npos ? a : one.find(':', a + 1);
+    if (b == std::string::npos) { why = "\"" + one + "\" is not Pokemon:item:moves"; return false; }
+    const std::string mon = one.substr(0, a), item = one.substr(a + 1, b - a - 1);
+    uint16_t row = 0;
+    if (mon.find_first_not_of("0123456789") == std::string::npos) {
+      for (uint16_t k = 1; k < 1500 && row == 0; k++) {
+        void* d = pokemonDataBiosGetPtr(k);
+        if (d != nullptr && pokemonDataBiosGetNumPokemon(d) == std::atoi(mon.c_str())) row = k;
+      }
+    } else {
+      for (const auto& f : xd::forms::All()) if (f.key == mon) row = static_cast<uint16_t>(f.row);
+    }
+    std::vector<xd::save::Pokemon> made;
+    if (row == 0) { why = "no Pokemon \"" + mon + "\""; return false; }
+    if (!xd::online::BuildTeamFromSpecies(S.rules, {row}, made, why)) return false;
+    std::vector<uint8_t> raw(made[0].raw.begin(), made[0].raw.end());
+    const unsigned held = !item.empty() && item[0] == 'z' ? xd::z::CrystalRow(std::atoi(item.c_str() + 1)) : static_cast<unsigned>(std::atoi(item.c_str()));
+    raw[2] = static_cast<uint8_t>(held & 0xFF), raw[3] = static_cast<uint8_t>(held >> 8);
+    std::istringstream moves(one.substr(b + 1));
+    std::string m;
+    for (size_t slot = 0; slot < 4; slot++) {
+      const unsigned mv = std::getline(moves, m, '.') ? static_cast<unsigned>(std::atoi(m.c_str())) : 0u;
+      const size_t at = 0x80 + 4 * slot;
+      raw[at] = static_cast<uint8_t>(mv & 0xFF), raw[at + 1] = static_cast<uint8_t>(mv >> 8), raw[at + 2] = mv != 0 ? 10 : 0, raw[at + 3] = 0;
+    }
+    team.push_back(xd::save::ParsePokemon(raw.data(), xd::save::ByteOrder::PC));
+    Log("test team: %s = row %u, item %u", mon.c_str(), static_cast<unsigned>(row), held);
+  }
+  return !team.empty();
 }
 
 bool ExchangeTeams() {
@@ -1078,6 +1130,10 @@ bool ExchangeTeams() {
       p0.raw[0xBB] = 0;
       p0 = xd::save::ParsePokemon(p0.raw.data(), xd::save::ByteOrder::PC);
     }
+  }
+  if (const char* tt = Env("XD_ONLINE_TEST_TEAM")) {
+    std::string why;
+    if (!TestTeam(tt, S.teamMine, why)) { EndEarly("test team: " + why); return false; }
   }
   if (Env("XD_ONLINE_TEST_NOSHADOWID")) {
     for (xd::save::Pokemon& m : S.teamMine) { m.raw[0xBA] = 0; m.raw[0xBB] = 0; m = xd::save::ParsePokemon(m.raw.data(), xd::save::ByteOrder::PC); }
@@ -1450,6 +1506,8 @@ bool Active() {
   return S.active;
 }
 bool Spectating() { return S.spectator && S.active; }
+bool RoomZMoves() { return S.active && S.rules.zmoves; }
+bool SureHits() { return !S.active || S.local || S.rules.zmoves; }
 void SetLobbyRoom(LobbyHandOver& h) {
   sLobbyIn = h;
   h.conn = nullptr;
@@ -1477,6 +1535,7 @@ PcInfo LobbyPcInfo() {
   p.gen4PackPresent = xd::gen4::PackPresent() && p.gen4Off.empty();
   p.gen4Loaded = xd::gen4::Loaded();
   p.gen57Loaded = xd::gen57::Loaded() && p.gen4Off.empty();
+  p.zMoves = p.gen57Loaded && !xd::xg::On() && xd::z::HasData();
   if (const char* why = xd::xg::Off(xd::xg::Feature::Gen57Pokemon)) p.gen57Why = why;
   else if (std::string why; !xd::gen57::PackPresent(&why)) p.gen57Why = "No Gen 5-7 pack on this PC (the launcher makes it from Ultra Sun / Ultra Moon).";
   else p.gen57Why = "This game has no Gen 5-7 Pokemon loaded: continue a playthrough that has them.";
@@ -1718,6 +1777,10 @@ bool SpectatorStart(SpectatorFeed* feed, std::string* why) {
     if (why) *why = "This replay holds no teams.";
     return false;
   }
+  if (rules.zmoves && !xd::z::HasData()) {
+    if (why) *why = Tr("This battle has Z-Moves. Your Gen 5-7 pack has no Z-Crystals: make it again on the launcher's Extra assets page.");
+    return false;
+  }
   S = State();
   sSpecPending.clear();
   sSpecPendingNth.clear();
@@ -1894,18 +1957,24 @@ bool ApplyChoiceLine(void* trainer, const std::string& line, uint32_t seq, int* 
   std::vector<std::string> rest;
   for (std::string w; in >> w;) rest.push_back(w);
   const size_t numeric = rest.size() - ((!rest.empty() && rest.back() == "TO") ? 1 : 0);
-  const int width = xd::online::RoomActionWidth(count, numeric);
+  const int width = xd::online::RoomActionWidth(count, numeric, S.rules.zmoves);
   if (!width) { Log("choice %u: unsupported action fields in this room", seq); S.dead = true; return false; }
   for (int i = 0; i < count; i++) {
-    unsigned j, kind, target, item, ibuff, mega = 0;
+    unsigned j, kind, target, item, ibuff, mega = 0, special = 0;
     int buff, banme, autoMake;
     auto num = [&](size_t k) { return std::strtoll(rest[static_cast<size_t>(i) * width + k].c_str(), nullptr, 10); };
     j = static_cast<unsigned>(num(0)), kind = static_cast<unsigned>(num(1)), buff = static_cast<int>(num(2)), target = static_cast<unsigned>(num(3));
     banme = static_cast<int>(num(4)), autoMake = static_cast<int>(num(5)), item = static_cast<unsigned>(num(6)), ibuff = static_cast<unsigned>(num(7));
-    if (width == 9) mega = static_cast<unsigned>(num(8));
-    if (mega > 1 || j > 1) { Log("choice %u: unsupported action", seq); S.dead = true; return false; }
+    if (width >= 9) mega = static_cast<unsigned>(num(8));
+    if (width == 10) special = static_cast<unsigned>(num(9));
+    if (mega > 1 || j > 1 || special > 2 || (special && (kind != 0x13 || mega || autoMake))) { Log("choice %u: unsupported action", seq); S.dead = true; return false; }
     void* fop = fightTrainerGetValidFightOutPokemonPtr(trainer, static_cast<uint16_t>(j));
     if (!fop) { Log("no Pokemon %u to give an action to", j); S.dead = true; return false; }
+    if (special && !xd::z::RestoreChoice(fop, static_cast<int>(special), banme, buff)) {
+      Log("choice %u: the friend's %s is not possible here (move %d, slot %d): out of step", seq, special == 1 ? "Z-Move" : "Ultra Burst", buff, banme);
+      S.dead = true;
+      return false;
+    }
     fightOutPokemonInitFightActionBuff(fop);
     if (kind == 0x13) {
       xd::forms::SetFriendApplying(true);
@@ -2003,6 +2072,7 @@ int16_t SpectatorSwitch(uint32_t seq) {
 void LocalChoose(void* trainer, uint32_t side, uint32_t seq) {
     sMine.busy = true;
     sMine.consumed = false;
+    xd::forms::ChoiceBegins();
     uint8_t r;
     {
       SeedKeep keep;
@@ -2110,12 +2180,13 @@ void LocalChoose(void* trainer, uint32_t side, uint32_t seq) {
       Log("battle clock: %lld ms left after choice %u", static_cast<long long>(S.bankMs), seq);
     }
     S.timeUpDone = false;
+    xd::forms::ChoiceSettled(ChooserHostSide() ? 0 : 1);
     std::ostringstream m;
     m << "A " << seq;
     int count = 0;
     std::vector<std::string> recList;
-    bool anyMega = false;
-    std::vector<int> megaList;
+    bool anyMega = false, anySpecial = false;
+    std::vector<int> megaList, specialList;
     for (uint16_t j = 0; j < 2; j++) {
       void* fop = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
       if (!fop) continue;
@@ -2146,6 +2217,9 @@ void LocalChoose(void* trainer, uint32_t side, uint32_t seq) {
         const int mega = xd::forms::TakeChoiceMega(fop) ? 1 : 0;
         megaList.push_back(mega);
         anyMega = anyMega || mega != 0;
+        const int special = S.rules.zmoves && kind == 0x13 ? xd::z::ReplayChoice(fop) : 0;
+        specialList.push_back(special);
+        anySpecial = anySpecial || special != 0;
       }
       count++;
     }
@@ -2155,12 +2229,13 @@ void LocalChoose(void* trainer, uint32_t side, uint32_t seq) {
         const unsigned jq = fightTrainerGetValidFightOutPokemonPtr(trainer, 0) ? 0u : 1u;
         recList.push_back(" " + std::to_string(jq) + " 8 0 0 0 0 0 0");
         megaList.push_back(0);
+        specialList.push_back(0);
         count = 1;
         Log("this player quits: the RUN choice is sent");
       }
     }
     std::string recsText;
-    for (size_t i = 0; i < recList.size(); i++) recsText += recList[i] + (anyMega ? " " + std::to_string(megaList[i]) : std::string());
+    for (size_t i = 0; i < recList.size(); i++) recsText += recList[i] + (anyMega || anySpecial ? " " + std::to_string(megaList[i]) : std::string()) + (anySpecial ? " " + std::to_string(specialList[i]) : std::string());
     m << ' ' << static_cast<int>(r) << ' ' << count << recsText;
     if (timedOut) { m << " TO"; Log("choice %u ended by the clock: the game's time-out choice (the first usable move) is what is sent", seq); }
     sMine.have = true;
@@ -2289,6 +2364,11 @@ bool SecondControllerPresent() {
   PADStatus pads[PAD_MAX_CONTROLLERS] = {};
   PADRead(pads);
   return pads[1].err == PAD_ERR_NONE;
+}
+int ChoosingSide() {
+  if (!S.active || S.spectator) return -1;
+  if (S.local) return sLocalSide;
+  return sMine.busy ? (S.host ? 0 : 1) : -1;
 }
 void LocalPadPoll(void* padStatus4) {
   if (!S.local || !S.active) return;

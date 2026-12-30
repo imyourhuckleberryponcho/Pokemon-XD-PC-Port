@@ -84,6 +84,8 @@ void BattleBegins();
 void TurnStart();
 void FriendMega(void* fop);
 bool TakeChoiceMega(void* fop);
+void ChoiceBegins();
+void ChoiceSettled(int side);
 void SetFriendApplying(bool on);
 void EntryPrimal(void* fop);
 void BattleFormEntry(void* fop);

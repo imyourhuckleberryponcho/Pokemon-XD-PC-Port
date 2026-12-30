@@ -59,8 +59,11 @@ void test_presets() {
   const IntSetting music = r.Int("audio.music_volume");
 
   check(sWarnings.empty(), "standard settings register without warnings");
-  if (r.Count() != 68) std::printf("     (%zu registered)\n", r.Count());
-  check(r.Count() == 94, "92 standard settings + 2 test ones registered");
+  constexpr size_t expectedCount = 94 + 2;
+  if (r.Count() != expectedCount) std::printf("     (%zu registered)\n", r.Count());
+  check(r.Count() == expectedCount, "94 standard settings + 2 test ones registered");
+  const BoolSetting grid = r.Bool("gameplay.pc_box_grid"), categories = r.Bool("gameplay.move_category_icons");
+  check(grid.Valid() && categories.Valid() && !grid.Get() && !categories.Get(), "Original keeps the PC grid and move icons off");
   check(widescreen.Valid() && aa.Valid() && music.Valid(), "handles found");
   check(!r.Bool("video.anti_aliasing").Valid() && !r.Bool("no.such").Valid(), "wrong type / unknown id: no handle");
   check(!r.Bool("no.such").Get(), "an invalid handle reads as off");
@@ -79,6 +82,7 @@ void test_presets() {
   r.ApplyPreset(Preset::Enhanced);
   check(r.CurrentPreset() == Preset::Enhanced && !r.IsOriginal(), "Enhanced is not Original");
   check(widescreen.Get() && aa.Get() == r.ChoiceIndex("video.anti_aliasing", "off"), "Enhanced: widescreen, AA off (Best looks turns it on)");
+  check(grid.Get() && !categories.Get(), "Enhanced enables the PC grid and leaves move icons optional");
   check(r.Changes() != before, "change counter moved");
 
   check(r.SetEnum("video.anti_aliasing", "msaa4"), "set AA to MSAA 4x");

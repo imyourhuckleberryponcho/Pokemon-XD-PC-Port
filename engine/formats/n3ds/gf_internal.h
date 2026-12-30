@@ -60,6 +60,12 @@ pbr::Rgba steel_tint(const pbr::Rgba& in, double k);
 pbr::Rgba cheek_boost(const pbr::Rgba& in, double k);
 pbr::Rgba sat_boost(const pbr::Rgba& in, double k);
 pbr::Rgba bake_emission(const pbr::Rgba& rgba, const pbr::Rgba& inc, double strength, const pbr::Rgba* raw, const pbr::Rgba* mask = nullptr);
+std::vector<double> idle_light(const GfModel& gm, const GfMaterial& mt, const std::map<std::string, pbr::Rgba>& texs, const GfCoord& co, int w, int h);
+struct GlowLook {
+  bool own_light = false;
+  std::map<std::string, std::array<double, 3>> tints;
+};
+GlowLook glow_look(const GfModel& gm, const std::map<std::string, pbr::Rgba>& texs);
 const char* emission_mask(const GfMaterial& mt, const std::map<std::string, pbr::Rgba>& texs);
 const char* emission_map(const GfMaterial& mt, const std::map<std::string, pbr::Rgba>& texs);
 pbr::Rgba register_to_colour(const pbr::Rgba& src, const GfCoord& ck, const GfCoord& c0, int w, int h);

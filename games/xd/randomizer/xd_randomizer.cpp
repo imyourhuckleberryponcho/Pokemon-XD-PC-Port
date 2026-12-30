@@ -48,7 +48,7 @@ constexpr uint32_t kLevelsByStrength = 5;
 er::Schema MakeSchema() {
   er::Schema s;
   s.prefix = "XDR";
-  s.version = 16;
+  s.version = 18;
   const std::vector<std::string> onOff = {"off", "on"};
   s.switches = {
       {"wild", "Randomize Poke Spot Pokemon", onOff},
@@ -102,6 +102,10 @@ er::Schema MakeSchema() {
       {"trainer_levels.shadows", "Trainers' Pokemon: levels: Shadow Pokemon too", onOff, 14},
       {"shadow.one_per_line", "Shadows: one species per evolution line", {"every species once", "one per evolution line"}, 15},
       {"moves.gen7", "TM / tutor moves: the packs' moves too, learnt as in Gen 7", onOff, 16},
+      {"shops.balls", "Poke Marts: Poke Balls shuffled too", onOff, 17},
+      {"shops.vending", "Poke Marts: vending machines shuffled too", onOff, 17},
+      {"items.tm_places", "TMs: shuffled between the ground and the shops", onOff, 17},
+      {"evolutions", "Randomize evolutions", {"off", "random", "same stage"}, 18},
   };
   return s;
 }
@@ -1278,20 +1282,21 @@ void WildLevels(const Tables& t, const er::Settings& s, Result& r) {
   }
 }
 
-constexpr uint32_t kShopKindMart = 0;
+constexpr uint32_t kShopKindMart = 0, kShopKindVending = 1;
 constexpr uint32_t kItemKindBall = 1, kItemKindMedicine = 2, kItemKindBerry = 3;
 
 struct Shops {
   std::vector<std::vector<uint32_t>> lists;
   std::vector<uint32_t> firsts;
+  std::vector<bool> mart;
   std::vector<uint32_t> pool;
 };
 
-bool ShopGoods(const Tables& t, uint32_t item) {
+bool ShopGoods(const Tables& t, uint32_t item, bool balls = false) {
   const uint32_t e = ItemEntry(t, item);
   if (item == 0 || e == 0 || e >= t.Count("item_data_prime")) return false;
   const uint32_t kind = t.Get("item_data_prime", e, "kind");
-  if (kind != kItemKindMedicine && kind != kItemKindBerry && kind != kItemKindTm) return false;
+  if (kind != kItemKindMedicine && kind != kItemKindBerry && kind != kItemKindTm && !(balls && kind == kItemKindBall)) return false;
   if (t.Get("item_data_prime", e, "important") != 0 || t.Get("item_data_prime", e, "price") == 0) return false;
   if (t.Get("item_data_prime", e, "name") == 0) return false;
   const std::string name = t.Name("item", item);
@@ -1301,42 +1306,47 @@ bool ShopGoods(const Tables& t, uint32_t item) {
 bool Everyday(const Tables& t, uint32_t item) {
   const uint32_t e = ItemEntry(t, item);
   const uint32_t kind = t.Get("item_data_prime", e, "kind");
-  if (kind == kItemKindBerry) return true;
+  if (kind == kItemKindBerry || kind == kItemKindBall) return true;
   if (kind != kItemKindMedicine) return false;
   const uint32_t effect = t.Get("item_data_prime", e, "itemEffectParam");
   if ((effect >= 1 && effect <= 31) || (effect >= 41 && effect <= 47)) return true;
   return e == 80 || e == 81 || (e >= 83 && e <= 86);
 }
 
-Shops ReadShops(const Tables& t, uint32_t mode) {
+Shops ReadShops(const Tables& t, uint32_t mode, bool balls = false, bool vending = false) {
   Shops sh;
   const uint32_t goods = t.Count("shopGoods");
   std::set<uint32_t> starts;
   for (uint32_t shop = 0; shop < t.Count("shopData"); shop++) {
-    if (t.Get("shopData", shop, "mode") != kShopKindMart) continue;
+    const uint32_t kind = t.Get("shopData", shop, "mode");
+    if (kind != kShopKindMart && !(vending && kind == kShopKindVending)) continue;
     const uint32_t first = t.Get("shopData", shop, "goodsIdx");
     if (first >= goods || !starts.insert(first).second) continue;
     std::vector<uint32_t> list;
     for (uint32_t g = first; g < goods && t.Get("shopGoods", g, "value") != 0; g++) {
       const uint32_t item = t.Get("shopGoods", g, "value");
-      if (!ShopGoods(t, item)) continue;
+      if (!ShopGoods(t, item, balls)) continue;
       list.push_back(g);
     }
     sh.lists.push_back(list);
     sh.firsts.push_back(first);
+    sh.mart.push_back(kind == kShopKindMart);
   }
   std::set<uint32_t> seen;
   for (uint32_t item = 1; item < t.Count("item_data_index"); item++) {
-    if (!ShopGoods(t, item) || (mode == 2 && !Everyday(t, item))) continue;
+    if (!ShopGoods(t, item, balls) || (mode == 2 && !Everyday(t, item))) continue;
     if (seen.insert(ItemEntry(t, item)).second) sh.pool.push_back(item);
   }
   return sh;
 }
 
+bool IsBallItem(const Tables& t, uint32_t item) { return item != 0 && t.Get("item_data_prime", ItemEntry(t, item), "kind") == kItemKindBall; }
+
 void ShopStock(const Tables& t, const er::Settings& s, Result& r) {
   const uint32_t mode = s.Get(GetSchema(), "shops");
+  const bool balls = s.Get(GetSchema(), "shops.balls") != 0, vending = s.Get(GetSchema(), "shops.vending") != 0;
   er::Rng rng = er::Rng::Stream(s.seed, "shops");
-  const Shops sh = ReadShops(t, mode);
+  const Shops sh = ReadShops(t, mode, balls, vending);
   if (sh.pool.empty()) return;
   std::vector<uint32_t> bag;
   for (const auto& list : sh.lists) {
@@ -1367,6 +1377,101 @@ void ShopStock(const Tables& t, const er::Settings& s, Result& r) {
       r.mod.Set("shopGoods", g, "value", now);
       r.mod.spoiler.push_back("Shop list " + std::to_string(l + 1) + " #" + std::to_string(g) + ": " + t.Name("item", old) + " -> " +
                               t.Name("item", now));
+    }
+  }
+  if (!balls) return;
+  uint32_t firstBall = 0;
+  bool anyBall = false;
+  std::map<uint32_t, uint32_t> cur;
+  for (size_t l = 0; l < sh.lists.size(); l++) {
+    for (uint32_t g : sh.lists[l]) {
+      const uint32_t old = t.Get("shopGoods", g, "value");
+      if (firstBall == 0 && IsBallItem(t, old) && sh.mart[l]) firstBall = old;
+      uint32_t v = old;
+      const auto& tbl = r.mod.tables["shopGoods"];
+      if (const auto it = tbl.find(g); it != tbl.end()) v = it->second.at("value");
+      cur[g] = v;
+      if (sh.mart[l] && IsBallItem(t, v)) anyBall = true;
+    }
+  }
+  if (anyBall || firstBall == 0) return;
+  for (size_t l = sh.lists.size(); l-- > 0;) {
+    if (!sh.mart[l] || sh.lists[l].empty()) continue;
+    std::set<uint32_t> here;
+    for (uint32_t g = sh.firsts[l]; g < t.Count("shopGoods") && t.Get("shopGoods", g, "value") != 0; g++) {
+      const bool changeable = std::find(sh.lists[l].begin(), sh.lists[l].end(), g) != sh.lists[l].end();
+      here.insert(changeable ? cur[g] : t.Get("shopGoods", g, "value"));
+    }
+    if (here.count(firstBall) != 0) continue;
+    const uint32_t g = sh.lists[l].back();
+    r.mod.Set("shopGoods", g, "value", firstBall);
+    r.mod.spoiler.push_back("Shop list " + std::to_string(l + 1) + " #" + std::to_string(g) + ": " + t.Name("item", cur[g]) + " -> " + t.Name("item", firstBall) +
+                            " (so that a Poke Mart still sells a ball)");
+    return;
+  }
+}
+
+void TmPlaces(const Tables& t, const er::Settings& s, Result& r) {
+  er::Rng rng = er::Rng::Stream(s.seed, "items.tm_places");
+  const auto current = [&](const char* table, uint32_t entry, const char* field) {
+    const auto ti = r.mod.tables.find(table);
+    if (ti != r.mod.tables.end()) {
+      const auto ei = ti->second.find(entry);
+      if (ei != ti->second.end()) {
+        const auto fi = ei->second.find(field);
+        if (fi != ei->second.end()) return fi->second;
+      }
+    }
+    return t.Get(table, entry, field);
+  };
+  const auto isTm = [&](uint32_t item) {
+    const uint32_t e = ItemEntry(t, item);
+    return item != 0 && e != 0 && e < t.Count("item_data_prime") && t.Get("item_data_prime", e, "kind") == kItemKindTm && t.Get("item_data_prime", e, "important") == 0;
+  };
+  struct Place {
+    bool shop;
+    uint32_t entry, list;
+  };
+  std::vector<Place> places;
+  std::vector<uint32_t> tms;
+  for (uint32_t i = 0; i < t.Count("floor_tresure_list"); i++) {
+    const uint32_t item = current("floor_tresure_list", i, "item");
+    if (!isTm(item)) continue;
+    places.push_back({false, i, 0});
+    tms.push_back(item);
+  }
+  const bool balls = s.Get(GetSchema(), "shops.balls") != 0;
+  const Shops sh = ReadShops(t, 3, balls, false);
+  for (size_t l = 0; l < sh.lists.size(); l++) {
+    for (uint32_t g : sh.lists[l]) {
+      const uint32_t item = current("shopGoods", g, "value");
+      if (!isTm(item)) continue;
+      places.push_back({true, g, static_cast<uint32_t>(l)});
+      tms.push_back(item);
+    }
+  }
+  if (places.size() < 2) return;
+  std::vector<uint32_t> hand;
+  for (int attempt = 0; attempt < 200; attempt++) {
+    hand = tms;
+    rng.Shuffle(hand);
+    std::map<uint32_t, std::set<uint32_t>> inList;
+    bool dup = false;
+    for (size_t k = 0; k < places.size() && !dup; k++) {
+      if (places[k].shop) dup = !inList[places[k].list].insert(hand[k]).second;
+    }
+    if (!dup) break;
+    if (attempt == 199) return;
+  }
+  for (size_t k = 0; k < places.size(); k++) {
+    const Place& p = places[k];
+    if (hand[k] == tms[k]) continue;
+    if (p.shop) {
+      r.mod.Set("shopGoods", p.entry, "value", hand[k]);
+      r.mod.spoiler.push_back("TM place: shop list " + std::to_string(p.list + 1) + " #" + std::to_string(p.entry) + ": " + t.Name("item", tms[k]) + " -> " + t.Name("item", hand[k]));
+    } else {
+      r.mod.Set("floor_tresure_list", p.entry, "item", hand[k]);
+      r.mod.spoiler.push_back("TM place: item box #" + std::to_string(p.entry) + ": " + t.Name("item", tms[k]) + " -> " + t.Name("item", hand[k]));
     }
   }
 }
@@ -1408,7 +1513,7 @@ void TutorMoves(const Tables& t, const er::Settings& s, Result& r) {
   }
 }
 
-constexpr uint32_t kNationalLeafeon = 470, kNationalGlaceon = 471;
+constexpr uint32_t kNationalLeafeon = 470, kNationalGlaceon = 471, kNationalSylveon = 700;
 
 bool Starter(const Tables& t, const Species& sp, const er::Settings& s, const StarterBase& base, Result& r, std::string& error) {
   const auto& sc = GetSchema();
@@ -1854,14 +1959,31 @@ bool Verify(const Tables& t, const Species& sp, const StoryTeams& st, const er::
     }
   }
   if (const auto goods = r.mod.tables.find("shopGoods"); goods != r.mod.tables.end()) {
-    const Shops sh = ReadShops(t, s.Get(sc, "shops"));
+    const bool balls = s.Get(sc, "shops.balls") != 0, vending = s.Get(sc, "shops.vending") != 0, tmPlaces = s.Get(sc, "items.tm_places") != 0;
+    const Shops sh = ReadShops(t, s.Get(sc, "shops"), balls, vending);
+    const Shops all = ReadShops(t, 3, balls, false);
     std::set<uint32_t> may, pool(sh.pool.begin(), sh.pool.end());
     for (const auto& list : sh.lists) may.insert(list.begin(), list.end());
+    if (tmPlaces) {
+      for (const auto& list : all.lists) may.insert(list.begin(), list.end());
+    }
     for (const auto& [entry, fields] : goods->second) {
       for (const auto& [field, v] : fields) {
         if (may.count(entry) == 0) return fail("shopGoods #" + std::to_string(entry) + " is not a Mart's ordinary item but changed");
-        if (v == 0 || pool.count(v) == 0) return fail("a shop got an item outside the pool");
+        const bool tmHere = tmPlaces && t.Get("item_data_prime", ItemEntry(t, v), "kind") == kItemKindTm;
+        if (v == 0 || (pool.count(v) == 0 && !tmHere)) return fail("a shop got an item outside the pool");
       }
+    }
+    if (balls) {
+      bool before = false, after = false;
+      for (size_t l = 0; l < sh.lists.size(); l++) {
+        if (!sh.mart[l]) continue;
+        for (uint32_t g : sh.lists[l]) {
+          before = before || IsBallItem(t, t.Get("shopGoods", g, "value"));
+          after = after || IsBallItem(t, value("shopGoods", g, "value"));
+        }
+      }
+      if (before && !after) return fail("no Poke Mart sells a Poke Ball");
     }
   }
   if (r.mod.tables.count("wazaoshie_data") != 0) {
@@ -1976,6 +2098,7 @@ void ApplyStyle(er::Settings& s, Style style) {
 namespace {
 std::vector<Gen4Species> sGen4;
 std::vector<Gen4Species> sGen57;
+std::filesystem::path sGen4Folder, sGen57Folder;
 std::vector<Gen4Species> sGenAll;
 int sLearnsetGen = 0;
 xd::learnsets::Lists sLearnsets;
@@ -2145,6 +2268,7 @@ bool ReadMoveFile(const std::filesystem::path& file, std::vector<std::pair<std::
 
 bool LoadGen4Species(const std::filesystem::path& file, std::string& error) {
   if (!LoadSpeciesFile(file, sGen4, 100, error)) return false;
+  sGen4Folder = file.parent_path();
   sGen4Moves.clear();
   std::vector<std::pair<std::string, PackMove>> moves;
   if (ReadMoveFile(file.parent_path() / "data" / "01_moves.json", moves) && moves.size() == 113 && moves.front().first == "Roost" && moves[91].first == "Stealth Rock" &&
@@ -2208,6 +2332,7 @@ void ReadPackAbilities(const std::filesystem::path& folder) {
 
 bool LoadGen57Species(const std::filesystem::path& file, std::string& error) {
   if (!LoadSpeciesFile(file, sGen57, 300, error)) return false;
+  sGen57Folder = file.parent_path();
   ReadPackAbilities(file.parent_path());
   const std::filesystem::path folder = file.parent_path();
   sGen57Moves.clear();
@@ -2405,6 +2530,234 @@ bool CodeIncludesGen57(const std::string& code) {
   return er::DecodeCode(GetSchema(), code, s, seedOnly, error) && s.Get(GetSchema(), "gen57") != 0;
 }
 
+namespace {
+struct Evo {
+  uint32_t from = 0, to = 0;
+  std::string how;
+};
+
+std::string EvoMethod(const Tables& t, uint32_t kind, uint32_t param, const std::string& paramName) {
+  const std::string item = paramName.empty() ? t.Name("item", param) : UpperName(paramName);
+  switch (kind) {
+  case 1: return "friendship";
+  case 2: return "friendship, day";
+  case 3: return "friendship, night";
+  case 4: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 20: case 21: return "level " + std::to_string(param);
+  case 5: return "trade";
+  case 6: return "trade holding " + item;
+  case 7: case 18: case 19: return item;
+  case 15: return "beauty " + std::to_string(param);
+  case 16: return "friendship with " + item;
+  case 17: return "level up holding " + item;
+  case 22: return "level up knowing a move";
+  default: return "";
+  }
+}
+
+void AddEvo(std::vector<Evo>& all, uint32_t from, uint32_t to, const std::string& how) {
+  for (Evo& e : all) {
+    if (e.from != from || e.to != to) continue;
+    if (e.how.empty()) e.how = how;
+    else if (!how.empty() && e.how.find(how) == std::string::npos) e.how += " / " + how;
+    return;
+  }
+  all.push_back({from, to, how});
+}
+
+void PackEvolutions(const Tables& t, const std::filesystem::path& folder, std::vector<Evo>& all) {
+  if (folder.empty()) return;
+  std::map<uint32_t, uint32_t> rowByDex;
+  for (uint32_t s = t.DiscCount("pokemon_data"); s < t.Count("pokemon_data"); s++) {
+    if (const Gen4Species* g = t.Virtual("pokemon_data", s)) rowByDex[g->dex] = s;
+  }
+  const auto norm = [](const std::string& n) {
+    std::string o;
+    for (char c : n) {
+      if (std::isalnum(static_cast<unsigned char>(c))) o += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    }
+    return o;
+  };
+  std::map<std::string, uint32_t> rows;
+  em::json::Value root;
+  const bool have = ReadJson(folder / "data" / "02_species.json", root);
+  const em::json::Value* add = have ? Field(root, "add") : nullptr;
+  const em::json::Value* added = add != nullptr ? Field(*add, "pokemon") : nullptr;
+  if (added != nullptr) {
+    for (const std::string& key : added->order) {
+      const em::json::Value* dex = Field(added->fields.at(key), "numPokemon");
+      const auto it = dex != nullptr ? rowByDex.find(static_cast<uint32_t>(dex->number)) : rowByDex.end();
+      if (it != rowByDex.end()) rows[norm(key)] = it->second;
+    }
+  }
+  const auto species = [&](const std::string& key) -> uint32_t {
+    if (!key.empty() && (key[0] == '#' || std::isdigit(static_cast<unsigned char>(key[0])))) return static_cast<uint32_t>(std::strtoul(key.c_str() + (key[0] == '#' ? 1 : 0), nullptr, 10));
+    const auto it = rows.find(norm(key));
+    return it != rows.end() ? it->second : 0;
+  };
+  const auto record = [&](uint32_t from, const em::json::Value& row) {
+    for (uint32_t k = 0; k < 5; k++) {
+      const auto element = [&](const char* name) -> const em::json::Value* {
+        if (const auto* list = Field(row, name); list != nullptr && list->kind == em::json::Value::Kind::Array) return k < list->items.size() ? &list->items[k] : nullptr;
+        return Field(row, (std::string(name) + "[" + std::to_string(k) + "]").c_str());
+      };
+      const auto *kind = element("sinka.kind"), *param = element("sinka.buff"), *to = element("sinka.pokemonDataId");
+      if (kind == nullptr || to == nullptr || kind->number == 0) continue;
+      const uint32_t target = to->kind == em::json::Value::Kind::String ? species(to->text) : static_cast<uint32_t>(to->number);
+      if (target == 0) continue;
+      const bool named = param != nullptr && param->kind == em::json::Value::Kind::String;
+      AddEvo(all, from, target, EvoMethod(t, static_cast<uint32_t>(kind->number), param != nullptr && !named ? static_cast<uint32_t>(param->number) : 0, named ? param->text : ""));
+    }
+  };
+  if (added != nullptr) {
+    for (const std::string& key : added->order) {
+      if (const uint32_t from = species(key); from != 0) record(from, added->fields.at(key));
+    }
+  }
+  if (const auto* changed = have ? Field(root, "pokemon") : nullptr; changed != nullptr) {
+    for (const auto& [key, row] : changed->fields) {
+      if (const uint32_t from = species(key); from != 0) record(from, row);
+    }
+  }
+  std::ifstream in(folder / "evolutions.txt");
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.rfind("evo ", 0) != 0) continue;
+    std::vector<std::string> w(1);
+    for (char c : line) {
+      if (c == '\r') continue;
+      if (c == ' ') w.emplace_back();
+      else w.back() += c;
+    }
+    if (w.size() < 5) continue;
+    const uint32_t from = species(w[1]), to = species(w[4]);
+    if (from == 0 || to == 0) continue;
+    std::string item = w[3];
+    const bool number = !item.empty() && (item[0] == '#' || std::isdigit(static_cast<unsigned char>(item[0])));
+    std::replace(item.begin(), item.end(), '_', ' ');
+    AddEvo(all, from, to, EvoMethod(t, static_cast<uint32_t>(std::strtoul(w[2].c_str(), nullptr, 10)),
+                                    number ? static_cast<uint32_t>(std::strtoul(item.c_str() + (item[0] == '#' ? 1 : 0), nullptr, 10)) : 0, number ? "" : item));
+  }
+}
+
+bool Evolutions(const Tables& t, const Species& sp, const er::Settings& s, Result& r, std::string& error) {
+  const auto& sc = GetSchema();
+  const uint32_t mode = s.Get(sc, "evolutions"), legendaries = s.Get(sc, "legendaries");
+  const uint32_t n = t.Count("pokemon_data");
+  std::vector<Evo> all;
+  for (uint32_t x = 1; x < n; x++) {
+    if (sp.natno[x] == 0 || sp.bst[x] == 0) continue;
+    for (uint32_t k = 0; k < 5; k++) {
+      const uint32_t to = t.Get("pokemon_data", x, "sinka.pokemonDataId", k);
+      if (to == 0 || to >= n || to == x || sp.bst[to] == 0) continue;
+      const uint32_t kind = t.Get("pokemon_data", x, "sinka.kind", k);
+      if (x < t.DiscCount("pokemon_data")) {
+        if (kind != 0) AddEvo(all, x, to, EvoMethod(t, kind, t.Get("pokemon_data", x, "sinka.buff", k), ""));
+      } else {
+        AddEvo(all, x, to, "");
+      }
+    }
+  }
+  if (s.Get(sc, "gen4")) PackEvolutions(t, sGen4Folder, all);
+  if (s.Get(sc, "gen57")) {
+    PackEvolutions(t, sGen57Folder, all);
+    for (uint32_t x = t.DiscCount("pokemon_data"); x < n; x++) {
+      if (sp.natno[x] == kNationalSylveon) AddEvo(all, kStarterEevee, x, "SHINY STONE");
+    }
+  }
+  all.erase(std::remove_if(all.begin(), all.end(), [&](const Evo& e) { return e.from >= n || e.to >= n || e.from == e.to || sp.bst[e.to] == 0; }), all.end());
+  std::sort(all.begin(), all.end(), [](const Evo& a, const Evo& b) { return a.from != b.from ? a.from < b.from : a.to < b.to; });
+  if (all.size() < 100) {
+    error = "too few evolutions found on the disc (" + std::to_string(all.size()) + ")";
+    return false;
+  }
+  std::vector<uint32_t> family(n);
+  std::iota(family.begin(), family.end(), 0u);
+  const auto root = [&](uint32_t x) {
+    while (family[x] != x) x = family[x] = family[family[x]];
+    return x;
+  };
+  const auto join = [&](uint32_t a, uint32_t b) {
+    a = root(a), b = root(b);
+    if (a != b) family[std::max(a, b)] = std::min(a, b);
+  };
+  std::vector<bool> evolves(n, false), evolved(n, false);
+  std::map<uint32_t, uint32_t> firstOf;
+  for (uint32_t x = 1; x < n; x++) {
+    if (sp.natno[x] != 0) join(x, firstOf.emplace(sp.natno[x], x).first->second);
+  }
+  for (const Evo& e : all) join(e.from, e.to), evolves[e.from] = true, evolved[e.to] = true;
+  const auto mayBe = [&](const Evo& e, uint32_t x) {
+    return root(x) != root(e.from) && (!sp.legendary[x] || legendaries == 2 || (legendaries == 1 && sp.legendary[e.to]));
+  };
+  const auto middle = [&](uint32_t x) { return evolves[x] && evolved[x]; };
+  std::vector<std::vector<uint32_t>> next(n);
+  const auto leadsTo = [&](uint32_t from, uint32_t to) {
+    std::vector<uint32_t> todo{from};
+    std::set<uint32_t> seen;
+    while (!todo.empty()) {
+      const uint32_t x = todo.back();
+      todo.pop_back();
+      if (x == to) return true;
+      if (seen.insert(x).second) todo.insert(todo.end(), next[x].begin(), next[x].end());
+    }
+    return false;
+  };
+  er::Rng rng = er::Rng::Stream(s.seed, "evolutions");
+  std::vector<uint32_t> order(all.size()), now(all.size(), 0), used(n, 0);
+  std::iota(order.begin(), order.end(), 0u);
+  rng.Shuffle(order);
+  for (uint32_t i : order) {
+    const Evo& e = all[i];
+    const auto fitting = [&](int stage) {
+      std::vector<uint32_t> fit;
+      uint32_t least = ~0u;
+      for (uint32_t x : sp.pool) {
+        if (!mayBe(e, x) || used[x] > least || (stage == 1 && evolves[x]) || (stage == 2 && !middle(x))) continue;
+        if (std::find(next[e.from].begin(), next[e.from].end(), x) != next[e.from].end() || leadsTo(x, e.from)) continue;
+        if (used[x] < least) least = used[x], fit.clear();
+        fit.push_back(x);
+      }
+      return fit;
+    };
+    std::vector<uint32_t> fit = fitting(mode == 1 ? 0 : evolves[e.to] ? 2 : 1);
+    if (fit.empty() && mode == 2 && evolves[e.to]) {
+      fit = fitting(1);
+      r.evolutions.fallbacks++;
+    }
+    if (fit.empty()) {
+      error = "no Pokemon is left for the evolution of " + t.Name("species", e.from) + " into " + t.Name("species", e.to) + ": turn another generation on";
+      return false;
+    }
+    now[i] = fit[rng.Below(static_cast<uint32_t>(fit.size()))];
+    used[now[i]]++;
+    next[e.from].push_back(now[i]);
+  }
+  const std::set<uint32_t> pool(sp.pool.begin(), sp.pool.end());
+  uint32_t shorter = 0;
+  for (size_t i = 0; i < all.size(); i++) {
+    const Evo& e = all[i];
+    const auto bad = [&](const char* why) {
+      error = "generator check failed: the evolution of " + t.Name("species", e.from) + " into " + t.Name("species", now[i]) + " " + why;
+      return false;
+    };
+    if (pool.count(now[i]) == 0 || !mayBe(e, now[i])) return bad("is not allowed");
+    if (std::count(next[e.from].begin(), next[e.from].end(), now[i]) != 1) return bad("is there twice");
+    if (leadsTo(now[i], e.from)) return bad("goes round in a circle");
+    if (mode == 2 && evolves[e.to] && !middle(now[i])) shorter++;
+    if (mode == 2 && !evolves[e.to] && evolves[now[i]]) return bad("is not a last stage");
+    r.evolutions.entries.push_back({static_cast<uint16_t>(e.from), static_cast<uint16_t>(e.to), static_cast<uint16_t>(now[i])});
+    r.mod.spoiler.push_back("Evolution: " + t.Name("species", e.from) + (e.how.empty() ? "" : " (" + e.how + ")") + ": " + t.Name("species", e.to) + " -> " + t.Name("species", now[i]));
+  }
+  if (shorter != r.evolutions.fallbacks) {
+    error = "generator check failed: an evolution into a middle stage got another stage";
+    return false;
+  }
+  r.evolutions.on = true;
+  return true;
+}
+
+}
+
 bool Generate(const em::DataCatalog& catalog, const em::EntryReader& read, const er::Settings& s, Result& out, std::string& error,
               const StarterBase* starterBase) {
   const auto& sc = GetSchema();
@@ -2529,6 +2882,13 @@ bool Generate(const em::DataCatalog& catalog, const em::EntryReader& read, const
     }
     ShopStock(t, s, out);
   }
+  if (s.Get(sc, "items.tm_places")) {
+    if (!t.Need("shopData", {"mode", "goodsIdx"}, error) || !t.Need("shopGoods", {"value"}, error) || !t.Need("floor_tresure_list", {"item"}, error) ||
+        !t.Need("item_data_index", {"value"}, error) || !t.Need("item_data_prime", {"kind", "name", "important", "price"}, error)) {
+      return false;
+    }
+    TmPlaces(t, s, out);
+  }
   if (s.Get(sc, "tutor_moves")) {
     if (!t.Need("wazaoshie_data", {"id"}, error) || !t.Need("item_waza_machine_no", {"wazaID"}, error) ||
         !t.Need("waza_data", {"darkWazaKind", "hidenFlag", "pp", "name", "seqId"}, error)) {
@@ -2537,6 +2897,9 @@ bool Generate(const em::DataCatalog& catalog, const em::EntryReader& read, const
     TutorMoves(t, s, out);
   }
   if (s.Get(sc, "starter") && !Starter(t, sp, s, starterBase != nullptr ? *starterBase : StarterBase{}, out, error)) return false;
+  if (s.Get(sc, "evolutions")) {
+    if (!t.Need("pokemon_data", {"sinka.kind", "sinka.buff", "sinka.pokemonDataId"}, error) || !Evolutions(t, sp, s, out, error)) return false;
+  }
   for (auto ti = out.mod.tables.begin(); ti != out.mod.tables.end();) {
     for (auto ei = ti->second.begin(); ei != ti->second.end();) {
       for (auto fi = ei->second.begin(); fi != ei->second.end();) {

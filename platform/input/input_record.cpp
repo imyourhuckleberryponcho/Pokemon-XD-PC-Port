@@ -76,7 +76,7 @@ namespace fs = std::filesystem;
 constexpr size_t kKeepRecordings = 20;
 constexpr uint32_t kReplayReportEvery = 600;
 
-std::mutex sLock;
+std::recursive_mutex sLock;
 FILE* sFile = nullptr;
 std::string sPath;
 ChangeFilter sFilter;
@@ -105,7 +105,7 @@ uint32_t sIrqSitesWritten = 0;
 bool PaceField(uint32_t, int64_t* field) {
   if (!sPacing.load(std::memory_order_acquire)) return false;
   if (ScheduleActive()) return false;
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   size_t index = 0;
   if (sClock == nullptr || !sClock->NextRead(sTimeline.site, &index) || index >= sTimeline.fields.size()) return false;
   *field = sTimeline.fields[index];
@@ -393,7 +393,7 @@ int64_t GameClockRead(int64_t live, const void* caller) {
     size_t need = 0, have = 0;
     for (; waited < kMaxFields; waited++) {
       {
-        std::lock_guard<std::mutex> lock(sLock);
+        std::lock_guard<std::recursive_mutex> lock(sLock);
         if (sClock == nullptr || !sClock->OrderWait(address, sTimeline.site, &need, &have)) break;
       }
       int64_t base = 0;
@@ -413,7 +413,7 @@ int64_t GameClockRead(int64_t live, const void* caller) {
     }
   }
   const uint32_t frame = PortVI_GetFlipCount();
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   int64_t value = live;
   if (sClock != nullptr) {
     value = sClock->Read(address, frame, live);
@@ -439,7 +439,7 @@ void InstallClockHook() {
 }
 
 void StopRecording() {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   if (sFile != nullptr) {
     WriteIrqNotes();
     const std::string time = sClockWriter.Flush();
@@ -483,7 +483,7 @@ bool PortInput_StartRecording(const char* appFolder, const char* kind, const cha
   const std::string base = prefix + stamp + "_p" + std::to_string(_getpid());
   fs::path path = folder / (base + ".txt");
 
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
 #ifdef _WIN32
   const wchar_t* to = _wgetenv(L"XD_RECORD_TO");
   if (to != nullptr && to[0] != L'\0') {
@@ -540,7 +540,7 @@ bool PortInput_StartRecording(const char* appFolder, const char* kind, const cha
 }
 
 void PortInput_SetCardRoot(const char* folder) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   sCardRoot = folder != nullptr ? fs::u8path(folder) : fs::path();
 }
 
@@ -549,7 +549,7 @@ void PortInput_StopRecording(void) { StopRecording(); }
 const char* PortInput_RecordingPath(void) { return sPath.c_str(); }
 
 void PortInput_Mark(void) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   Mark m{PortVI_GetFlipCount(), VIGetRetraceCount(), ++sMarks};
   WriteLine(FormatMark(m));
   std::fprintf(stderr, "[input record] %s%s%s\n", FormatMark(m).c_str(), sFile != nullptr ? " in " : " (not recording)",
@@ -557,70 +557,70 @@ void PortInput_Mark(void) {
 }
 
 void PortInput_DevMenuNote(const char* action) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const DevMenuLine d{PortVI_GetFlipCount(), VIGetRetraceCount(), action != nullptr ? action : ""};
   WriteLine(FormatDevMenu(d));
   std::fprintf(stderr, "[input record] %s%s\n", FormatDevMenu(d).c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_CheatNote(const char* action) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const DevMenuLine d{PortVI_GetFlipCount(), VIGetRetraceCount(), action != nullptr ? action : ""};
   WriteLine(FormatCheat(d));
   std::fprintf(stderr, "[input record] %s%s\n", FormatCheat(d).c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_FollowerNote(const char* action) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const DevMenuLine d{PortVI_GetFlipCount(), VIGetRetraceCount(), action != nullptr ? action : ""};
   WriteLine(FormatFollower(d));
   std::fprintf(stderr, "[input record] %s%s\n", FormatFollower(d).c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_PhotoNote(const char* what) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const std::string line = FormatPhoto(PortVI_GetFlipCount(), VIGetRetraceCount(), what != nullptr ? what : "");
   WriteLine(line);
   std::fprintf(stderr, "[input record] %s%s\n", line.c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_EnhancedNote(const char* what) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const std::string line = FormatEnhanced(PortVI_GetFlipCount(), VIGetRetraceCount(), what != nullptr ? what : "");
   WriteLine(line);
   std::fprintf(stderr, "[input record] %s%s\n", line.c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_MenuNote(const char* what) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const std::string line = FormatMenu(PortVI_GetFlipCount(), VIGetRetraceCount(), what != nullptr ? what : "");
   WriteLine(line);
   std::fprintf(stderr, "[input record] %s%s\n", line.c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_SettingsNote(const char* list) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const std::string line = FormatSettings(PortVI_GetFlipCount(), VIGetRetraceCount(), list != nullptr ? list : "");
   WriteLine(line);
   std::fprintf(stderr, "[input record] %s%s\n", line.c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_ModsNote(const char* what) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const std::string line = FormatMods(PortVI_GetFlipCount(), VIGetRetraceCount(), what != nullptr ? what : "");
   WriteLine(line);
   std::fprintf(stderr, "[input record] %s%s\n", line.c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 void PortInput_PlaythroughNote(const char* what) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const std::string line = FormatPlaythrough(PortVI_GetFlipCount(), VIGetRetraceCount(), what != nullptr ? what : "");
   WriteLine(line);
   std::fprintf(stderr, "[input record] %s%s\n", line.c_str(), sFile != nullptr ? "" : " (not recording)");
 }
 
 const char* PortInput_ReplaySettingsAt(size_t index, uint32_t* frame) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const Recording* rec = sPlayer != nullptr ? &sPlayer->recording() : sTicks != nullptr ? sTickRec : nullptr;
   if (rec == nullptr || index >= rec->settings.size()) {
     return nullptr;
@@ -632,7 +632,7 @@ const char* PortInput_ReplaySettingsAt(size_t index, uint32_t* frame) {
 }
 
 const char* PortInput_ReplayPlaythroughNote(const char* prefix) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const Recording* rec = sPlayer != nullptr ? &sPlayer->recording() : sTicks != nullptr ? sTickRec : nullptr;
   if (rec == nullptr || prefix == nullptr) return nullptr;
   const size_t n = std::strlen(prefix);
@@ -643,7 +643,7 @@ const char* PortInput_ReplayPlaythroughNote(const char* prefix) {
 }
 
 uint32_t PortInput_ReplayRecordedFrame(void) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   if (sTicks != nullptr) {
     const uint32_t pos = sTicks->position();
     const std::vector<Anchor>& anchors = sTicks->recordedAnchors();
@@ -656,7 +656,7 @@ uint32_t PortInput_ReplayRecordedFrame(void) {
 }
 
 void PortInput_FsysNote(uint32_t pass, uint32_t blocks) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   if (sFile == nullptr) return;
   char line[64];
   std::snprintf(line, sizeof line, "FSYS pass %u blocks %u", pass, blocks);
@@ -664,7 +664,7 @@ void PortInput_FsysNote(uint32_t pass, uint32_t blocks) {
 }
 
 int PortInput_ReplayFsysBlocks(uint32_t pass) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const Recording* rec = sPlayer != nullptr ? &sPlayer->recording() : sTicks != nullptr ? sTickRec : nullptr;
   if (rec == nullptr || rec->fsys.empty()) return -1;
   if (ScheduleActive()) return -1;
@@ -676,7 +676,11 @@ int PortInput_ReplayFsysBlocks(uint32_t pass) {
 }
 
 bool PortInput_Replaying(void) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
+  return sPlayer != nullptr || sTicks != nullptr;
+}
+
+bool PortInput_ReplayingInFrameHook(void) {
   return sPlayer != nullptr || sTicks != nullptr;
 }
 
@@ -698,7 +702,7 @@ void PortInput_SetCoopChoice(int on, void (*wrongPadFn)(void)) {
 void PortInput_LatchHeld(void) { sLatchPending.store(true); }
 
 const char* PortInput_ReplayDevMenuAt(size_t index, uint32_t* frame) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const Recording* rec = sPlayer != nullptr ? &sPlayer->recording() : sTicks != nullptr ? sTickRec : nullptr;
   if (rec == nullptr || index >= rec->devMenu.size()) {
     return nullptr;
@@ -711,7 +715,7 @@ const char* PortInput_ReplayDevMenuAt(size_t index, uint32_t* frame) {
 }
 
 const char* PortInput_ReplayCheatAt(size_t index, uint32_t* frame) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const Recording* rec = sPlayer != nullptr ? &sPlayer->recording() : sTicks != nullptr ? sTickRec : nullptr;
   if (rec == nullptr || index >= rec->cheats.size()) {
     return nullptr;
@@ -724,7 +728,7 @@ const char* PortInput_ReplayCheatAt(size_t index, uint32_t* frame) {
 }
 
 const char* PortInput_ReplayFollowerAt(size_t index, uint32_t* frame, int* replaying) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const Recording* rec = sPlayer != nullptr ? &sPlayer->recording() : sTicks != nullptr ? sTickRec : nullptr;
   if (replaying != nullptr) {
     *replaying = rec != nullptr ? 1 : 0;
@@ -744,7 +748,7 @@ uint32_t PortInput_MarkAndCopy(const wchar_t* dest) {
   std::string tail;
   uint32_t number = 0;
   {
-    std::lock_guard<std::mutex> lock(sLock);
+    std::lock_guard<std::recursive_mutex> lock(sLock);
     if (sFile == nullptr) {
       std::fprintf(stderr, "[input record] not recording: no recording for this report\n");
       return 0;
@@ -830,7 +834,7 @@ bool PortInput_StartReplay(const char* path, uint32_t untilFrame) {
     std::fprintf(stderr, "[replay]   %zu clock reads at %zu places: the game gets the recorded values (first %lld)\n",
                  rec.clockReads.size(), rec.clockSites.size(), static_cast<long long>(rec.clockReads[0].ticks));
   }
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   sReplayName = path;
   sReplayUntil = untilFrame;
   sNextReport = kReplayReportEvery;
@@ -952,7 +956,7 @@ int PortInput_Tick(const PortAnchorEvent* events, int count, const PortAnchorSta
   int exitCode = -1;
   int forced = 0;
   {
-    std::lock_guard<std::mutex> lock(sLock);
+    std::lock_guard<std::recursive_mutex> lock(sLock);
     std::vector<std::string> lines;
     if (!sTicking) {
       sTicking = true;
@@ -1087,13 +1091,18 @@ int PortInput_Tick(const PortAnchorEvent* events, int count, const PortAnchorSta
   return forced;
 }
 
-static void (*sPadObserver)(const PADStatus* status) = nullptr;
-void PortInput_SetPadObserver(void (*observer)(const PADStatus* status)) { sPadObserver = observer; }
+static void (*sPadObservers[4])(const PADStatus* status) = {nullptr, nullptr, nullptr, nullptr};
+void PortInput_SetPadObserver(void (*observer)(const PADStatus* status)) {
+  for (auto& o : sPadObservers) {
+    if (o == observer) return;
+    if (o == nullptr) { o = observer; return; }
+  }
+}
 
 static u32 PadReadMain(PADStatus* status);
 u32 PortInput_PADRead(PADStatus* status) {
   const u32 result = PadReadMain(status);
-  if (sPadObserver != nullptr) sPadObserver(status);
+  for (auto observer : sPadObservers) if (observer != nullptr) observer(status);
   return result;
 }
 
@@ -1101,7 +1110,7 @@ static u32 PadReadMain(PADStatus* status) {
   const u32 result = PADRead(status);
   const uint32_t frame = PortVI_GetFlipCount();
   const uint32_t field = VIGetRetraceCount();
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   if (frame != sPollFrame) {
     sPollFrame = frame;
     sPoll = 0;
@@ -1220,22 +1229,22 @@ void PortInput_LastInputFrames(uint32_t* lastChange, uint32_t* lastPoll) {
 }
 
 uint16_t PortInput_DeliveredButtons(int port) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   return port >= 0 && port < kPorts ? sDelivered[port].button : 0;
 }
 
 int PortInput_DeliveredStickY(int port) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   return port >= 0 && port < kPorts ? sDelivered[port].stickY : 0;
 }
 
 int PortInput_DeliveredStickX(int port) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   return port >= 0 && port < kPorts ? sDelivered[port].stickX : 0;
 }
 
 void PortInput_DeliveredSubstick(int port, int* x, int* y) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   const bool ok = port >= 0 && port < kPorts;
   if (x != nullptr) *x = ok ? sRawSubstick[port][0] : 0;
   if (y != nullptr) *y = ok ? sRawSubstick[port][1] : 0;
@@ -1244,14 +1253,14 @@ void PortInput_DeliveredSubstick(int port, int* x, int* y) {
 void PortInput_HideSubstick(bool on) { sHideSubstick.store(on); }
 
 void PortInput_SetCheckValue(const char* name, uint32_t (*value)(void), uint32_t everyFrames) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   sCheckName = name;
   sCheckValue = value;
   sCheckEvery = everyFrames > 0 ? everyFrames : 1;
 }
 
 void (*PortInput_SetFrameHook(void (*hook)(uint32_t frame)))(uint32_t frame) {
-  std::lock_guard<std::mutex> lock(sLock);
+  std::lock_guard<std::recursive_mutex> lock(sLock);
   void (*previous)(uint32_t) = sFrameHook;
   sFrameHook = hook;
   return previous;
@@ -1259,7 +1268,7 @@ void (*PortInput_SetFrameHook(void (*hook)(uint32_t frame)))(uint32_t frame) {
 
 u32 PortInput_SIProbe(s32 chan) {
   {
-    std::lock_guard<std::mutex> lock(sLock);
+    std::lock_guard<std::recursive_mutex> lock(sLock);
     if (sPlayer != nullptr && chan >= 0 && chan < kPorts) {
       return sPlayer->Current(chan).err == kErrNoController ? SI_ERROR_NO_RESPONSE : SI_GC_CONTROLLER;
     }

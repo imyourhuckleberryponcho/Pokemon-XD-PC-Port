@@ -1,4 +1,5 @@
 #include <launcher.h>
+#include <fstream>
 #include <modbrowse.h>
 #include <mods.h>
 
@@ -6,6 +7,8 @@
 #include <mod_layout.h>
 #include "disc_verify.h"
 #include "dol_tables.h"
+#include "data/common_rel.h"
+#include "data/xd_toc.h"
 #include "xd_extra_sources.h"
 #if defined(XD_ANDROID_LAUNCHER)
 #include "xd_builtin_converters.h"
@@ -13,6 +16,7 @@
 #include "xd_mod_rules.h"
 #include "xd_mod_assets.h"
 #include "xd_colosseum_page.h"
+#include "xd_ds_page.h"
 #include "xd_modextract_page.h"
 #include "xd_gba_page.h"
 #include "xd_saveedit_page.h"
@@ -42,6 +46,7 @@
 #include <xd_save_convert.h>
 #include <xd_save_region.h>
 #include <xd_save_names.h>
+#include <pbr_pack.h>
 #include <playthrough.h>
 #include <randomizer.h>
 #include <xd_randomizer.h>
@@ -1484,6 +1489,27 @@ int main(int argc, char** argv) {
   game.subtitle = "Gale of Darkness - PC";
 #endif
   game.gameId = xd_settings::kGameId;
+  game.editorScenario=[](const std::filesystem::path& root,bool battle,int floor) {
+    std::vector<std::string> env{
+      "XD_DETERMINISTIC=1","XD_DISC_TIMING=fast","XD_NEWGAME_SCREEN=0","XD_INPUT_CLOCK=frames",
+      "XD_INPUT_SCRIPT=2807:a,4675:a,4780:a,4872:a,4981:a,5047:a,5097:up,5118:a,5277:down,5320:a,5361:a",
+      "XD_WARP="+std::to_string(battle?169:floor)+"@6000"};
+    if(battle) {
+      auto mod=root/"mods/editor_trial";
+      std::filesystem::create_directories(mod/"data");
+      auto write=[](const auto& file,const char* data) {
+        std::ofstream out(file);
+        out.exceptions(std::ios::failbit|std::ios::badbit);
+        out<<data;
+        out.close();
+      };
+      write(mod/"mod.json",R"({"id":"editor_trial","name":"Editor","version":"1.0","game":"GXXE01","applies":"new_playthrough"})");
+      write(mod/"data/model.json",R"({"add":{"pokemon":{"Preview":{"copy":"Pidgey","model":"models/preview.pkx","text":{"name":"PREVIEW"}}}}})");
+      env.push_back("XD_DEV_MENU=1");
+      env.push_back("XD_DEV_ACTIONS=6430:partyset 1 415 20,6470:setmoves 1 33 15,6600:battle 216");
+    }
+    return env;
+  };
   game.textureGameId = "GXXE01";
   game.discHelp =
       Tr("The game needs your own copy of Pokemon XD: Gale of Darkness (USA version, game ID GXXE01), saved as a disc "
@@ -1559,6 +1585,11 @@ int main(int argc, char** argv) {
     game.saves.tradeOpen = xd::gbapage::Open;
     game.saves.tradeDo = xd::gbapage::Trade;
     xd::saveeditpage::Install(game, SaveFileOf, [](const fs::path& cardRoot) { return PortFolderClaim_IsFree(Utf8(cardRoot).c_str()); });
+    game.saves.dsOpen = xd::dspage::Open;
+    game.saves.dsDo = xd::dspage::Bring;
+    game.saves.dsSendOpen = xd::dspage::SendOpen;
+    game.saves.dsSendDo = xd::dspage::Send;
+    game.saves.dsName = Tr("DS / 3DS trade");
     game.saves.monsOpen = xd::colosseumpage::Open;
     game.saves.monsDo = xd::colosseumpage::Import;
     game.saves.monsOpen2 = xd::modextractpage::Open;
@@ -1675,6 +1706,106 @@ int main(int argc, char** argv) {
     forDisc = disc;
     return cache;
   };
+  game.modelDisplayNames = [](const std::string& disc) {
+    std::vector<std::pair<std::string,std::string>> labels;
+    const std::lock_guard<std::mutex> reader(sOneReader);
+    xd::save::GameNames names;
+    std::string error;
+    if (!names.Load(disc,error)) return labels;
+    size_t size=0;
+    auto* raw=PortDisc_ReadOriginalFile("GSfsys.toc",&size);
+    if (!raw) return labels;
+    std::vector<uint8_t> tocBytes(raw,raw+size);
+    PortDisc_Free(raw);
+    xd::toc::Toc toc;
+    if (!xd::toc::Read(tocBytes,toc)) return labels;
+    std::map<uint32_t,std::string> archives;
+    for (uint32_t i=0;i<toc.count;++i) {
+      const auto* group=toc.groups.data()+16*i;
+      const auto offset=xd::toc::Be32(group+4);
+      if (offset>=size) continue;
+      const auto* text=reinterpret_cast<const char*>(tocBytes.data()+offset);
+      const auto length=strnlen(text,size-offset);
+      if (length>128 || length==size-offset) continue;
+      std::string archive(text,length);
+      for (char& c:archive) c=char(std::tolower(static_cast<unsigned char>(c)));
+      if (!archive.starts_with("pkx_")) continue;
+      if (!archive.ends_with(".fsys")) archive+=".fsys";
+      archives.emplace(xd::toc::Be32(group),std::move(archive));
+    }
+    uint16_t national[1024]{};
+    uint32_t model[1024]{};
+    const int count=PortXD_DiscSpeciesModelRows(national,model,1024);
+    const auto* dol=PortDisc_Dol(&size);
+    for (int r=1;dol && r<count;++r) {
+      if (!(r<=251 || (r>=277 && r<=411)) || model[r]>=419) continue;
+      uint8_t bytes[4]{};
+      if (!PortDol_Read(dol,size,0x8040D0A8u+8*model[r],bytes,4)) continue;
+      auto found=archives.find(xd::toc::Be32(bytes));
+      if (found!=archives.end()) labels.emplace_back(found->second,names.Species(uint16_t(r)));
+    }
+    return labels;
+  };
+  game.editorSpeciesChoices = [](const std::string& disc, launcher::GameInfo::SpeciesSpots& spots) {
+    std::array<std::vector<std::pair<int, std::string>>, 4> choices;
+    const std::lock_guard<std::mutex> oneReader(sOneReader);
+    xd::save::GameNames names;
+    std::string error;
+    spots = {};
+    if (!names.Load(disc, error)) return choices;
+    for (size_t spot = 0; spot < spots.size(); ++spot)
+      for (const auto& row : names.SpotRows(static_cast<int>(spot)))
+        spots[spot].push_back({row.species, row.minimum, row.maximum, row.chance, row.baitRate});
+    auto add = [&](int category, uint16_t id, std::string name) {
+      if (!name.empty()) choices[category].emplace_back(id, std::move(name));
+    };
+    for (int n = 1; n <= 386; ++n) {
+      const uint16_t id = static_cast<uint16_t>(n <= 251 ? n : n + 25);
+      add(0, id, names.Species(id));
+    }
+    for (uint16_t id = 1; id <= 354; ++id) add(1, id, names.Move(id));
+    for (uint16_t id = 1; id < 78; ++id) add(2, id, names.Ability(id));
+    for (uint16_t id : {93, 94, 95, 96, 97, 98}) add(3, id, names.Item(id));
+    return choices;
+  };
+  game.editorSpeciesRow = [](const std::string& disc, int id) -> std::string {
+    xd::save::GameNames names;
+    xd::save::GameNames::SpeciesData row;
+    std::string error;
+    if (id <= 0 || id > 65535 || !names.Load(disc, error) || !names.SpeciesDetails(uint16_t(id), row)) return {};
+    using pbr::Json;
+    auto data = Json::object();
+    data.set("height", row.height);
+    data.set("weight", row.weight);
+    auto text = Json::object();
+    auto ids = Json::object();
+    const char* fields[] = {"name", "typeName", "doc"};
+    for (size_t i = 0; i < row.text.size(); ++i) {
+      text.set(fields[i], row.text[i]);
+      ids.set(fields[i], int64_t(row.editableMessageIds[i]));
+    }
+    data.set("text", std::move(text));
+    data.set("_messageIds", std::move(ids));
+    auto types = Json::array();
+    auto abilities = Json::array();
+    for (auto type : row.types) types.push(type);
+    for (auto ability : row.abilities) abilities.push(ability);
+    data.set("zokuseiDataId", std::move(types));
+    data.set("tokuseiDataId", std::move(abilities));
+    const char* stats[] = {"maxHp", "phyAtk", "phyDef", "speAtk", "speDef", "nimbleness"};
+    for (size_t i = 0; i < row.stats.size(); ++i)
+      data.set(std::string("basisStatus[0].") + stats[i], row.stats[i]);
+    auto levels = Json::array(), moves = Json::array();
+    auto kinds = Json::array(), parameters = Json::array(), targets = Json::array();
+    for (const auto& move : row.moves) { levels.push(move[0]); moves.push(move[1]); }
+    for (const auto& evo : row.evolutions) { kinds.push(evo[0]); parameters.push(evo[1]); targets.push(evo[2]); }
+    data.set("waza.level", std::move(levels));
+    data.set("waza.dataId", std::move(moves));
+    data.set("sinka.kind", std::move(kinds));
+    data.set("sinka.buff", std::move(parameters));
+    data.set("sinka.pokemonDataId", std::move(targets));
+    return data.dump();
+  };
   game.changeModChoice = [](const fs::path& file, const std::string& modId, const std::string& choiceId, const std::string& value, std::string& error) {
     namespace em = engine::mods;
     std::vector<em::Message> messages;
@@ -1730,6 +1861,7 @@ int main(int argc, char** argv) {
     return xd::playthrough::TakePlacesOut(ids, roomsOf, error);
   };
   game.extra.sources = xd::ExtraSources();
+  game.loadPackCatalog = xd::LoadPackCatalog;
   game.extra.identifyDisc = IdentifyDisc;
   game.extra.otherVersion = [](const std::string& id) { return id.rfind("GXX", 0) == 0 && id != "GXXE01"; };
   game.languages.setting = xd::languages::kSetting;

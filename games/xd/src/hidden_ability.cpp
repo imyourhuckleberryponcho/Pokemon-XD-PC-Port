@@ -5,6 +5,7 @@
 #include "xd_gen4_xg.h"
 #include "xd_gen57.h"
 #include "xd_gen_rules.h"
+#include "xd_held_items.h"
 #include "xd_xg.h"
 
 #include <cstdio>
@@ -162,6 +163,7 @@ extern "C" int32_t (*PortXD_HiddenItemUse(uint32_t item))(uint16_t, int*) {
   if (auto* catalog = xd::forms::CatalogUse(item)) return catalog;
   if (auto* glass = xd::forms::GlassUse(item)) return glass;
   if (auto* form = xd::forms::FormItemUse(item)) return form;
+  if (auto* capsule = xd::helditems::CapsuleUse(item)) return capsule;
   if (item == 0 || item != xd::forms::PatchItem() || !xd::hidden::Enabled()) return nullptr;
   return UseAbilityPatch;
 }

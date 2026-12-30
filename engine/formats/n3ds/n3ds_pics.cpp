@@ -49,6 +49,17 @@ int main(int argc, char** argv) {
     auto mi = gfi::make_images(gm, texs, o, nat, nullptr, &raw, true);
     auto ms = gfi::make_images(gm, stex, o, nat, nullptr, &rawsh, true);
     for (size_t k = 0; k < gm.materials.size(); k++) fprintf(tf, "material %s -> image %d (%s)\n", gm.materials[k].name.c_str(), mi.mat_img[k].first, mi.mat_img[k].second.c_str());
+    for (auto& mt : gm.materials) {
+      const GfCoord* co = gfi::colour_coord(mt);
+      if (!co || !texs.count(co->name)) continue;
+      const pbr::Rgba& pic = texs.at(co->name);
+      double sum = 0;
+      for (double v : gfi::idle_light(gm, mt, texs, *co, pic.w, pic.h)) sum += v < 0 ? -v : v;
+      if (sum > 0) fprintf(tf, "idle light %s %d %d sum %.6f\n", mt.name.c_str(), pic.w, pic.h, sum);
+    }
+    const gfi::GlowLook look = gfi::glow_look(gm, texs);
+    if (look.own_light) fprintf(tf, "drawn unlit\n");
+    for (auto& t : look.tints) fprintf(tf, "corner colour %s %.6f %.6f %.6f\n", t.first.c_str(), t.second[0], t.second[1], t.second[2]);
     for (auto& mp : sp.mots) {
       fprintf(tf, "motion %s frames %d\n", mp.first.c_str(), mp.second.frames);
       for (auto& v : mp.second.vis) { int on = 0; for (bool b : v.second) on += b ? 1 : 0; fprintf(tf, "   vis %s: %d of %zu frames shown (first %d)\n", v.first.c_str(), on, v.second.size(), v.second.empty() ? -1 : (int)v.second[0]); }

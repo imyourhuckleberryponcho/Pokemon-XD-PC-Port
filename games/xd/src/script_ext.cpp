@@ -1,3 +1,4 @@
+#include "story_track.h"
 #include "xd_font_extra.h"
 #include "xd_bag_look.h"
 #include "script_ext.h"
@@ -1539,6 +1540,8 @@ Value Queue(const std::string& mod, Page::Kind kind, const std::vector<Value>& a
   sPending.push_back(std::move(page));
   return Value::Bool(true);
 }
+#include "story_scene.inc"
+
 Value ApiModPage(const std::string& mod, const std::vector<Value>& a, std::string& e) { return Queue(mod, Page::Kind::List, a, e, "mod_page{title, text, choices, on_choice}"); }
 Value ApiModPick(const std::string& mod, const std::vector<Value>& a, std::string& e) { return Queue(mod, Page::Kind::Pick, a, e, "mod_pick{title, text, choices, pick, on_choice}"); }
 Value ApiModPickAppend(const std::string& mod, const std::vector<Value>& args, std::string& error) {
@@ -2470,6 +2473,8 @@ std::atomic<int> sModTwoBalls{0};
 bool sModCapWrote = false;
 
 void Reset() {
+  if (xd::storytrack::acquiredBlock && xd::storytrack::activeFloor == GSfloorGetCurrent()) peopleUnblock();
+  xd::storytrack::Cancel();
   xd::minigame::Reset();
   PickOff();
   sPending.clear();
@@ -2601,6 +2606,7 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("message_item", ApiMessageItem);
   host.SetApi("message_move", ApiMessageMove);
   host.SetApi("fill", ApiFill);
+  host.SetApi("story_scene", StoryScene);
   host.SetApi("mod_page", ApiModPage);
   host.SetApi("mod_pick", ApiModPick);
   host.SetApi("mod_pick_append", ApiModPickAppend);

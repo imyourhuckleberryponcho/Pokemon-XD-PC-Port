@@ -66,6 +66,11 @@ Capped at a level
 None
 Own bag items (never used up in the save)
 Only with teams from a save.
+Z-Moves
+The Gen 5-7 pack on this PC has no Z-Crystals: make it again on the launcher's Extra assets page.
+Only with teams from a save: the other teams hold no items.
+Needs the Gen 5, 6 and 7 Pokemon in the pool.
+Z-Moves: a Pokemon that holds the right Z-Crystal can use one, once a battle for each player (Z on the move list). Both games need version 0.10.0 or newer and a Gen 5-7 pack with the crystals. Without them players of 0.9.21 to 0.9.24 can join too.
 Standard kit (Max Potion, Full Heal, Revive)
 No limit
 30 seconds
@@ -330,3 +335,41 @@ It doesn't affect {name}...
 Wide Guard protected {name}'s team!
 Quick Guard protected {name}'s team!
 Crafty Shield protected {name}'s team!
+
+# engine/ds_save's and xd_dsfiles.cpp's sentences reach Tr() through a variable (games/xd/launcher/xd_ds_page.cpp)
+This is not a Pokemon DS save: those files are 512 KB (524,288 bytes).
+This file is not a Pokemon Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 save, or it is damaged: no part of it passed its check.
+One of the two copies of the save failed its check; the other copy (copy 1) was read.
+One of the two copies of the save failed its check; the other copy (copy 2) was read.
+The box block failed its check in both copies; each Pokemon was checked on its own.
+The newest boxes and the newest trainer data of this save don't belong together (a save that was interrupted?). Start the DS game with it and save there once.
+The save's own block checks don't fit; every Pokemon was checked on its own.
+The save's own checks don't all fit, so nothing is put into it. Start the DS game with this save, save there once, and choose the file again.
+A Pokemon in this save's PC boxes is damaged, so nothing is put into it.
+There is no free place in the PC boxes the DS game has opened. Make room in the DS game first.
+the changed copy of the DS save did not pass the program's own check
+the trade could not be prepared.
+the DS / 3DS save was changed or can't be read any more. Choose it again.
+the XD save was changed or can't be read any more. Open the DS / 3DS trade again.
+an earlier trade is not finished yet. Open the DS / 3DS trade again.
+the folder of the XD save can't be written to (is the disk full?).
+the new XD save could not be written (is the disk full?).
+the new XD save did not pass the program's own check.
+the backup copy of the XD save could not be made.
+the new DS / 3DS save could not be written: a file of that name is in the way.
+the new DS / 3DS save could not be written beside the one you chose. Is the disk full, or is the folder closed for writing? Copy the DS / 3DS save into another folder and choose it there.
+the new DS / 3DS save did not pass the program's own check.
+the new DS / 3DS save could not get its name.
+the XD save could not be replaced.
+
+# engine/n3ds_save's sentences, the same way
+The save's own checks don't all fit, so nothing is put into it. Start the game with this save, save there once, export it again and choose the new file.
+There is no free place in the PC boxes the game has opened. Make room in the 3DS game first.
+This is a Generation 7 save. Pokemon can come from it, but none can be sent to it: these games sign their save with a secret key that this program does not have.
+the changed copy of the 3DS save did not pass the program's own check
+This file has the size of a 3DS Pokemon save, but it is not a plain one or it is damaged: its list of blocks doesn't add up. Export the save again with a save manager (Checkpoint, JKSM) and choose the file "main".
+This is a dump of the 3DS game itself, not a save. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+This is the 3DS's closed save container, not the save inside it. Export the save with a save manager (Checkpoint, JKSM) and choose the file "main".
+This is Pokemon Bank's storage, not a game's save. Move the Pokemon into a 3DS game first, export that game's save and choose the file "main".
+This is not a DS or 3DS save. If it comes from a Nintendo Switch game or Pokemon HOME: those can't be read here, only the saves of the DS / 3DS games and of X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon.
+This is no plain DS or 3DS save. A backup made straight from a 3DS cartridge is encrypted and can't be read: export the save with a save manager (Checkpoint, JKSM) and choose the file "main". Saves of Switch games don't work.

@@ -5,6 +5,7 @@
 #include "i18n.h"
 
 #include <port_message.h>
+#include <port_log.h>
 #include "xd_test_run.h"
 
 #include <cstdarg>
@@ -82,6 +83,7 @@ void GuardUnknownIds(const std::vector<uint8_t>& stored) {
       PortMessage_Show(PORT_MESSAGE_ERROR, Tr("Pokemon XD - this save needs its mods"), text.c_str());
       std::fprintf(stderr, "[save guard] exit code 6\n");
       std::fflush(stderr);
+      PortLog_Flush();
       std::_Exit(6);
     }
   }
@@ -102,6 +104,7 @@ void RefuseSave(const char* text) {
   PortMessage_Show(PORT_MESSAGE_ERROR, Tr("Pokemon XD - this save needs its extra data"), text);
   std::fprintf(stderr, "[save guard] exit code 6\n");
   std::fflush(stderr);
+  PortLog_Flush();
   std::_Exit(6);
 }
 
