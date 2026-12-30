@@ -1088,6 +1088,7 @@ private:
       if (!e.generated && Fsys_Entry(&fsys, index, &old) && contents.back().size() > old.size) {
         const bool builtIn = e.from.compare(0, std::strlen(kLayerPrefix), kLayerPrefix) == 0;
         mResult.biggerAny = true;
+        if (!builtIn) mResult.biggerMod = true;
         const char* listAll = std::getenv("XD_MODS_SIZE_LOG");
         if (builtIn) {
           mResult.biggerBuiltIn.push_back(Fmt("%s %s (%u bytes, was %u)", layer.discPath.c_str(), e.name.c_str(), static_cast<unsigned>(contents.back().size()),

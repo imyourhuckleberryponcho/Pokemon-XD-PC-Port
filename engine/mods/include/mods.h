@@ -295,6 +295,7 @@ struct LoadResult {
   };
   std::vector<AssetBlock> assetBlocked;
   std::vector<std::string> biggerBuiltIn;
+  bool biggerMod = false;
   bool biggerAny = false;
   std::vector<std::string> scriptsSwitchedOff;
 

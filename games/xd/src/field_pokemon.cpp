@@ -87,6 +87,7 @@ extern u32 pokemon_pkx_data_number;
 extern "C" float PortXD_OrbitCullWide(void);
 extern "C" {
 void PortXD_OutsideSetAllocator(void* (*alloc)(size_t size));
+size_t xd_layers_mod_room(void);
 void PortXD_OutsideSetCap(size_t bytes);
 void PortXD_OutsideSetThreadId(void* (*id)(void));
 void PortXD_OutsideScopesClear(void);
@@ -586,7 +587,7 @@ void Install() {
   if (sInstalled) return;
   sInstalled = true;
   PortXD_OutsideSetAllocator([](size_t size) { return PortMem_LowAlloc(size, 32); });
-  PortXD_OutsideSetCap(kBudget);
+  PortXD_OutsideSetCap(kBudget + xd_layers_mod_room());
   PortXD_OutsideSetThreadId([]() -> void* { return GSthreadGetCurrentThread(); });
   sPrevious = PortInput_SetFrameHook(OnFrame);
   PortVideo_SetFrameDrawer(&DrawSparkles);

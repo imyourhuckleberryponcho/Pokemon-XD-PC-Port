@@ -72,6 +72,7 @@ void xd_heap_model_set_bigger_files(const std::vector<std::string>& list);
 void xd_heap_model_pools_outside(bool want, void* (*alloc)(size_t size));
 void xd_fsys_overflow(bool want, void* (*alloc)(size_t size));
 void xd_layers_set_big_models(bool on);
+void xd_layers_set_mod_models(bool on);
 void xd_layers_set_field_pokemon(bool on);
 namespace {
 using engine::i18n::Tr;
@@ -1230,6 +1231,9 @@ extern "C" bool PortXD_LoadMods(void) {
   bool drawsFieldPokemon = false;
   for (const auto& sf : result.scripts) drawsFieldPokemon = drawsFieldPokemon || sf.text.find("field_pokemon") != std::string::npos;
   xd_layers_set_big_models(result.biggerAny);
+  bool modModels = result.biggerMod;
+  for (const em::AddedRow& r : result.addedRows) modModels = modModels || (r.table == "pokemon_data" && r.assets.count("model") != 0);
+  xd_layers_set_mod_models(modModels);
   xd_layers_set_field_pokemon(drawsFieldPokemon);
   xd_heap_model_set_bigger_files(result.biggerBuiltIn);
   xd_heap_model_pools_outside(!result.active.empty() || !result.files.empty(), [](size_t size) { return PortMem_LowAlloc(size, 32); });

@@ -32,6 +32,7 @@ these updates**. They are separate downloads: add them on the launcher's **Mods*
 - **Fix: Hyperspace Fury (Hoopa) always missed.** It now never misses. The same is true for moves that never miss when a mod gives them an effect of their own. In online rooms without Z-Moves it still misses, so battles against 0.9.21 to 0.9.24 stay in step. Battles you recorded with an older version play back as they were.
 - **Fix: long move names no longer run into the frame or under the move icon** (the German PHOTONEN-GEYSIR with icons on): a Gen 4 to 7 name that is too wide is drawn a little narrower.
 - **Fix: glowing Gen 6 and 7 Pokemon have their glow** (make the Ultra Sun / Ultra Moon models again to get it): Mega Banette, Black and White Kyurem, Xerneas, Celesteela, Litleo, Pyroar, Inkay, Malamar and Primal Kyogre were drawn without the light their pose switches on.
+- **Fix: a Pokemon from a mod with a very detailed model could stop the game** when it came out of its ball, also in Mod Tools' "Test in battle".
 - **Z-Moves and Ultra Burst online.** Rooms with the Gen 7 rules and teams from a save have a Z-Moves switch. Each player gets one Z-Move and one Ultra Burst a battle. Both players need 0.10.0 and a rebuilt Gen 5-7 pack. With the switch off, 0.9.21 to 0.9.24 can still join.
 
 ## 0.9.24
