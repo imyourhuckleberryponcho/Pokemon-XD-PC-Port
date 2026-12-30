@@ -1304,6 +1304,9 @@ class App {
   bool testBusy_ = false;
   std::string slotRowsLog_;
   bool modeSaveOk_ = false;
+  std::vector<GameInfo::Saves::ModeSave> modeSaves_;
+  uint64_t modeSavesLookedAt_ = 0;
+  const std::vector<GameInfo::Saves::ModeSave>& ModeSaves();
   void LookAtBackups(bool now);
   void RestoreBackup();
   fs::path BackupsFolder() const;
@@ -9096,6 +9099,7 @@ bool App::StartNewModeSave(const std::string& modId) {
       return false;
     }
     modeSaveOk_ = true;
+    modeSavesLookedAt_ = 0;
     modeSaveMessage_ = Fmt(Tr("Done. The old save of %s was moved to %s. The next time you start that mode, it begins fresh."), m.name.c_str(), Utf8(to).c_str());
     Log("mode save: " + m.id + ": moved " + Utf8(m.folder) + " to " + Utf8(to));
     return true;
@@ -9105,9 +9109,18 @@ bool App::StartNewModeSave(const std::string& modId) {
   return false;
 }
 
+const std::vector<GameInfo::Saves::ModeSave>& App::ModeSaves() {
+  const uint64_t tick = SDL_GetTicks();
+  if (modeSavesLookedAt_ == 0 || tick - modeSavesLookedAt_ >= 2000) {
+    modeSavesLookedAt_ = tick == 0 ? 1 : tick;
+    modeSaves_ = game_.saves.modeSaves();
+  }
+  return modeSaves_;
+}
+
 void App::DrawModeSaves() {
   if (!game_.saves.modeSaves) return;
-  const std::vector<GameInfo::Saves::ModeSave> modes = game_.saves.modeSaves();
+  const std::vector<GameInfo::Saves::ModeSave> modes = ModeSaves();
   if (modes.empty() && modeSaveMessage_.empty()) return;
   ImGui::Dummy(ImVec2(0, 8 * scale_));
   Heading(Tr("Saves of mods' own modes"));
@@ -9381,6 +9394,7 @@ void App::LookAtSlots(bool now) {
     }
     if (edition != slotsEdition_) {
       slotsEdition_ = edition;
+      modeSavesLookedAt_ = 0;
       slots_ = sl::Index{};
       slotRows_.clear();
       openSlotSet_ = false;
@@ -10719,7 +10733,13 @@ void App::EditClose() {
 
 void App::EditSet(const std::string& id, const std::string& value) {
   if (!game_.saves.editSet) return;
+  const uint64_t setStart = SDL_GetTicksNS();
   const std::string why = game_.saves.editSet(id, value, editView_);
+  if (std::getenv("XD_LAUNCHER_FRAME_LOG") != nullptr) {
+    char line[120];
+    std::snprintf(line, sizeof line, "edit time: %s: %.2f ms", id.substr(0, 60).c_str(), (SDL_GetTicksNS() - setStart) / 1e6);
+    Log(line);
+  }
   editMessageOk_ = why.empty();
   editMessage_ = why;
   if (!why.empty()) Log("edit: refused " + id + "=" + value + ": " + why);
@@ -13196,7 +13216,22 @@ int App::Run() {
       ImGui::SetNavCursorVisible(true);
     }
     ImGui::NewFrame();
+    static const bool sTimeFrames = std::getenv("XD_LAUNCHER_FRAME_LOG") != nullptr;
+    const uint64_t frameStart = sTimeFrames ? SDL_GetTicksNS() : 0;
     Frame();
+    if (sTimeFrames) {
+      static uint64_t since = frameStart, total = 0, worst = 0;
+      static int frames = 0;
+      const uint64_t end = SDL_GetTicksNS(), took = end - frameStart;
+      total += took, worst = std::max(worst, took), frames++;
+      if (end - since >= 1000000000ull) {
+        char line[160];
+        std::snprintf(line, sizeof line, "frame time: page %d%s: %d frames, average %.2f ms, longest %.2f ms", static_cast<int>(page_),
+                      editFor_.empty() ? "" : " (editor)", frames, total / 1e6 / frames, worst / 1e6);
+        Log(line);
+        since = end, total = worst = 0, frames = 0;
+      }
+    }
     ImGui::Render();
     SDL_SetRenderScale(renderer_, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
     SDL_SetRenderDrawColor(renderer_, 0x11, 0x0B, 0x1C, 0xFF);

@@ -209,8 +209,6 @@ table	game/menuPocket.cpp	NumPriceWinItem2	0x802EA6C4	0x18
 table	game/menuPocket.cpp	NumPriceWinItem3	0x802EA6DC	0x24
 table	game/menuPocket.cpp	MenuPocket2Num	0x802EA700	0x30
 table	game/menuPocket.cpp	ActMenuResizeWork	0x80322498	0x54
-table	game/menuPocket.cpp	item_ball_sort	0x803224EC	0x18
-table	game/menuPocket.cpp	item_dougu_sort	0x80322504	0x100
 table	game/menuPocket.cpp	_menuPocketLoop::czero	0x804E7EE8	0x4
 table	game/menuPocketTool.cpp	zero	0x804E7ED8	0x4
 table	game/menuPocketTool.cpp	defautlLocalWindowOpenTable	0x804E7EE0	0x4
@@ -254,8 +252,8 @@ table	game/menuReliveHall.cpp	actionMenuCatchDancerOnNone	0x8032E7B0	0x18
 table	game/menuReliveHall.cpp	actionMenuOnVisitor	0x8032E7C8	0x18
 table	game/menuReliveHall.cpp	actionMenuOnDancer	0x8032E7E0	0x18
 table	game/menuReliveHall.cpp	_cursorPositionTblAddPc	0x804E7F28	0x8
-table	game/menuReliveHall.cpp	actionMenuMain::yTbl	0x8032E80C	0x1C
 table	game/menuReliveHall.cpp	getQuantityMarkerDancerEmpty::tbl	0x8032E7F8	0x14
+table	game/menuReliveHall.cpp	actionMenuMain::yTbl	0x8032E80C	0x1C
 table	game/menuReliveHallTutorial.cpp	tutorialManagePrime::tbl	0x803CD0E8	0xA
 table	game/menuReliveHallTutorial.cpp	tutorialManagePrime::tbl#2	0x804E8058	0x4
 table	game/menuReliveHallTutorial.cpp	tutorialManagePrime::tbl#3	0x803CD0F4	0xE
@@ -322,7 +320,7 @@ absent	game/pxdvs/GSAPI/GSgfxM/gamecube.cpp	GSgfx_GCWriteCullMode::cm2hw	0x0	0x0
 absent	game/pxdvs/GSAPI/GSgfxM/gamecube.cpp	GSgfx_GCWriteTevOrder::c2r	0x0	0x0
 table	game/pxdvs/GSAPI/GSgfxM/layer.cpp	_layerPerfColor	0x8041CC38	0x20
 table	game/pxdvs/GSAPI/GSgfxM/layer.cpp	_layerPerfUserColor	0x804E86D8	0x8
-absent	game/pxdvs/GSAPI/GSgfxM/layerState.cpp	_emitTbl	0x0	0x0
+table	game/pxdvs/GSAPI/GSgfxM/layerEffect.cpp	_layerTexCopyDefaultFilter	0x804E86F8	0x7
 absent	game/pxdvs/GSAPI/GSgfxM/layerState.cpp	GSgfx_GCWriteCullMode::cm2hw	0x0	0x0
 absent	game/pxdvs/GSAPI/GSgfxM/layerState.cpp	GSgfx_GCWriteTevOrder::c2r	0x0	0x0
 table	game/pxdvs/GSAPI/GSgfxM/perfbar.cpp	_perfBkgnd	0x804E86E4	0x4
@@ -343,6 +341,7 @@ table	game/pxdvs/GSAPI/GSmsg/GSmsg.cpp	gba_code	0x802F2988	0x200
 table	game/pxdvs/GSAPI/GSmsg/GSmsg.cpp	lbl_802F2B88	0x802F2B88	0x200
 table	game/pxdvs/GSAPI/GSmsg/GSmsg.cpp	_adjustTable	0x803D5144	0x28
 table	game/pxdvs/GSAPI/GSmsg/sprite.cpp	_spriteWork	0x803D5190	0x30
+absent	game/pxdvs/GSAPI/GSparticle/peBank.cpp	gpdSceneDataSymbol	0x0	0x0
 table	game/pxdvs/GSAPI/GSprim/text.cpp	_primLineFont	0x8041A278	0x2D8
 table	game/pxdvs/GSAPI/GSprim/text.cpp	_primTextColor	0x804E8668	0x4
 table	game/pxdvs/app/ant/ant.cpp	colorWhite	0x804E86A0	0x4
@@ -468,9 +467,8 @@ table	game/pxdvs/app/fight/fightTrainerAiCombo.cpp	fixAct_v35_1	0x8041F900	0xB
 table	game/pxdvs/app/fight/fightTrainerAiCombo.cpp	fixAct_v35_2	0x8041F90C	0xB
 table	game/pxdvs/app/fight/fightTrainerAiCombo.cpp	fixAct_v18_1	0x8041F918	0xB
 table	game/pxdvs/app/fight/fightTrainerAiCombo.cpp	fixAct_t01_1	0x804E87A4	0x7
-table	game/pxdvs/app/fight/fightTrainerAiCombo.cpp	fixAct_oore1	0x804E87AC	0x3
+table	game/pxdvs/app/fight/fightTrainerAiCombo.cpp	fixAct_oore1	0x804E87AC	0x4
 table	game/pxdvs/app/fight/fightTrainerAi_ComboId.c	comboid	0x80413CE0	0x258
-table	game/pxdvs/app/fight/fightTrainerAi_ExpectWazaDat.c	expect_waza_data	0x8041FA70	0xA8C
 table	game/pxdvs/app/fight/fightTrainerAi_ExpectWazaDat.c	expect_tokusei_data_0	0x804204FC	0x10
 table	game/pxdvs/app/fight/fightTrainerAi_ExpectWazaDat.c	expect_tokusei_data_2	0x8042050C	0x88
 table	game/pxdvs/app/fight/fightWazaCriticalData.c	fight_waza_critical_data	0x804E85A0	0x5
@@ -484,22 +482,18 @@ table	game/pxdvs/app/item/itemBallData.c	item_ball_data	0x80404F38	0x340
 table	game/pxdvs/app/item/itemBallData.c	item_ball_data_number	0x804E8418	0x4
 table	game/pxdvs/app/item/itemParam.c	item_param	0x80405570	0x400
 table	game/pxdvs/app/item/itemParam.c	item_param_number	0x804E8438	0x4
-table	game/pxdvs/app/item/itemSoubiData.c	item_soubi_data	0x80405278	0x86
 table	game/pxdvs/app/item/itemSoubiData.c	item_soubi_data_number	0x804E8420	0x4
 table	game/pxdvs/app/item/itemUse2Pokemon.cpp	itemUse2Pokemon::origRamSeedParam	0x804E8440	0x8
 table	game/pxdvs/app/item/itemWazaMachineNo.c	item_waza_machine_no	0x804053A0	0x1D0
 table	game/pxdvs/app/item/itemWazaMachineNo.c	item_waza_machine_no_number	0x804E8430	0x4
 table	game/pxdvs/app/item/tasteData.c	taste_data	0x80405300	0xA0
 table	game/pxdvs/app/item/tasteData.c	taste_data_number	0x804E8428	0x4
-table	game/pxdvs/app/joutai/joutaiData.c	joutai_data	0x803FC3E0	0x6CC
-table	game/pxdvs/app/joutai/joutaiData.c	joutai_data_number	0x804E83A0	0x4
 table	game/pxdvs/app/kaisuu/kaisuuData.c	kaisuu_data	0x803D51C0	0x50
 table	game/pxdvs/app/kaisuu/kaisuuData.c	kaisuu_data_number	0x804E8350	0x4
 table	game/pxdvs/app/kouka/koukaData.c	kouka_data	0x80404D28	0x5A
 table	game/pxdvs/app/kouka/koukaData.c	kouka_data_number	0x804E83F0	0x4
 table	game/pxdvs/app/kouka/koukaLinkData.c	kouka_link_data	0x80404D88	0x10
 table	game/pxdvs/app/kouka/koukaLinkData.c	kouka_link_data_number	0x804E83F8	0x4
-table	game/pxdvs/app/light/lightEditor.cpp	dispLightModel::widthArray	0x8041A890	0x20
 table	game/pxdvs/app/menu/cursorBios.cpp	sSetPosInvalid	0x804ED718	0x4
 table	game/pxdvs/app/menu/cursorBios.cpp	sGetPosInvalid	0x804ED71C	0x4
 table	game/pxdvs/app/menu/menuFace.cpp	unknown_face_id_tbl	0x803FBFB0	0x70
@@ -528,7 +522,6 @@ table	game/pxdvs/app/people/peopleViewer.cpp	motiontype_str	0x8041C6DC	0xA0
 table	game/pxdvs/app/pokemon/darkPokemonList.c	darkPokemonList	0x804044E8	0x100
 table	game/pxdvs/app/pokemon/darkPokemonList.c	darkPokemonList_number	0x804E83D8	0x4
 absent	game/pxdvs/app/pokemon/pokemon.cpp	pokemonCheckWriteJoutaiDataId::table	0x0	0x0
-table	game/pxdvs/app/pokemon/pokemonBios.cpp	_pokemon_waza_darkwaza	0x80404418	0x48
 table	game/pxdvs/app/pokemon/pokemonEvolution.cpp	shedinjaName	0x802F37C0	0xC
 table	game/pxdvs/app/pokemon/pokemonFriendFilterData.c	pokemon_friend_filter_data	0x803FFFF8	0x1B
 table	game/pxdvs/app/pokemon/pokemonFriendFilterData.c	pokemon_friend_filter_data_number	0x804E83C0	0x4
@@ -937,11 +930,11 @@ table	game/pxdvs/app/reliveHall/reliveHall.cpp	_tempoNormal	0x8041A7D8	0x14
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	_bonusStageBonusTbl	0x8041A7EC	0x28
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::darkRateTbl	0x8041A814	0x50
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2294	0x804E8680	0x8
-table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2298	0x804E8688	0x6
-table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl	0x8041A864	0x12
+differs	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2298	0x804E8688	0x6
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2317	0x804E8690	0x8
-table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl2	0x8041A878	0x12
-table	game/pxdvs/app/reliveHall/reliveHall.cpp	jyoutaiLevel::jyoutai2levelTbl	0x804E8698	0x8
+differs	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl	0x8041A864	0x12
+differs	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl2	0x8041A878	0x12
+table	game/pxdvs/app/reliveHall/reliveHall.cpp	calcJyoutaiLevelFromZokusei::jyoutai2levelTbl	0x804E8698	0x8
 table	game/pxdvs/app/script/appScript.cpp	emptyPrintBuffer	0x802F4AB8	0x100
 table	game/pxdvs/app/script/objPeople.cpp	_pokeRareCol	0x8040C038	0x48
 table	game/pxdvs/app/script/script.cpp	scriptCatchPokemon::rnd_status_id	0x8040C268	0xC
@@ -992,28 +985,6 @@ func		GSfsysStreamMovieHeaderPostFunc	0x8019D868	0x10
 func		GSfsysStreamMovieHeaderPreFunc	0x8019D878	0x34
 func		GSfsysStreamMoviePreFunc	0x8019D804	0x64
 func		GSfsysStreamPreFunc	0x8019D8AC	0x64
-func		GSgfx_GCSetAlphaCompare	0x802B38C8	0xC0
-func		GSgfx_GCSetAmbColor	0x802B49EC	0x9C
-func		GSgfx_GCSetBlendMode	0x802B3988	0xF4
-func		GSgfx_GCSetChanCtrl	0x802B4A88	0x134
-func		GSgfx_GCSetFogRangeAdj	0x802B36C0	0x208
-func		GSgfx_GCSetIndTexCoordScale	0x802B3C68	0xB8
-func		GSgfx_GCSetIndTexOrder	0x802B3D20	0x110
-func		GSgfx_GCSetMatColor	0x802B4950	0x9C
-func		GSgfx_GCSetProjection	0x802B4CD8	0x148
-func		GSgfx_GCSetScissor	0x802B4BBC	0x11C
-func		GSgfx_GCSetTevAlphaIn	0x802B45D8	0xEC
-func		GSgfx_GCSetTevAlphaOp	0x802B42E8	0x178
-func		GSgfx_GCSetTevColorIn	0x802B46C4	0xEC
-func		GSgfx_GCSetTevColorOp	0x802B4460	0x178
-func		GSgfx_GCSetTevDirect	0x802B41FC	0xEC
-func		GSgfx_GCSetTevIndBumpXYZ	0x802B3F04	0xEC
-func		GSgfx_GCSetTevIndRepeat	0x802B3E30	0xD4
-func		GSgfx_GCSetTevIndWarp	0x802B3FF0	0x10C
-func		GSgfx_GCSetTevIndirect	0x802B40FC	0x100
-func		GSgfx_GCSetTevKColor	0x802B3B80	0xE8
-func		GSgfx_GCSetTevOrder	0x802B47B0	0x1A0
-func		GSgfx_GCSetTevSwapModeTable	0x802B3A7C	0x104
 var		GXEurgb60Hz240Ds	0x803D38F8	0x3C
 var		GXEurgb60Hz240DsAa	0x803D3934	0x3C
 var		GXEurgb60Hz240Int	0x803D3970	0x3C

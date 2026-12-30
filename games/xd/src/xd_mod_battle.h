@@ -61,6 +61,7 @@ bool MoveIgnoresAbility(void* attacker);
 
 bool AbsorbHit(void* attacker, void* defender, uint16_t waza, uint8_t* result);
 void CheckFocusSash();
+void ChangeStage(void* fop, int stat, int stages);
 void NoteDamage(void* attacker, void* defender, int32_t dealt);
 void HitAfter(void* attacker, void* defender);
 void MoveStarting(void* attacker, uint16_t move);

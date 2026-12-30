@@ -111,13 +111,16 @@ ImU32 Hue(float h, float a, float sat = 0.75f, float val = 1.f) {
 ImU32 Rgba(float r, float g, float b, float a) { return ImGui::ColorConvertFloat4ToU32(ImVec4(r, g, b, Clamp01(a))); }
 ImU32 White(float a) { return Rgba(1.f, 1.f, 1.f, a); }
 
-enum Phase { kNone, kReact, kLink, kBurst };
+struct CamPose { float aim = 0.f, dolly = 0.f, orbit = 0.f, low = 0.f; };
+enum Phase { kNone, kReact, kLink, kBurst,
+             kRise, kGather, kBall, kDarkOut, kLeave };
 struct Show {
   Phase phase = kNone;
   void* fop = nullptr;
   void* trainerSeq = nullptr;
   int primal = 0;
   double tReact = 0, tLink = 0, tBurst = 0;
+  CamPose from;
   bool reacted = false;
   uint32_t serial = 0;
 };
@@ -288,6 +291,8 @@ struct CamMove {
   float dolly = 0.f;
   float orbit = 0.f;
   float shakeX = 0.f, shakeY = 0.f;
+  float low = 0.f;
+  V3 feet;
   float radius = 1.f;
   V3 up{0.f, 1.f, 0.f};
 };
@@ -303,7 +308,11 @@ void CameraMatrix(const CamMove& cm, M34& o) {
   const float dist = Len(e);
   float keep = 1.f - std::clamp(cm.dolly, 0.f, 0.6f);
   if (dist * keep < cm.radius * 2.2f) keep = std::min(1.f, cm.radius * 2.2f / std::max(dist, 1e-3f));
-  const V3 c = t + e * keep;
+  V3 c = t + e * keep;
+  if (cm.low > 0.f) {
+    const float h = Dot(c - cm.feet, cm.up), floorH = cm.radius * 0.35f;
+    if (h > floorH) c = c - cm.up * ((h - floorH) * Clamp01(cm.low));
+  }
   V3 ahead = c + V3{0.f, 0.f, -1.f} * std::max(1e-3f, -(t - c).z);
   if (cm.orbit != 0.f) ahead = t;
   V3 a = Lerp(ahead, t, Clamp01(cm.aim));
@@ -333,7 +342,7 @@ uint32_t sDrawnSerial = ~0u;
 uint32_t sJingleSerial = ~0u;
 constexpr float kChargeSeconds = 2.2f;
 
-void SetOverride(const M34& o, bool active) {
+void SetOverride(const M34& o, bool active, bool sceneOnly = false) {
   AuroraInterpInfo info{};
   AuroraInterpGetInfo(&info);
   if (sOverrideOn) {
@@ -347,8 +356,8 @@ void SetOverride(const M34& o, bool active) {
   AuroraViewOverride ov{};
   ov.active = active ? GX_TRUE : GX_FALSE;
   ov.hide2D = GX_FALSE;
-  ov.sceneOnly = GX_FALSE;
-  ov.sceneFirst = GX_FALSE;
+  ov.sceneOnly = sceneOnly ? GX_TRUE : GX_FALSE;
+  ov.sceneFirst = ov.sceneOnly;
   std::memcpy(ov.view, o, sizeof ov.view);
   ov.zoom = 1.f;
   ov.minViewportWidth = 600.f;
@@ -667,6 +676,171 @@ void DrawBeta(const Painter& p, const Scene& sc, const Show& sh, float t, ImVec2
 void DrawUsum(const Painter& p, const Scene& sc, const Show& sh, float t, ImVec2 C, float Rpx, float Rs, const float tint[3], bool primal);
 bool UsumWanted();
 
+CamPose Mix(const CamPose& a, const CamPose& b, float k) {
+  return {a.aim + (b.aim - a.aim) * k, a.dolly + (b.dolly - a.dolly) * k, a.orbit + (b.orbit - a.orbit) * k, a.low + (b.low - a.low) * k};
+}
+CamPose BossPose(const Show& sh, float t) {
+  switch (sh.phase) {
+    case kRise: return Mix(sh.from, {1.f, 0.42f, 5.f, 0.35f}, Smooth(t / 1.1f));
+    case kGather: return Mix(sh.from, {1.f, 0.5f, 16.f, 1.f}, Smooth(t / 1.9f));
+    case kBall: return Mix(sh.from, {1.f, 0.55f, 24.f, 1.f}, Smooth(t / 2.4f));
+    case kDarkOut: return Mix(sh.from, {0.9f, 0.05f, -8.f, 0.45f}, EaseOut(t / 0.9f));
+    default: return Mix(sh.from, CamPose{}, Smooth(t / 0.9f));
+  }
+}
+void BossCamera(const Show& sh, float t, CamMove& cm) {
+  const CamPose q = BossPose(sh, t);
+  cm.aim = q.aim, cm.dolly = q.dolly, cm.orbit = q.orbit, cm.low = q.low;
+  float shake = 0.f;
+  if (sh.phase == kRise) shake = 0.010f * Smooth((t - 0.35f) / 0.15f) * (1.f - Smooth((t - 0.9f) / 0.5f));
+  if (sh.phase == kGather) shake = 0.004f * Smooth(t / 1.8f);
+  if (sh.phase == kBall) shake = 0.004f + 0.008f * Smooth(t / 2.2f);
+  if (sh.phase == kDarkOut) shake = t < 0.7f ? 0.030f * (1.f - t / 0.7f) : 0.f;
+  cm.shakeX = shake * std::sin(t * 93.f);
+  cm.shakeY = shake * 0.8f * std::cos(t * 71.f);
+}
+
+ImU32 Dark(float a) { return Rgba(0.05f, 0.f, 0.09f, a); }
+ImU32 Violet(float a, float k = 1.f) { return Rgba(0.46f * k, 0.12f * k, 0.85f * k, a); }
+
+void DarkStreams(const Painter& p, ImVec2 c, float r, float t, float alpha, int count) {
+  Rng rng{0x51AD0Fu};
+  for (int i = 0; i < count; i++) {
+    const float a0 = rng.next() * 2.f * kPi, far = 3.2f + 2.4f * rng.next(), speed = 0.55f + 0.5f * rng.next(), ph = rng.next(), thick = 0.10f + 0.16f * rng.next(), turn = 0.9f + rng.next();
+    if (t * speed < ph * 0.6f) continue;
+    const float life = std::fmod(t * speed + ph, 1.f);
+    ImVec2 prev{};
+    for (int k = 0; k < 14; k++) {
+      const float u = Clamp01(life - k * 0.018f);
+      const float rr = r * (far * (1.f - u * u) + 0.25f), a = a0 + turn * u * u * 1.6f;
+      const ImVec2 q(c.x + std::cos(a) * rr, c.y + std::sin(a) * rr * 0.8f);
+      const float fade = alpha * Smooth(u * 5.f) * (1.f - k / 14.f);
+      p.Sprite(sGlow, q, r * thick * (1.6f - k * 0.07f), Dark(0.75f * fade));
+      if (k > 0) p.dl->AddLine(prev, q, Violet(0.55f * fade, 1.2f), std::max(1.f, r * thick * 0.12f));
+      prev = q;
+    }
+  }
+}
+
+void DarkBolts(const Painter& p, ImVec2 c, float r, float t, float alpha, int count) {
+  if (alpha <= 0.f) return;
+  Rng rng{0x9E3779u + static_cast<uint32_t>(t * 12.f) * 7919u};
+  rng.next();
+  for (int i = 0; i < count; i++) {
+    const float a0 = rng.next() * 2.f * kPi, span = (rng.next() < 0.5f ? -1.f : 1.f) * (0.35f + 0.5f * rng.next()), out = 0.15f + 0.45f * rng.next();
+    ImVec2 prev{};
+    const int steps = 11;
+    for (int k = 0; k <= steps; k++) {
+      const float u = static_cast<float>(k) / steps, edge = std::sin(u * kPi);
+      const float a = a0 + span * u + (rng.next() - 0.5f) * 0.07f, rr = r * (0.96f + out * u * u + (rng.next() - 0.5f) * 0.11f * edge);
+      const ImVec2 q(c.x + std::cos(a) * rr, c.y + std::sin(a) * rr);
+      if (k > 0) {
+        const float w = (1.f - 0.8f * u) * p.s;
+        p.dl->AddLine(prev, q, Rgba(0.45f, 0.1f, 1.f, 0.22f * alpha), 11.f * w);
+        p.dl->AddLine(prev, q, Rgba(0.65f, 0.3f, 1.f, 0.5f * alpha), 4.5f * w);
+        p.dl->AddLine(prev, q, Rgba(0.96f, 0.88f, 1.f, 0.95f * alpha), 1.6f * w);
+      }
+      prev = q;
+    }
+  }
+}
+
+void DarkSphere(const Painter& p, ImVec2 c, float r, float t, float alpha) {
+  if (r <= 0.f || alpha <= 0.f) return;
+  p.Sprite(sGlow, c, r * 2.3f, Violet(0.5f * alpha));
+  Rng rng{0x5B0Cu};
+  for (int pass = 0; pass < 2; pass++) {
+    for (int i = 0; i < 64; i++) {
+      const float a0 = rng.next() * 2.f * kPi, sp = 0.5f + 1.1f * rng.next(), ph = rng.next() * 6.f, size = 0.2f + 0.2f * rng.next();
+      const float a = a0 + t * sp, rr = r * (0.93f + 0.10f * std::sin(t * 3.f * sp + ph));
+      const ImVec2 q(c.x + std::cos(a) * rr, c.y + std::sin(a) * rr);
+      if (pass == 0) p.Sprite(sGlow, q, r * size * 1.25f, Violet((0.30f + 0.2f * std::sin(t * 6.f + ph)) * alpha, 1.35f));
+      else p.Sprite(sGlow, q, r * size, Dark(0.75f * alpha));
+    }
+    if (pass == 0) p.dl->AddCircleFilled(c, r * 0.9f, Dark(alpha), 72);
+  }
+  for (int k = 0; k < 3; k++)
+    p.Sprite(sRing, c, r * (0.78f - 0.2f * k), r * (0.62f - 0.16f * k), Violet((0.26f - 0.06f * k) * alpha), t * (0.9f + 0.6f * k) * (k % 2 ? -1.f : 1.f));
+  p.Sprite(sGlow, ImVec2(c.x - r * 0.3f, c.y - r * 0.35f), r * 0.6f, Violet(0.2f * alpha, 1.2f));
+}
+
+void GroundRing(const Painter& p, const Scene& sc, float radius, float width, ImU32 col) {
+  const V3 side = Norm(Cross(sc.up, V3{0.f, 0.f, -1.f})), ahead = Norm(Cross(side, sc.up));
+  ImVec2 prev{};
+  bool have = false;
+  for (int i = 0; i <= 72; i++) {
+    const float a = i / 72.f * 2.f * kPi;
+    ImVec2 q;
+    if (!p.At(sc.feet + (side * std::cos(a) + ahead * std::sin(a)) * radius, &q)) { have = false; continue; }
+    if (have) p.dl->AddLine(prev, q, col, width);
+    prev = q, have = true;
+  }
+}
+
+void DarkFlames(const Painter& p, ImVec2 c, float r, float t, float alpha, bool light) {
+  Rng rng{0x77A1u};
+  for (int i = 0; i < 46; i++) {
+    const float x = (rng.next() - 0.5f) * 2.f, sp = 0.5f + 0.5f * rng.next(), ph = rng.next(), size = 0.16f + 0.2f * rng.next(), sway = rng.next() * 6.f;
+    const float life = std::fmod(t * sp + ph, 1.f), on = alpha * std::sin(life * kPi);
+    const ImVec2 q(c.x + r * (x * (1.f - 0.45f * life) + 0.08f * std::sin(t * 5.f + sway)), c.y + r * (0.95f - 2.1f * life));
+    if (light) {
+      p.Sprite(sGlow, q, r * size * 0.8f, r * size * 1.5f, Rgba(1.f, 0.86f, 0.5f, 0.42f * on));
+    } else {
+      p.Sprite(sGlow, q, r * size * 1.2f, r * size * 2.f, Dark(0.42f * on));
+      p.Sprite(sGlow, q, r * size * 0.75f, r * size * 1.4f, Violet(0.42f * on, 1.2f));
+    }
+  }
+}
+
+void DrawBoss(const Painter& p, const Scene& sc, const Show& sh, float t, ImVec2 C, float Rpx) {
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  const float R = std::clamp(Rpx, 40.f * p.s, 170.f * p.s);
+  if (sh.phase == kRise) {
+    const float on = Smooth(t / 0.5f) * (1.f - Smooth((t - 3.2f) / 0.8f));
+    DarkenPicture(p, 0.30f * on);
+    DarkFlames(p, C, R, t, on, true);
+    if (t > 0.4f && t < 1.3f) GroundRing(p, sc, sc.radius * (0.6f + 3.2f * EaseOut((t - 0.4f) / 0.9f)), 5.f * p.s * (1.f - (t - 0.4f) / 0.9f) + 1.f, Rgba(1.f, 0.9f, 0.6f, 0.8f * (1.f - (t - 0.4f) / 0.9f)));
+    return;
+  }
+  if (sh.phase == kGather) {
+    DarkenPicture(p, 0.62f * Smooth(t / 1.4f));
+    DarkFlames(p, C, R, t, Smooth((t - 0.6f) / 1.2f), false);
+    DarkStreams(p, C, R, t, Smooth(t / 0.5f), 46);
+    p.Sprite(sGlow, C, R * 1.5f, Violet(0.28f * Smooth((t - 0.5f) / 1.4f)));
+    return;
+  }
+  if (sh.phase == kBall) {
+    const float grow = Smooth(t / 0.8f), beat = 0.03f * std::sin(t * 17.f);
+    DarkenPicture(p, 0.62f + 0.16f * grow);
+    DarkStreams(p, C, R, t + 1.9f, 1.f, 60);
+    DarkSphere(p, C, R * (1.32f + beat) * grow, t, Smooth(t / 0.45f));
+    DarkBolts(p, C, R * 1.36f * grow, t, Smooth((t - 0.5f) / 0.4f), 7);
+    return;
+  }
+  if (sh.phase == kDarkOut) {
+    DarkenPicture(p, 0.78f * (1.f - Smooth((t - 0.1f) / 1.6f)));
+    const float gone = Smooth(t / 0.28f);
+    DarkSphere(p, C, R * (1.35f + 1.3f * gone), t, 1.f - gone);
+    Rng rng{0xB0557u};
+    for (int i = 0; i < 40; i++) {
+      const float a = rng.next() * 2.f * kPi, v = 2.2f + 3.6f * rng.next(), s = 0.12f + 0.22f * rng.next();
+      const float k = EaseOut(t / 1.1f), on = 1.f - Smooth((t - 0.2f) / 0.8f);
+      const ImVec2 q(C.x + std::cos(a) * R * (0.9f + v * k), C.y + std::sin(a) * R * (0.9f + v * k) * 0.8f);
+      p.Sprite(sGlow, q, R * s * 1.7f, Dark(0.8f * on));
+      p.Sprite(sGlow, q, R * s * 0.9f, Violet(0.7f * on, 1.2f));
+    }
+    for (int k = 0; k < 3; k++) {
+      const float u = (t - 0.12f * k) / 0.9f;
+      if (u > 0.f && u < 1.f) GroundRing(p, sc, sc.radius * (0.7f + 5.5f * EaseOut(u)), (9.f - 2.f * k) * p.s * (1.f - u) + 1.f, Violet(0.9f * (1.f - u), 1.3f));
+    }
+    DarkFlames(p, C, R, t, Smooth((t - 0.15f) / 0.5f) * (1.f - 0.6f * Smooth((t - 3.f) / 1.5f)), false);
+    const float flash = t < 0.06f ? 1.f : 1.f - Smooth((t - 0.06f) / 0.38f);
+    if (flash > 0.f) p.dl->AddRectFilled(ImVec2(0, 0), size, Rgba(0.86f, 0.72f, 1.f, 0.9f * flash));
+    return;
+  }
+  DarkFlames(p, C, R, t + 6.f, sh.primal != 0 ? 0.4f * (1.f - Smooth(t / 0.8f)) : 0.f, false);
+}
+
 void Draw() {
   Show sh;
   { std::lock_guard<std::mutex> l(sLock); sh = sShow; }
@@ -693,6 +867,7 @@ void Draw() {
   if (sh.phase == kReact) { t = static_cast<float>(now - sh.tReact); end = t > 9.f; }
   if (sh.phase == kLink) { t = static_cast<float>(now - sh.tLink); end = t > 9.f; }
   if (sh.phase == kBurst) { t = static_cast<float>(now - sh.tBurst); end = t > 2.8f; }
+  if (sh.phase >= kRise) { t = static_cast<float>(now - sh.tBurst); end = t > (sh.phase == kLeave ? 1.0f : 12.f); }
   if (!have && Log()) {
     V3 mn, mx;
     void* seq = fightOutPokemon_GetSequencePtr(sh.fop);
@@ -721,7 +896,10 @@ void Draw() {
   cm.radius = sc.radius;
   cm.up = sc.up;
   const bool keyInView = sc.trainer && sc.key.z < -1e-3f;
-  if (sh.phase == kReact) {
+  cm.feet = sc.feet;
+  if (sh.phase >= kRise) {
+    BossCamera(sh, t, cm);
+  } else if (sh.phase == kReact) {
     cm.aim = 0.55f * Smooth(t / 1.2f);
     cm.dolly = 0.16f * Smooth(t / 1.6f);
   } else if (sh.phase == kLink) {
@@ -745,7 +923,7 @@ void Draw() {
     if (partial <= 256 || sFieldsSinceSet >= 3 || !sOverrideOn) {
       M34 o;
       CameraMatrix(cm, o);
-      SetOverride(o, true);
+      SetOverride(o, true, sh.phase >= kRise);
     }
   } else if (!other && !sOverrideOn) {
     M34 id;
@@ -789,7 +967,8 @@ void Draw() {
     if (sc.trainer && p.At(sc.key, &K)) p.dl->AddCircle(K, 8.f * p.s, IM_COL32(0, 255, 0, 255), 16, 2.f);
   }
 
-  if (UsumWanted()) DrawUsum(p, sc, sh, t, C, Rpx, Rs, tint, primal);
+  if (sh.phase >= kRise) DrawBoss(p, sc, sh, t, C, Rpx);
+  else if (UsumWanted()) DrawUsum(p, sc, sh, t, C, Rpx, Rs, tint, primal);
   else DrawBeta(p, sc, sh, t, C, Rpx, Rs, tint, primal);
   p.dl->PopClipRect();
 }
@@ -1389,6 +1568,36 @@ void Burst(void* fop) {
   sShow.tBurst = GameNow();
   sShow.phase = kBurst;
   if (Log()) std::fprintf(stderr, "[mega fx] burst at %.3f (%.3f after the charge)\n", sShow.tBurst, sShow.tBurst - sShow.tLink);
+}
+
+namespace {
+void Part(Phase phase, void* fop, bool first) {
+  if (fop == nullptr) return;
+  std::lock_guard<std::mutex> l(sLock);
+  const double now = GameNow();
+  const bool goesOn = !first && sShow.phase >= kRise && sShow.fop == fop;
+  const CamPose from = goesOn ? BossPose(sShow, static_cast<float>(now - sShow.tBurst)) : CamPose{};
+  const int dark = goesOn ? sShow.primal : 0;
+  if (!goesOn) {
+    sShow = Show{};
+    sShow.serial = ++sSerials;
+    sShow.fop = fop;
+  }
+  sShow.from = from;
+  sShow.primal = phase == kGather ? 1 : dark;
+  sShow.tBurst = now;
+  sShow.phase = phase;
+  if (Log()) std::fprintf(stderr, "[boss fx] part %d at %.3f\n", static_cast<int>(phase), now);
+}
+}
+void Rise(void* fop) { Part(kRise, fop, true); }
+void ShadowGather(void* fop) { Part(kGather, fop, true); }
+void ShadowBall(void* fop) { Part(kBall, fop, false); }
+void ShadowBurst(void* fop) { Part(kDarkOut, fop, false); }
+void SceneOver(void* fop) {
+  if (fop != nullptr) { Part(kLeave, fop, false); return; }
+  std::lock_guard<std::mutex> l(sLock);
+  if (sShow.phase >= kRise) sShow.phase = kNone, sShow.fop = nullptr;
 }
 
 void Reset() {

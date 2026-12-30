@@ -54,7 +54,6 @@ namespace {
 std::string U8(const fs::path& p, bool generic = true);
 
 constexpr const char* kPrelude = R"LUAU(
-MAKE_API = 1
 disc = {id = disc_id, dol_sha1 = disc_dol_sha1, list = disc_list, read = disc_read}
 disc.entries = function(file) return disc2_entries("", file) end
 disc.extract = function(file, index) return disc2_extract("", file, index) end
@@ -655,7 +654,7 @@ Result Run(const Env& env) {
     };
   }
   detail::RegisterModelTools(host, tools);
-  host.SetPrelude(kPrelude);
+  host.SetPrelude("MAKE_API = " + std::to_string(kMakeApi) + kPrelude);
   std::string error;
   const bool ok = host.AddMod(env.modId.empty() ? "mod" : env.modId, {{env.script, source}}, error);
   if (!ok) {

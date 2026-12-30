@@ -41,7 +41,48 @@ bool init_symbols(HANDLE process) {
   return done != 0;
 }
 
-void print_stack(CONTEXT context) {
+struct StackCopy {
+  CONTEXT context;
+  DWORD64 from = 0;
+  size_t size = 0;
+  unsigned char bytes[512 * 1024];
+};
+SRWLOCK sCopyLock = SRWLOCK_INIT;
+StackCopy sCopy;
+
+bool copy_thread(HANDLE thread) {
+  if (SuspendThread(thread) == static_cast<DWORD>(-1)) return false;
+  sCopy.context = {};
+  sCopy.context.ContextFlags = CONTEXT_FULL;
+  sCopy.size = 0;
+  const bool ok = GetThreadContext(thread, &sCopy.context) != FALSE;
+  if (ok) {
+    sCopy.from = sCopy.context.Rsp;
+    MEMORY_BASIC_INFORMATION m{};
+    if (VirtualQuery(reinterpret_cast<const void*>(static_cast<uintptr_t>(sCopy.from)), &m, sizeof(m)) != 0 && m.State == MEM_COMMIT) {
+      const DWORD64 end = reinterpret_cast<uintptr_t>(m.BaseAddress) + m.RegionSize;
+      SIZE_T got = 0;
+      const size_t want = end - sCopy.from < sizeof(sCopy.bytes) ? static_cast<size_t>(end - sCopy.from) : sizeof(sCopy.bytes);
+      if (ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(static_cast<uintptr_t>(sCopy.from)), sCopy.bytes, want, &got)) sCopy.size = got;
+    }
+  }
+  ResumeThread(thread);
+  return ok;
+}
+
+BOOL CALLBACK read_copied(HANDLE process, DWORD64 address, PVOID out, DWORD size, LPDWORD read) {
+  if (address >= sCopy.from && address + size <= sCopy.from + sCopy.size) {
+    std::memcpy(out, sCopy.bytes + (address - sCopy.from), size);
+    *read = size;
+    return TRUE;
+  }
+  SIZE_T got = 0;
+  const BOOL ok = ReadProcessMemory(process, reinterpret_cast<const void*>(static_cast<uintptr_t>(address)), out, size, &got);
+  *read = static_cast<DWORD>(got);
+  return ok;
+}
+
+void print_stack(CONTEXT context, PREAD_PROCESS_MEMORY_ROUTINE64 read = nullptr) {
   PrintLock lock;
   HANDLE process = GetCurrentProcess();
   HANDLE thread = GetCurrentThread();
@@ -57,7 +98,7 @@ void print_stack(CONTEXT context) {
   frame.AddrStack.Offset = context.Rsp;
   frame.AddrStack.Mode = AddrModeFlat;
   for (int depth = 0; depth < 48; depth++) {
-    if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, thread, &frame, &context, nullptr, SymFunctionTableAccess64,
+    if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, thread, &frame, &context, read, SymFunctionTableAccess64,
                      SymGetModuleBase64, nullptr) ||
         frame.AddrPC.Offset == 0) {
       break;
@@ -352,15 +393,15 @@ DWORD WINAPI sample_thread(void* param) {
   const auto* req = static_cast<const SampleRequest*>(param);
   Sleep(req->afterMs);
   for (unsigned n = 1; n <= req->count; n++) {
-    if (SuspendThread(req->thread) == static_cast<DWORD>(-1)) break;
-    CONTEXT c{};
-    c.ContextFlags = CONTEXT_FULL;
-    if (GetThreadContext(req->thread, &c)) {
+    AcquireSRWLockExclusive(&sCopyLock);
+    const bool ok = copy_thread(req->thread);
+    if (ok) {
       std::fprintf(stderr, "\n*** Sample %u of the main thread (%u ms in). Calls (most recent first):\n", n,
                    req->afterMs + (n - 1) * req->everyMs);
-      print_stack(c);
+      print_stack(sCopy.context, read_copied);
     }
-    ResumeThread(req->thread);
+    ReleaseSRWLockExclusive(&sCopyLock);
+    if (!ok) break;
     Sleep(req->everyMs);
   }
   return 0;
@@ -369,13 +410,9 @@ DWORD WINAPI sample_thread(void* param) {
 
 extern "C" void PortCrash_PrintThreadStack(void* thread) {
   HANDLE h = static_cast<HANDLE>(thread);
-  if (SuspendThread(h) == static_cast<DWORD>(-1)) return;
-  CONTEXT c{};
-  c.ContextFlags = CONTEXT_FULL;
-  if (GetThreadContext(h, &c)) {
-    print_stack(c);
-  }
-  ResumeThread(h);
+  AcquireSRWLockExclusive(&sCopyLock);
+  if (copy_thread(h)) print_stack(sCopy.context, read_copied);
+  ReleaseSRWLockExclusive(&sCopyLock);
 }
 
 extern "C" void PortCrash_SampleThread(unsigned afterMs, unsigned everyMs, unsigned count) {

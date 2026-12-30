@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "boss_phases.h"
+
 namespace xd::teams {
 
 constexpr uint16_t kMaxBattleHp = 32767;
@@ -32,6 +34,7 @@ struct Team {
 
 std::string Check(const Team& team);
 std::string SetFoeTeam(int slot, const Team& team);
+std::string ArmPhases(int slot, int member, const std::vector<xd::phases::Phase>& phases);
 std::string LendTeam(const Team& team);
 void Clear();
 bool Armed();

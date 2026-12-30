@@ -258,6 +258,7 @@ struct Page {
   bool cancel = true;
   bool confirmCancel = true;
   std::string confirmText;
+  bool sell = false;
   bool real = true;
 };
 struct Runner {
@@ -742,6 +743,8 @@ constexpr uint32_t kShopMoney = 0xFF730;
 constexpr size_t kShopMoneyRoom = 40;
 constexpr uint32_t kShopTitle = 0xFF732;
 constexpr size_t kShopTitleRoom = 28;
+constexpr uint32_t kBattleLine = 0xFF733;
+constexpr size_t kBattleLineRoom = 200;
 constexpr int kChoices = 16;
 constexpr size_t kTextRoom = 1400, kMeasureRoom = 200, kChoiceRoom = 64;
 constexpr uint8_t kCR = 0x00, kKeyEnd = 0x02, kKeyWait = 0x03;
@@ -1099,6 +1102,7 @@ void AppendTalkTextsImpl(std::vector<std::pair<uint32_t, std::string>>& out) {
   for (int i = 0; i < talk::kChoices; i++) out.emplace_back(talk::kBank | (talk::kChoice + static_cast<uint32_t>(i)), std::string(talk::kChoiceRoom - 1, ' '));
   out.emplace_back(talk::kBank | talk::kShopMoney, std::string(talk::kShopMoneyRoom - 1, ' '));
   out.emplace_back(talk::kBank | talk::kShopTitle, std::string(talk::kShopTitleRoom - 1, ' '));
+  out.emplace_back(talk::kBank | talk::kBattleLine, std::string(talk::kBattleLineRoom - 1, ' '));
 }
 
 struct RealShopState {
@@ -1110,6 +1114,7 @@ struct RealShopState {
   int32_t titleWas = 0;
 };
 RealShopState sRealShop;
+bool sRealShopSells = false;
 int RealShopPrice(uint16_t id) {
   const auto it = sRealShop.price.find(id);
   return it == sRealShop.price.end() ? 0 : static_cast<int>(std::min<int64_t>(it->second, 999999999));
@@ -1195,7 +1200,9 @@ void ShowRealShop(const Page& page, Runner& out) {
   else std::fprintf(stderr, "[script %s] real shop up: %zu goods, the game's shop %d (game frame %u)\n", page.mod.c_str(), page.items.size(), shop, PortVI_GetFlipCount());
   peopleBlock();
   menuShopPortGoods = &goods;
+  sRealShopSells = money && page.sell;
   menuShopOpen(shop);
+  sRealShopSells = false;
   menuShopPortGoods = nullptr;
   peopleUnblock();
   out.purchases = sRealShop.purchases;
@@ -1584,6 +1591,8 @@ Value ApiModShop(const std::string& mod, const std::vector<Value>& args, std::st
     page.items.push_back(std::move(one));
   }
   if (const Value* real = Field(args[0], "real"); real != nullptr && real->kind == Value::Kind::Bool) page.real = real->boolean;
+  if (const Value* sell = Field(args[0], "sell"); sell != nullptr && sell->kind == Value::Kind::Bool) page.sell = sell->boolean;
+  if (page.sell && !IsMoney(page.currency)) { error = "mod_shop: sell = true needs currency = \"money\" (the game pays the player's own money)"; return Value(); }
   if (sPending.size() >= 8) return Value::Bool(false);
   sPending.push_back(std::move(page));
   return Value::Bool(true);
@@ -2650,6 +2659,16 @@ void SetInStoryCall(bool on) { sInStory = on, sStoryThread = std::this_thread::g
 void SetArming(bool on) { sArming = on; }
 
 void AppendTalkTexts(std::vector<std::pair<uint32_t, std::string>>& out) { AppendTalkTextsImpl(out); }
+uint32_t BattleLine(const std::string& text) {
+  talk::Bytes msg;
+  bool first = true;
+  for (const std::string& line : talk::Lines(text)) {
+    if (!first) msg.Code(talk::kCR);
+    msg.Text(line);
+    first = false;
+  }
+  return talk::Write(talk::kBattleLine, talk::kBattleLineRoom, msg) ? (talk::kBank | talk::kBattleLine) : 0;
+}
 bool InStoryThread() { return InStory(); }
 bool StoryRunning() { return sInStory; }
 bool TalkStrip() { return TalkStripOn(); }
@@ -2877,6 +2896,8 @@ bool MoveCuresUser(uint16_t move) { const MoveChange* m = LiveMove(move); return
 bool MoveBorrowsEffect(uint16_t move) { const MoveChange* m = LiveMove(move); return m != nullptr && m->effectOf != 0; }
 
 }
+
+int PortXD_ShopSells(void) { return xd::scriptext::sRealShopSells ? 1 : 0; }
 
 extern "C" int PortXD_ModExpPercent(void) { return xd::scriptext::sExpPercent.load(std::memory_order_relaxed); }
 extern "C" {

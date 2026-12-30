@@ -346,11 +346,17 @@ void GSmodelSetShadowFlags(_GSmodel* model, uint32_t flags);
 void GSmodelClearShadowFlags(_GSmodel* model, uint32_t flags);
 void GSmodelSetVisibility(_GSmodel* model, uint8_t visible);
 uint8_t fightFloor_GetTrainer(void* floor);
+uint32_t fightMenuOpenMsg(uint32_t msg);
+uint32_t fightMenuOpenTrainerMsg(uint32_t msg);
+uint16_t* fightTrainerGetNamePtr(void* trainer);
+void fightMsgctrlSetValue(int32_t id, const void* value);
 uint32_t fightGetFightResultId(void);
 void PortXD_NoTrainer(const char* name) {
   sNoTrainerName = name;
   sNoTrainer = nullptr;
 }
+uint8_t fightFloor_GetFightKindGetOkaneFlag(void* floor);
+uint8_t PortXD_FightPaysMoney(void* floor) { return sNoTrainerName.empty() ? fightFloor_GetFightKindGetOkaneFlag(floor) : 0; }
 static _GSmodel* NoTrainerModel() {
   if (sNoTrainerName.empty() || sNoTrainer == nullptr) return nullptr;
   const uintptr_t seq = fightTrainer_GetSequencePtr(sNoTrainer);
@@ -367,6 +373,17 @@ void PortXD_SeqSetVisibility(_GSmodel* model, uint8_t visible) {
 uint8_t PortXD_FlowGetTrainer(void* floor) {
   const uint8_t trainer = fightFloor_GetTrainer(floor);
   return sNoTrainer != nullptr && !sNoTrainerName.empty() && (fightGetFightResultId() & 0xFFFF) != 0 ? 0 : trainer;
+}
+uint32_t PortXD_FlowOpenMsg(uint32_t msg) {
+  if ((msg == 0x4F50 || msg == 0x4F53) && sNoTrainer != nullptr && !sNoTrainerName.empty()) msg = 0x4FFD;
+  return fightMenuOpenMsg(msg);
+}
+uint32_t PortXD_FlowOpenTrainerMsg(uint32_t msg) {
+  if (msg == 0x4F4D && sNoTrainer != nullptr && !sNoTrainerName.empty()) {
+    fightMsgctrlSetValue(0x25, fightTrainerGetNamePtr(sNoTrainer));
+    msg = 0x4F4E;
+  }
+  return fightMenuOpenTrainerMsg(msg);
 }
 static void HideTrainer(void* trainer) {
   sNoTrainer = trainer;

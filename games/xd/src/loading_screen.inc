@@ -348,6 +348,7 @@ void CoverMute(PADStatus* status) {
 
 void CoverDrive(PADStatus* status, const WinWorkLayout* w) {
   if (C.kind == Cover::None) return;
+  if (pokecoloFrameCounter == 0) return;
   C.polls++;
   PADStatus* pad = nullptr;
   for (int i = 0; i < PAD_MAX_CONTROLLERS; i++) {

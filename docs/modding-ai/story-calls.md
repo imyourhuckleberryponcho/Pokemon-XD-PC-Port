@@ -41,6 +41,12 @@ story function (a thread that may wait), not a hook. Check that a call exists be
 `e.box_slot` say where, and `e` also has `ivs, shiny, shadow_row`. The handler runs inside the battle and cannot wait: remember the place and call
 `party_box_swap` after the battle.
 
+**`foe_phases(slot, member, phases)`** -> boolean (0.9.24, XD only; test with `if foe_phases then`). Call after `set_trainer_team(slot, ...)`, before `start_battle`. Gives that member
+(1-6) extra lives in the one battle: lethal damage of any kind leaves it at 1 HP; after the action a scene plays and its HP refills. `phases` = list of 1-5 tables, one per extra
+life, all fields optional: `hp` (1-32767, new max and current HP), `text` (string up to 120 bytes, `{name}` = its name), `item`, `moves` (1-4 move ids), `raise =
+{attack, defense, speed, sp_attack, sp_defense}` (-6..6 stages), `cure` (default true: status removed), `shadow = true` (at most one phase; the member needs `shadow = <row>` in
+`set_trainer_team`; it is a plain Pokemon until that phase, then the row's Shadow with its Shadow moves, snaggable; no `moves` in that phase). Unknown fields are an error.
+Forgotten when the battle ends.
 `set_trainer_team` members take `shadow = <row>`, `catch_rate = 1-255` (Shadow members only), `shiny = true` and `hp` (see [story.md](story.md)); the
 rules for these are in story-scripts.md "Teams for one battle".
 

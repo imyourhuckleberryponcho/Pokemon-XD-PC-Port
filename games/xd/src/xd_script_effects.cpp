@@ -34,7 +34,7 @@ const std::map<std::string, Effect>& Functions() {
       {"give_item", Effect::Place}, {"give_pokemon", Effect::Place}, {"give_shadow_pokemon", Effect::Place}, {"set_flag", Effect::Place},
       {"send_mail", Effect::Place}, {"pay", Effect::Place}, {"currency_get", Effect::Place}, {"currency_add", Effect::Place},
       {"currency_spend", Effect::Place}, {"define_currency", Effect::Place}, {"start_battle", Effect::Place}, {"start_tutorial", Effect::Place}, {"wild_battle", Effect::Place},
-      {"safari_battle", Effect::Place}, {"safari_result", Effect::Place}, {"lend_team", Effect::Place}, {"set_trainer_team", Effect::Place}, {"edit_foe_member", Effect::World}, {"model_looks", Effect::LooksOnly},
+      {"safari_battle", Effect::Place}, {"safari_result", Effect::Place}, {"lend_team", Effect::Place}, {"set_trainer_team", Effect::Place}, {"foe_phases", Effect::Place}, {"edit_foe_member", Effect::World}, {"model_looks", Effect::LooksOnly},
       {"pc_summary", Effect::LooksOnly}, {"mode_cover", Effect::LooksOnly}, {"mode_rules", Effect::Place}, {"mode_picture", Effect::Place}, {"bag_contents", Effect::LooksOnly},
       {"trainer_profile", Effect::Place}, {"mode_rename_trainer", Effect::Place}, {"mode_trainer_look", Effect::Place},
       {"save_game", Effect::Place}, {"field_pokemon_y64", Effect::LooksOnly}, {"field_pokemon_xz64", Effect::LooksOnly}, {"field_pokemon", Effect::Place}, {"field_pokemon_sleep", Effect::Place}, {"field_pokemon_hide", Effect::Place}, {"field_pokemon_clear", Effect::Place}, {"field_pokemon_release", Effect::Place}, {"field_pokemon_capacity", Effect::LooksOnly}, {"field_pokemon_memory", Effect::LooksOnly},

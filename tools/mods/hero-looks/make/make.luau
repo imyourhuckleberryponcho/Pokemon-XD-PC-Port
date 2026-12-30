@@ -6,6 +6,9 @@
 -- that holds the hero's model, found by the model's file id), data/people.json (the people-info rows and parts), textures/<name>.png (the faces and
 -- the P*DA portrait), and heroes.json.
 need_make_api(2)
+-- (1.5.2) the port's make interface 6 (port 0.9.24): the heroes' own Colosseum battle motions, the arm inside the Snag Machine's sleeve and the own walk
+-- after the Snag Machine is stolen. An older port has none of these (its MAKE_API is 1): there the script makes what 1.5.1 made for them.
+local NEW = MAKE_API >= 6
 
 local XD_ID = "GXXE01"
 local PLAIN_DOL_SHA1 = "ff9e752ead9914af0b363ae6c831a34ccce189d2" -- the plain Pokemon XD (USA) main.dol
@@ -14,10 +17,10 @@ local PLAIN_DOL_SHA1 = "ff9e752ead9914af0b363ae6c831a34ccce189d2" -- the plain P
 -- with Michael's full machine, Wes with his own. heroes.json lists them in this order.
 local HEROES = {
   {id = "wes", name = "Wes", variant = "h100_full", scale = "1.0", closeUp = "0.75", body = "ken_b1", snag = false, own = "xd_ken_a1.pkx", kind = "trainer", cut = 840},
-  {id = "brendan", name = "Brendan", variant = "h100_full", scale = "1.0", closeUp = "0.80", body = "agb_m_b1", snag = true, own = "xd_gba_rs_m_0101.pkx", kind = "copy", cut = 840},
-  {id = "rui", name = "Rui", variant = "h100_arm", scale = "1.0", closeUp = "0.80", body = "hizuki_b1", snag = true, arm = true, visorArm = true, holdArms = true, kind = "retarget", cut = 970},
+  {id = "brendan", name = "Brendan", variant = "h100_full", scale = "1.0", closeUp = "0.80", body = "agb_m_b1", snag = true, over = true, own = "xd_gba_rs_m_0101.pkx", kind = "copy", cut = 840},
+  {id = "rui", name = "Rui", variant = "h100_arm", scale = "1.0", closeUp = "0.80", body = "hizuki_b1", snag = true, over = true, arm = true, visorArm = true, holdArms = true, kind = "retarget", cut = 970},
   {id = "bodybuilder", name = "Bodybuilder", variant = "h100_arm", scale = "0.85", closeUp = "0.60", body = "niku_m_b1", snag = true, arm = true, visorArm = true, kind = "retarget", cut = 840},
-  {id = "may", name = "May", variant = "h100_full", scale = "1.0", closeUp = "0.80", body = "agb_f_b1", snag = true, own = "xd_gba_rs_f_0101.pkx", kind = "copy", cut = 900},
+  {id = "may", name = "May", variant = "h100_full", scale = "1.0", closeUp = "0.80", body = "agb_f_b1", snag = true, over = true, own = "xd_gba_rs_f_0101.pkx", kind = "copy", cut = 900},
 }
 
 -- the files taken off the discs: (archive, the models' names)
@@ -37,6 +40,18 @@ local MODELS = {"rinto_0000", "rinto_0100", "rinto_1000", "rinto_1100", "rinto_2
 local BATTLE = {"pkx_rinto_0101.fsys", "pkx_rinto_1101.fsys", "pkx_rinto_2101.fsys", "pkx_rinto_1102.fsys", "pkx_rinto_2102.fsys"}
 local BATTLE_N = {"0101", "1101", "2101", "1102", "2102"}
 local THROW_N = {"0101", "1101", "2101"}
+-- (1.5.2) Colosseum's battle models of Rui and Wes (the XD disc has them too), and which of their own motions play where Michael's would: Michael's
+-- motion (55 waiting, 58 / 59 won, 60 / 61 lost, 62 the Snag Ball throw, 63 noticing a Shadow Pokemon) = the model's own,
+-- then its clock (the frame here : the frame of the own motion): the effects, the camera and the ball keep XD's times, so Wes holds his arm out as long as the
+-- energy gathers and lets go when XD's ball flies; Rui's notice runs at its own speed.
+-- scale = the close-ups' size (the camera is fixed at Michael's face, and she stands upright there while he bends his knees).
+local OWN_BATTLE = {
+  rui = {name = "hizuki_a1", pkx = "xd_hizuki_a1.pkx",
+    battle = "55=1; 58=3; 59=3; 60=6; 61=6", ease = 1, scale = "0.68",
+    closeUp = "63=2 0:0 12:0 72:60 85:60"},
+  wes = {name = "ken_a1", pkx = "xd_ken_a1.pkx",
+    closeUp = "62=10 0:0 16:16 84:47 97:62 108:71 115:75 150:110"},
+}
 local AURA_N = {"1102", "2102"}
 -- Wes's own battle model: where each of Michael's section joints goes (his joint number, then the body's)
 local WES_PLACES = {1, 34, 2, 25, 4, 34, 5, 34, 6, 1, 7, 2, 12, 50, 13, 56}
@@ -164,6 +179,14 @@ local function jsonList(values, ind)
   return s .. ind .. "]"
 end
 
+-- The model file inside a battle model (a pkx: header, sections, particles, model)
+local function modelOf(pkx)
+  local function up(n) return n + (-n) % 32 end
+  local at = up(0x84 + 0xD0 * be32(pkx, 0x10))
+  at = at + up(be32(pkx, 8))
+  return string.sub(pkx, at + 1, at + be32(pkx, 0))
+end
+
 -- The hero's files: file key ("rinto_0000", "battle_0101") -> bytes, and the people-info text.
 local function makeHero(h)
   local body = models["co_" .. h.body .. ".dat"]
@@ -174,6 +197,9 @@ local function makeHero(h)
     return v
   end
   local attach = h.snag and (h.arm and "arm" or "full") or "none"
+  local over = NEW and h.over == true
+  local own = NEW and OWN_BATTLE[h.id] or nil
+  local ownBody = own and modelOf(m(own.pkx)) or nil
   local files = {}
   files["rinto_0000"] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_0000.dat"), donor_key = "0000", native_field = true, attach = "none", scale = h.scale}.model
   -- Michael's battle models, each with the Snag Machine where his style wears it (1101 / 1102; 2101 / 2102 only for Rui's look). Wes, May and Brendan
@@ -182,11 +208,15 @@ local function makeHero(h)
   if h.kind == "retarget" then
     for _, n in ipairs(THROW_N) do
       table.insert(jobs, {pkx = m("xd_rinto_" .. n .. ".pkx"), key = "b" .. n,
-        attach = h.snag and (string.sub(n, 1, 1) == "1" or h.visorArm == true), hold_arms = h.holdArms == true})
+        attach = h.snag and (string.sub(n, 1, 1) == "1" or h.visorArm == true), hold_arms = h.holdArms == true,
+        own_motions = own and own.battle, ease_from = own and own.ease})
     end
   end
-  local r = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", native_field = true, attach = attach, scale = h.scale, jobs = jobs}
+  local r = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", native_field = true, attach = attach, attach_over = over, scale = h.scale, jobs = not own and jobs or nil}
   files["rinto_1000"] = r.model
+  if own and #jobs > 0 then -- her battle model's body, more detailed than the field one
+    r = model.retarget{body = ownBody, body_name = own.name, donor = m("xd_rinto_1000.dat"), donor_key = "1000", attach = attach, attach_over = over, scale = h.scale, jobs = jobs}
+  end
   if h.kind == "retarget" then
     for k, n in ipairs(THROW_N) do files["battle_" .. n] = r.jobs[k] end
   else
@@ -204,18 +234,20 @@ local function makeHero(h)
   local aura = {}
   for _, n in ipairs(AURA_N) do
     table.insert(aura, {pkx = m("xd_rinto_" .. n .. ".pkx"), key = "b" .. n,
-      attach = h.snag and (string.sub(n, 1, 1) == "1" or h.visorArm == true), hold_arms = h.holdArms == true})
+      attach = h.snag and (string.sub(n, 1, 1) == "1" or h.visorArm == true), hold_arms = h.holdArms == true,
+      own_motions = own and own.closeUp})
   end
-  local c = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", native_field = true, attach = attach, scale = h.closeUp, jobs = aura}
+  local c = model.retarget{body = ownBody or body, body_name = own and own.name or h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", attach = attach,
+    attach_over = over, scale = own and own.scale or h.closeUp, jobs = aura}
   for k, n in ipairs(AURA_N) do files["battle_" .. n] = c.jobs[k] end
   -- the visor style: Michael's own rinto_2000 motions; Rui: the same Snag Machine as on her 1000 (never Michael's headset: tester, 2026-11-30)
   -- (Michael's visor model is bound standing, not in a T pose like his others: its arms and legs would not move without the T-bound rinto_0000's rest pose)
-  files["rinto_2000"] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_2000.dat"), donor_key = "2000",
+  files["rinto_2000"] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_2000.dat"), donor_key = "2000", native_field = NEW, attach_over = over,
     rest_from = m("xd_rinto_0000.dat"), rest_key = "0000",
     attach = h.visorArm and attach or "none", attach_from = h.visorArm and m("xd_rinto_1000.dat") or nil, scale = h.scale}.model
   for _, n in ipairs({"0100", "1100", "2100"}) do
     local sn = n == "1100" and h.snag
-    files["rinto_" .. n] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_" .. n .. ".dat"), donor_key = n,
+    files["rinto_" .. n] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_" .. n .. ".dat"), donor_key = n, attach_over = over,
       attach = sn and attach or "none", attach_from = sn and m("xd_rinto_1000.dat") or nil, scale = h.scale}.model
   end
   -- people-info rows: only the head / chest joints (and the close-ups' speak / blink parts); walk / run lengths and the rest stay Michael's.
@@ -246,9 +278,13 @@ local function makeHero(h)
   return files, j
 end
 
+-- where the later scooter's jets go on the bike: under the sidecar and both sides of the rear wheel, seen from the passenger's seat
+local JETS = {{5.06,0.81,0.45},{-4.22,-0.09,-8.35},{-6.54,-0.09,-8.99}}
 -- Colosseum's world map bike already contains its riders. Keep the original
 -- joints, materials and motion data. XD asks for loop 8 in a 155-slot table.
-local function worldBike(bytes, solo)
+-- jets (solo only): the later scooter's three jets hang on joints jets .. jets+2; on the bike those are joints of the removed passenger, so the
+-- passenger's joints become still points at the bottom of the bike's wheels: front, and both sides of the rear.
+local function worldBike(bytes, solo, jets)
   local function u32(at)
     if at < 0 or at+4 > #bytes then fail("Truncated world map model") end
     local a,b,c,d = string.byte(bytes,at+1,at+4)
@@ -256,6 +292,13 @@ local function worldBike(bytes, solo)
   end
   local function be(n)
     return string.char(math.floor(n/16777216)%256, math.floor(n/65536)%256, math.floor(n/256)%256, n%256)
+  end
+  local function bf(x) -- a number as the four bytes of a float
+    if x == 0 then return be(0) end
+    local e, v = 127, math.abs(x)
+    while v >= 2 do v, e = v/2, e+1 end
+    while v < 1 do v, e = v*2, e-1 end
+    return be((x < 0 and 2147483648 or 0) + e*8388608 + math.floor((v-1)*8388608+0.5))
   end
   local size, count = u32(4), u32(8)
   local pub = 32+size+4*count
@@ -280,16 +323,20 @@ local function worldBike(bytes, solo)
   local original = string.sub(bytes,33+size,pub)
   if solo then
     -- Remove the passenger display list only. Keep all joint indices and the original sidecar.
-    local queue,seat = {ptr(model)},nil
-    for i=0,37 do
-      local j = table.remove(queue)
-      if not j then fail("Missing sidecar") end
-      if i == 37 then seat=j+16 end
-      for _, off in ipairs({12,8}) do
-        local v=ptr(j+off)
-        if v~=0 then table.insert(queue,v) end
+    local function nodeAt(root, child, sibling, index)
+      local queue = {root}
+      for i=0,index do
+        local j = table.remove(queue)
+        if not j then fail("Missing sidecar") end
+        if i == index then return j end
+        for _, off in ipairs({sibling,child}) do
+          local v=ptr(j+off)
+          if v~=0 then table.insert(queue,v) end
+        end
       end
+      return 0
     end
+    local seat = nodeAt(ptr(model),8,12,37)+16
     if ptr(seat)==0 then fail("Missing passenger mesh") end
     body=string.sub(body,1,seat)..be(0)..string.sub(body,seat+5)
     local keep={}
@@ -298,6 +345,30 @@ local function worldBike(bytes, solo)
       if at~=seat then table.insert(keep,be(at)) end
     end
     if #keep~=count-1 then fail("Invalid passenger reference") end
+    if jets then
+      -- The passenger's joints, 38 to 87 below the seat and 88 to 90 beside it (what the hands reach for): still ones instead, as many, so every other
+      -- joint keeps its number. Their motions go with them: as many empty ones.
+      local pose = nodeAt(ptr(ptr(model+4)),0,4,37)
+      if ptr(seat-8)==0 or ptr(seat-4)==0 or ptr(pose)==0 or ptr(pose+4)==0 then fail("Missing passenger joints") end
+      local function link(at,to) body=string.sub(body,1,at)..be(to)..string.sub(body,at+5) end
+      local function chain(child,sibling,node,nextAt,bytes)
+        link(child,size+#extra)
+        link(sibling,size+#extra+50*node)
+        for j=38,90 do
+          local at=size+#extra
+          local follows = j~=87 and j<90
+          if follows then table.insert(reloc,be(at+nextAt)) end
+          extra=extra..bytes(j,follows and at+node or 0)
+        end
+      end
+      -- (the seat stands turned by 0.27 at 7.5 / 0.09 / -4.08; the points are given in the seat's own space)
+      local points = {[jets]=JETS[1],[jets+1]=JETS[2],[jets+2]=JETS[3]}
+      chain(seat-8,seat-4,64,12,function(j,after)
+        local t=points[j] or JETS[1]
+        return string.rep(be(0),3)..be(after)..be(0)..be(0)..bf(-0.27)..be(0)..string.rep(be(0x3f800000),3)..bf(t[1])..bf(t[2])..bf(t[3])..be(0)..be(0)
+      end)
+      chain(pose,pose+4,20,4,function(j,after) return be(0)..be(after)..string.rep(be(0),3) end)
+    end
     count=#keep
     original=table.concat(keep)
   end
@@ -326,10 +397,13 @@ local function worldBike(bytes, solo)
             string.rep(be(0x3f800000),3)..be(0)..be(0)..be(0xc1300000)..be(0)..be(0)
     end
   end
-  local added = #extra+4*#reloc+(solo and -4 or 4)
+  local added = #extra+4*#reloc+#original-(pub-32-size)
   return be(#bytes+added)..be(size+#extra)..be(count+#reloc)..string.sub(bytes,13,32)..body..extra..
          original..table.concat(reloc)..string.sub(bytes,pub+1)
 end
+
+-- The scooter XD's hero rides from the middle of the story on, one model per look: the first of the three joints its jets hang on.
+local FIRST_JET = {scooter_4100 = 0x50, scooter_5100 = 0x54, scooter_6100 = 0x57}
 
 local function makeRides(dir,h)
   local bike, pair
@@ -341,6 +415,8 @@ local function makeRides(dir,h)
   for _, e in ipairs(disc.entries(xdFiles["worldmap_char.fsys"])) do
     if h.id == "wes" and (e.name == "scooter_0100" or e.name == "scooter_2100") then
       out.write(dir.."fsys/worldmap_char.fsys/#"..e.index,bike)
+    elseif h.id == "wes" and FIRST_JET[e.name] then
+      out.write(dir.."fsys/worldmap_char.fsys/#"..e.index,worldBike(models["co_bike_hizuki.dat"],true,FIRST_JET[e.name]))
     elseif pair and (e.name=="scooter_1100" or e.name=="scooter_3100") then
       out.write(dir.."fsys/worldmap_char.fsys/#"..e.index,pair)
     elseif e.type == 2 and (string.sub(e.name,1,8) == "scooter_" or e.name == "mckyogre_1100") then

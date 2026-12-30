@@ -43,6 +43,7 @@ void SetArming(bool on);
 
 void RunPending();
 void AppendTalkTexts(std::vector<std::pair<uint32_t, std::string>>& out);
+uint32_t BattleLine(const std::string& text);
 struct PcPickMarkNative { int box = 0, place = 0; std::string text; };
 void PcPickNative(bool on, const std::function<int(int, int)>& choose, const std::string& header, const std::string& note, int count, int total,
                   const std::vector<PcPickMarkNative>& marks);

@@ -227,8 +227,21 @@ std::string SetFoeTeam(int slot, const Team& team) {
         }
     }
     sState.foe[slot] = team;
+    xd::phases::ClearArmed(slot);
     sState.foeArmed[slot] = true;
     return "";
+}
+
+std::string ArmPhases(int slot, int member, const std::vector<xd::phases::Phase>& phases) {
+    if (slot < 1 || slot > 3 || !sState.foeArmed[slot]) return "call set_trainer_team for that foe first";
+    if (member < 1 || member > static_cast<int>(sState.foe[slot].members.size())) return "that team has no member " + std::to_string(member);
+    for (const xd::phases::Phase& p : phases) {
+        if (p.item != 0 && itemDataBiosGetPtr(p.item) == nullptr) return "not a real item";
+        for (uint16_t mv : p.moves) {
+            if (mv != 0 && (waza_data_number == nullptr || mv >= *waza_data_number)) return "not a real move";
+        }
+    }
+    return xd::phases::Arm(slot, member - 1, phases, sState.foe[slot].members[static_cast<size_t>(member - 1)].shadow != 0);
 }
 
 std::string LendTeam(const Team& team) {
@@ -266,6 +279,7 @@ std::string StageFoeEdit(const FoeEdit& edit) {
 
 void Clear() {
     Restore();
+    xd::phases::Clear();
     for (bool& b : sState.foeArmed) b = false;
     sState.lendArmed = false;
     sState.lendUsed = false;
@@ -512,6 +526,9 @@ extern "C" void fightTrainerCreateFightTrainerDataIdToHero(u16 id, s32 allowNoAi
         void* p = heroBiosGetPokemonPtr(hero, static_cast<s32>(j));
         const bool ok = p != nullptr && xd::teams::MakeShiny(p, static_cast<u32>(heroGetStatus(nullptr, 2, 0)));
         std::fprintf(stderr, "[teams] set_trainer_team: member %zu made shiny: %s\n", j + 1, ok ? "yes" : "no (no Pokemon in that slot)");
+    }
+    for (size_t j = 0; j < team.members.size() && j < 6; j++) {
+        if (rows[j] != 0 && hero != nullptr) xd::phases::Built(slot, static_cast<int>(j), heroBiosGetPokemonPtr(hero, static_cast<s32>(j)), team.members[j].moves);
     }
 }
 

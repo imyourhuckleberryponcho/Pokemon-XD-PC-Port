@@ -118,6 +118,9 @@ foreach (_i RANGE ${_xd_last})
     list(APPEND XD_MUSYX_SOURCES "${_path}")
     continue()
   endif ()
+  if (_path MATCHES "/fightSeq(Item|Waza)\\.s$")
+    continue() # the battle scripts in GameCube assembler: the PC reads them from the player's disc (the decomp's game/fightseqscript.h)
+  endif ()
   list(APPEND XD_GAME_SOURCES "${_path}")
 
   string(JSON _lang GET "${_xd_objects_json}" objects ${_i} lang)
@@ -135,7 +138,7 @@ foreach (_i RANGE ${_xd_last})
       string(JSON _inc GET "${_xd_objects_json}" objects ${_i} includes ${_j})
       if (_inc MATCHES "^include/(hsd_ref)$")
         if (NOT WIN32) # (Linux: the system's own <sys/types.h> must win over hsd_ref's; see _xd_linux_first below)
-          list(APPEND _incs "${CMAKE_BINARY_DIR}/linux_first")
+          list(APPEND _incs "${CMAKE_BINARY_DIR}/linux_first/hsd" "${CMAKE_BINARY_DIR}/linux_first")
         endif ()
         list(APPEND _incs "${XD_SNAPSHOT_DIR}/${_inc}")
       endif ()
@@ -178,7 +181,7 @@ elseif (APPLE)
   file(WRITE "${_xd_dt_dir}/flags.json.new" "{\"defines\": [\"AURORA\", \"AURORA_ENABLE_GX\", \"TARGET_PC=1\", \"WEBGPU_DAWN\", \"XD_PORT=1\", \"_XOPEN_SOURCE=700\", \"_DARWIN_C_SOURCE=1\"],
  \"includes\": [\"${PROJECT_SOURCE_DIR}/platform/compat/mac\", \"${PROJECT_SOURCE_DIR}/platform/compat/include\", \"${XD_AURORA_DIR}/include\", \"${XD_SNAPSHOT_DIR}/include\", \"${PROJECT_SOURCE_DIR}/platform/sdk/include\"],
  \"force_includes\": [\"${CMAKE_CURRENT_SOURCE_DIR}/src/game_code_seg.h\", \"${PROJECT_SOURCE_DIR}/platform/compat/include/cw_compat.h\", \"${PROJECT_SOURCE_DIR}/platform/sdk/include/sdk_port.h\"],
- \"first_includes\": [\"${_xd_linux_first}\"],
+ \"first_includes\": [\"${_xd_linux_first}/hsd\", \"${_xd_linux_first}\"],
  \"system_includes\": [${_xd_mac_sysinc}], \"gc_system_includes\": [${_xd_mac_sysinc}],
  \"pc_target\": \"${_xd_mac_pc_target}\", \"gc_target\": \"i386-apple-macosx10.13\"}
 ")
@@ -206,7 +209,7 @@ elseif (ANDROID)
   file(WRITE "${_xd_dt_dir}/flags.json.new" "{\"defines\": [\"AURORA\", \"AURORA_ENABLE_GX\", \"TARGET_PC=1\", \"WEBGPU_DAWN\", \"XD_PORT=1\"],
  \"includes\": [\"${PROJECT_SOURCE_DIR}/platform/compat/include\", \"${XD_AURORA_DIR}/include\", \"${XD_SNAPSHOT_DIR}/include\", \"${PROJECT_SOURCE_DIR}/platform/sdk/include\"],
  \"force_includes\": [\"${CMAKE_CURRENT_SOURCE_DIR}/src/game_code_seg.h\", \"${PROJECT_SOURCE_DIR}/platform/compat/include/cw_compat.h\", \"${PROJECT_SOURCE_DIR}/platform/sdk/include/sdk_port.h\"],
- \"first_includes\": [\"${_xd_linux_first}\"],
+ \"first_includes\": [\"${_xd_linux_first}/hsd\", \"${_xd_linux_first}\"],
  \"system_includes\": [\"${_xd_clang_res}/include\", \"${_xd_and_cxx}\", \"${_xd_and_inc}/${_xd_triple}\", \"${_xd_and_inc}\"],
  \"gc_system_includes\": [\"${_xd_and_cxx}\", \"${_xd_and_inc}/${_xd_gc_triple}\", \"${_xd_and_inc}\"],
  \"pc_target\": \"${_xd_triple}28\", \"gc_target\": \"${_xd_gc_triple}28\"}
@@ -231,7 +234,7 @@ else ()
   file(WRITE "${_xd_dt_dir}/flags.json.new" "{\"defines\": [\"AURORA\", \"AURORA_ENABLE_GX\", \"TARGET_PC=1\", \"WEBGPU_DAWN\", \"XD_PORT=1\"],
  \"includes\": [\"${PROJECT_SOURCE_DIR}/platform/compat/include\", \"${XD_AURORA_DIR}/include\", \"${XD_SNAPSHOT_DIR}/include\", \"${PROJECT_SOURCE_DIR}/platform/sdk/include\"],
  \"force_includes\": [\"${CMAKE_CURRENT_SOURCE_DIR}/src/game_code_seg.h\", \"${PROJECT_SOURCE_DIR}/platform/compat/include/cw_compat.h\", \"${PROJECT_SOURCE_DIR}/platform/sdk/include/sdk_port.h\"],
- \"first_includes\": [\"${_xd_linux_first}\"],
+ \"first_includes\": [\"${_xd_linux_first}/hsd\", \"${_xd_linux_first}\"],
  \"system_includes\": [\"${_xd_clang_res}/include\"], \"gc_system_includes\": [${_xd_gc_sysinc}],
  \"pc_target\": \"x86_64-pc-linux-gnu\", \"gc_target\": \"i686-pc-linux-gnu\"}
 ")
@@ -240,6 +243,17 @@ file(COPY_FILE "${_xd_dt_dir}/flags.json.new" "${_xd_dt_dir}/flags.json" ONLY_IF
 set(_xd_dt_args --snapshot "${XD_SNAPSHOT_DIR}" --flags "${_xd_dt_dir}/flags.json" --out "${_xd_dt_dir}")
 if (XD_DISC_TABLES_VERIFY)
   list(APPEND _xd_dt_args --verify)
+endif ()
+if (NOT WIN32)
+  set(_hsd_debug "${XD_SNAPSHOT_DIR}/include/hsd_ref/sysdolphin/baselib/debug.h")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_hsd_debug}")
+  file(READ "${_hsd_debug}" _hsd_header)
+  foreach (_handler IN ITEMS __assert HSD_Panic)
+    string(REPLACE "ATTRIBUTE_NORETURN void ${_handler}(" "void ${_handler}(" _hsd_header "${_hsd_header}")
+  endforeach ()
+  set(_hsd_override "${_xd_linux_first}/hsd/sysdolphin/baselib/debug.h")
+  file(WRITE "${_hsd_override}.new" "${_hsd_header}")
+  file(COPY_FILE "${_hsd_override}.new" "${_hsd_override}" ONLY_IF_DIFFERENT)
 endif ()
 execute_process(COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/gen_disc_tables.py" ${_xd_dt_args}
   RESULT_VARIABLE _xd_dt_result OUTPUT_VARIABLE _xd_dt_out ERROR_VARIABLE _xd_dt_err OUTPUT_STRIP_TRAILING_WHITESPACE)
@@ -363,6 +377,10 @@ foreach (_orig IN LISTS XD_GAME_SOURCES)
     set(_return "            fightMenuOpenMsg(msg);")
     set(_injected "            if (check == 7) msg = 0x7D00A028;\n${_return}")
     set(_rel "fight/fightMenu.cpp")
+  elseif (_orig MATCHES "/game/menuShop[.]cpp$")
+    set(_return "    if (menuShopPortGoods != 0) { /* PC: the port's shop sells only (no Sell row): BUY / QUIT */")
+    set(_injected "    int PortXD_ShopSells(void);\n    if (menuShopPortGoods != 0 && !PortXD_ShopSells()) {")
+    set(_rel "game/menuShop.cpp")
   else ()
     continue()
   endif ()
@@ -376,7 +394,7 @@ foreach (_orig IN LISTS XD_GAME_SOURCES)
   endif ()
   string(FIND "${_menu_src}" "${_return}" _menu_at)
   if (_menu_at LESS 0)
-    message(FATAL_ERROR "Check the Assault Vest message hook against the new fight menu snapshot")
+    message(FATAL_ERROR "Check the Assault Vest message hook / the mod shop's Sell row against the new snapshot: ${_rel}")
   endif ()
   string(REPLACE "${_return}" "${_injected}" _menu_src "${_menu_src}")
   if (_rel STREQUAL "game/menuFight.cpp")
@@ -546,12 +564,12 @@ foreach (_orig IN LISTS XD_GAME_SOURCES)
       message(FATAL_ERROR "Check the range 6 repeat hook against the new fightSeqBasis snapshot")
     endif ()
     string(REPLACE "${_sp1}" "fightOutPokemon_GetTameWazaFlag(attacker) == 0 && ((range == 4 && !(ServerStatusFlag & 0x200)) || PortXD_SpreadMore(range, attacker, defender))) {" _lens_src "${_lens_src}")
-    set(_sp2 "FightOutPokemon* next = fightTargetGetPtrAsNowFightType(0xE, (PCARG(u32, void*))defender);")
+    set(_sp2 "FightOutPokemon* next = fightTargetGetPtrAsNowFightType(0xE, defender);")
     string(FIND "${_lens_src}" "${_sp2}" _sp2_at)
     if (_sp2_at LESS 0)
       message(FATAL_ERROR "Check the range 6 repeat hook (next target) against the new fightSeqBasis snapshot")
     endif ()
-    string(REPLACE "${_sp2}" "FightOutPokemon* next = range == 6 ? (FightOutPokemon*)PortXD_SpreadNext(attacker, defender) : fightTargetGetPtrAsNowFightType(0xE, (PCARG(u32, void*))defender);" _lens_src "${_lens_src}")
+    string(REPLACE "${_sp2}" "FightOutPokemon* next = range == 6 ? (FightOutPokemon*)PortXD_SpreadNext(attacker, defender) : fightTargetGetPtrAsNowFightType(0xE, defender);" _lens_src "${_lens_src}")
     file(GENERATE OUTPUT "${_new}" CONTENT "extern \"C\" unsigned short PortXD_HeldHitChance(void*, void*, unsigned short);\nextern \"C\" int PortXD_ExtraPastSubstitute(void*, void*);\nextern \"C\" int PortXD_SpreadMore(unsigned char, void*, void*);\nextern \"C\" void* PortXD_SpreadNext(void*, void*);\n${_lens_src}")
     list(FIND XD_GAME_SOURCES "${_orig}" _idx)
     list(REMOVE_AT XD_GAME_SOURCES ${_idx})
@@ -590,6 +608,9 @@ foreach (_orig IN LISTS XD_GAME_SOURCES)
     endif ()
     string(REPLACE "${_thaw}" "const int fixedFreeze = PortXD_FixedFreeze(p);\n                if (fixedFreeze < 0 ? HSD_Rand() % 5 != 0 : fixedFreeze != 0) {" _nm_src "${_nm_src}")
     string(PREPEND _nm_src "extern \"C\" int PortXD_FixedFreeze(void*);\n")
+    if (NOT MSVC)
+      string(REGEX REPLACE "extern \"C\" static ([^;\n]+);" "extern \"C\" { static \\1; }" _nm_src "${_nm_src}")
+    endif ()
     set(_new "${CMAKE_CURRENT_BINARY_DIR}/nightmare/fightSeq/fightSeq.cpp")
     file(GENERATE OUTPUT "${_new}" CONTENT "extern \"C\" int PortXD_NightmareAsleep(void*);\n${_nm_src}")
     list(FIND XD_GAME_SOURCES "${_orig}" _idx)
@@ -1008,7 +1029,8 @@ foreach (_src ${XD_GAME_SOURCES})
     list(APPEND _defs "itemDataBiosGetWazaIDByWazaMachineNo=PortXD_RealMachineWaza")
     list(APPEND _defs "itemDataBiosGetName=PortXD_RealItemName")
   elseif (_src MATCHES "/app/pokemon/pokemonDB\\.cpp$")
-    list(APPEND _defs "pokemonDB_GetTeachWaza=PortXD_DiscTeachWaza")
+    list(APPEND _defs "pokemonDB_GetTeachWaza=PortXD_DiscTeachWaza"
+      "pokemon_SetHp=PortXD_RealSetHp")
   elseif (_src MATCHES "/app/pokemon/pokemonBios\\.cpp$")
     list(APPEND _defs "pokemonDataBiosGetWazaMcn=PortXD_RealWazaMcn")
   elseif (_src MATCHES "/game/menuPocket\\.cpp$")
@@ -1156,6 +1178,7 @@ foreach (_src ${XD_GAME_SOURCES})
   endif ()
   if (_src MATCHES "/fightSeq/fightSeqSpAction\\.cpp$")
     list(APPEND _defs "fightOutPokemonCreate=PortXD_FormsOutCreate" "fightOutPokemonIsZokuseiDataId=PortXD_HeldSpikesType")
+    list(APPEND _defs "fightFloor_GetFightKindGetOkaneFlag=PortXD_FightPaysMoney")
   endif ()
   if (_src MATCHES "/fight/fightActionFlow\\.cpp$")
     list(APPEND _defs "fightTrainerCreate=PortXD_CardTrainerCreate")
@@ -1209,7 +1232,7 @@ foreach (_src ${XD_GAME_SOURCES})
     list(APPEND _defs "GSmodelSetVisibility=PortXD_SeqSetVisibility")
   endif ()
   if (_src MATCHES "/fight/fightActionFlow\\.cpp$") # ... and he has no scene of his own at the battle's end
-    list(APPEND _defs "fightFloor_GetTrainer=PortXD_FlowGetTrainer")
+    list(APPEND _defs "fightMenuOpenMsg=PortXD_FlowOpenMsg" "fightMenuOpenTrainerMsg=PortXD_FlowOpenTrainerMsg" "fightFloor_GetTrainer=PortXD_FlowGetTrainer")
   endif ()
   if (_src MATCHES "/wazaSequence/modelSequence\\.cpp$")
     list(APPEND _defs "wazaSequenceSysLoadResource=PortXD_CardLoadResource"
@@ -1724,7 +1747,7 @@ set(XD_PROGRAM_PORT_SOURCES src/boot.c src/cli_boot.cpp src/disc_tables.cpp src/
   src/big_root.cpp
   src/shadow_moves.cpp
   src/choice_lock.cpp
-  src/particle_check.cpp src/settings_menu.cpp src/ui_kit2.cpp src/speedups.cpp src/move_split.cpp src/gen4_moves.cpp src/xg_calc_harness.cpp src/xg_calc_questions.cpp src/gen4_abilities.cpp src/gen4_ability_effects.cpp src/mod_battle.cpp src/script_hooks.cpp src/field_pokemon.cpp src/script_global_ext.cpp src/script_gifts.cpp src/safari_battle.cpp src/script_events.cpp src/script_teams.cpp src/script_follower.cpp src/people_share.cpp src/follower_menu.cpp src/script_player2.cpp src/script_puppet.cpp src/script_puppet_legs.cpp src/mod_looks.cpp src/pack_locomotion.cpp src/script_ext.cpp src/minigame.cpp src/mod_sound.cpp src/script_store.cpp src/common_script.cpp src/online_battle.cpp src/tables_file.cpp src/battle_replay.cpp src/trainer_card.cpp src/trainer_card_game.cpp src/trainer_card_page.cpp src/online_lobby.cpp src/online_setups.cpp src/online_mirror.cpp src/online_room.cpp src/online_team.cpp src/online_commit.cpp src/online_draft.cpp src/online_draft_game.cpp src/online_vs_row.cpp src/added_rows.cpp src/levelup_moves.cpp src/long_texts.cpp src/worldmap_places.cpp src/mod_mail.cpp src/species_tables.cpp src/gen4_pack.cpp src/gen57_pack.cpp src/xd_move_targets.cpp src/pack_match.cpp src/pack_tables.cpp src/gen4_machines.cpp src/gen4_xg.cpp src/replay_pacing.cpp src/audio_categories.cpp src/button_icons.cpp src/settings_switches.cpp src/hook_defaults.cpp src/menu_face_flush.cpp src/tm_names.cpp src/move_doc_fit.cpp src/shiny_odds.cpp src/hd_textures.cpp src/texture_observers.cpp src/type_icons.cpp src/modern_types.cpp src/speedrun.cpp src/mods_reload.cpp src/pokedex_data.cpp src/pokedex_decks.cpp src/pokedex_page.cpp src/memo_sprites.cpp src/trap_message.cpp src/mod_automake.cpp src/faint_animation.cpp
+  src/particle_check.cpp src/settings_menu.cpp src/ui_kit2.cpp src/speedups.cpp src/move_split.cpp src/gen4_moves.cpp src/xg_calc_harness.cpp src/xg_calc_questions.cpp src/gen4_abilities.cpp src/gen4_ability_effects.cpp src/mod_battle.cpp src/script_hooks.cpp src/field_pokemon.cpp src/script_global_ext.cpp src/script_gifts.cpp src/safari_battle.cpp src/script_events.cpp src/script_teams.cpp src/boss_phases.cpp src/script_follower.cpp src/people_share.cpp src/follower_menu.cpp src/script_player2.cpp src/script_puppet.cpp src/script_puppet_legs.cpp src/mod_looks.cpp src/pack_locomotion.cpp src/script_ext.cpp src/minigame.cpp src/mod_sound.cpp src/script_store.cpp src/common_script.cpp src/online_battle.cpp src/tables_file.cpp src/battle_replay.cpp src/trainer_card.cpp src/trainer_card_game.cpp src/trainer_card_page.cpp src/online_lobby.cpp src/online_setups.cpp src/online_mirror.cpp src/online_room.cpp src/online_team.cpp src/online_commit.cpp src/online_draft.cpp src/online_draft_game.cpp src/online_vs_row.cpp src/added_rows.cpp src/levelup_moves.cpp src/long_texts.cpp src/worldmap_places.cpp src/mod_mail.cpp src/species_tables.cpp src/gen4_pack.cpp src/gen57_pack.cpp src/xd_move_targets.cpp src/pack_match.cpp src/pack_tables.cpp src/gen4_machines.cpp src/gen4_xg.cpp src/replay_pacing.cpp src/audio_categories.cpp src/button_icons.cpp src/settings_switches.cpp src/hook_defaults.cpp src/menu_face_flush.cpp src/tm_names.cpp src/move_doc_fit.cpp src/shiny_odds.cpp src/hd_textures.cpp src/texture_observers.cpp src/type_icons.cpp src/modern_types.cpp src/speedrun.cpp src/mods_reload.cpp src/pokedex_data.cpp src/pokedex_decks.cpp src/pokedex_page.cpp src/memo_sprites.cpp src/trap_message.cpp src/mod_automake.cpp src/faint_animation.cpp
   src/widescreen.cpp src/field_orbit.cpp src/long_names.cpp src/menu_int_hook.cpp src/save_picker.cpp src/mod_mode.cpp src/title_job.cpp src/title_pcbox.cpp src/rental_box.cpp src/playthrough.cpp src/challenges.cpp src/level_caps.cpp src/battles_won.cpp src/discord_presence.cpp src/stream_overlay.cpp src/stream_overlay_assets.cpp src/walk_helper.cpp src/live_console.cpp src/gen4_evolutions.cpp src/gen4_eevee.cpp src/pc_trade.cpp src/starter.cpp src/save_ext.cpp src/memo_overflow.cpp src/xd_rulesets.cpp src/gen_rules.cpp src/forms.cpp src/zmoves.cpp src/forms_battle.cpp src/forms_shop.cpp src/forms_summary.cpp src/hidden_ability.cpp src/real_windows.cpp src/port_window.cpp src/xd_extra_shadows.cpp src/xd_shadow_capacity.cpp src/xd_pc_boxes.cpp src/online_edited.cpp src/exp_share_all.cpp src/savestate.cpp src/critical_capture.cpp src/forms_moves.cpp src/mega_fx.cpp src/blur_option.cpp src/auto_save.cpp src/people_rows.cpp src/sharp_text.cpp src/font_extra.cpp src/xg_battle_cds.cpp src/xg_restore.cpp src/forms_glass.cpp src/forms_catalog.cpp src/forms_items.cpp src/continue_people.cpp src/room_recovery.cpp)
 if (XD_HAVE_FIELD_MENU_FREE)
   set_source_files_properties(src/auto_save.cpp PROPERTIES COMPILE_DEFINITIONS "XD_HAVE_FIELD_MENU_FREE=1")
@@ -1776,7 +1799,7 @@ elseif (APPLE)
 endif ()
 set_property(SOURCE src/dev_menu.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
   "${XD_AURORA_DIR}/include" "${XD_SNAPSHOT_DIR}/include") # (as xd_use_decomp_headers)
-set_property(SOURCE src/script_global_ext.cpp src/script_gifts.cpp src/script_teams.cpp src/script_ext.cpp src/minigame.cpp src/worldmap_places.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
+set_property(SOURCE src/script_global_ext.cpp src/script_gifts.cpp src/script_teams.cpp src/boss_phases.cpp src/script_ext.cpp src/minigame.cpp src/worldmap_places.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
   "${XD_AURORA_DIR}/include" "${XD_SNAPSHOT_DIR}/include") # (as xd_use_decomp_headers)
 execute_process(COMMAND git describe --always --dirty --abbrev=10
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" OUTPUT_VARIABLE _xd_port_commit OUTPUT_STRIP_TRAILING_WHITESPACE

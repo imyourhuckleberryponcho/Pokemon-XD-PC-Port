@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -168,7 +169,7 @@ void local_srt(const Joint& joint, int idx, const Animation* anim, double frame,
 }
 
 using Overrides = std::map<int, M4>;
-std::vector<M4> pose_ik(const Model& model, const Animation* anim, double frame, const Overrides* locals_override = nullptr) {
+std::vector<M4> pose_ik(const Model& model, const Animation* anim, double frame, const Overrides* locals_override = nullptr, bool follow = false) {
   const auto& J = model.joints;
   int n = (int)J.size();
   std::vector<M4> L;
@@ -297,6 +298,8 @@ std::vector<M4> pose_ik(const Model& model, const Animation* anim, double frame,
         Hint h = ik_hint(J[j.parent]);
         if (h.ok) set_pos(M, add(posv(P), mul(nz(col(P, 0)), h.bl)));
       }
+    } else if (const int lead = follow ? ref_joint(j, 1) : -1; lead >= 0) {
+      set_pos(M, posv(Wor1(lead)));
     }
     W[i] = M;
     have[i] = 1;
@@ -339,6 +342,7 @@ struct BodySpec {
   std::array<int, 3> spine;
   std::array<int, 6> arms;
   std::array<int, 2> thighs;
+  int skull = 0;
 };
 const std::vector<std::pair<std::string, BodySpec>>& BODIES() {
   static const std::vector<std::pair<std::string, BodySpec>> b = {
@@ -347,6 +351,8 @@ const std::vector<std::pair<std::string, BodySpec>>& BODIES() {
       {"agb_f_b1", {3, {4, 5, 6}, {11, 12, 13, 14, 15, 16}, {17, 22}}},
       {"agb_m_b1", {3, {4, 5, 6}, {8, 9, 10, 11, 12, 13}, {14, 19}}},
       {"niku_m_b1", {3, {4, 5, 6}, {8, 9, 10, 11, 12, 13}, {14, 19}}},
+      {"hizuki_a1", {3, {4, 6, 23}, {18, 19, 20, 37, 38, 39}, {42, 48}, 24}},
+      {"ken_a1", {5, {23, 25, 33}, {27, 28, 29, 40, 41, 42}, {46, 52}, 34}},
   };
   return b;
 }
@@ -364,6 +370,7 @@ struct Map {
 struct Body {
   std::string name;
   int hips, head, chest, leg_top;
+  int skull;
   std::array<int, 3> spine;
   std::array<int, 6> arms;
   std::array<int, 2> thighs;
@@ -379,6 +386,7 @@ struct Body {
     if (!spec) fail("KeyError: body " + nm);
     hips = spec->hips; spine = spec->spine; arms = spec->arms; thighs = spec->thighs;
     head = spine[2]; chest = spine[1];
+    skull = spec->skull ? spec->skull : head;
     auto kids = [&](int p) {
       std::vector<int> v;
       for (int c = 0; c < (int)R.joints.size(); c++)
@@ -402,6 +410,7 @@ struct Body {
     feet = {legs[0].foot, legs[1].foot};
     targets = {legs[0].target, legs[1].target};
     leg_top = legs[0].j1;
+    if (spec->skull) return;
     if (feet[1] - feet[0] != FOOT_NUMBERS[1] - FOOT_NUMBERS[0]) fail("feet not 5 apart");
     if (head != chest + 1) fail("AssertionError: head");
     int n1 = HEAD_CHEST[1] - chest;
@@ -423,7 +432,7 @@ struct Body {
     return r;
   }
   std::map<int, int> attach(const std::string& mk, const Model* M = nullptr) const {
-    std::map<std::string, int> role = {{"head", head}, {"chest", chest}, {"wristA", arms[2]}, {"wristB", arms[5]},
+    std::map<std::string, int> role = {{"head", skull}, {"chest", chest}, {"wristA", arms[2]}, {"wristB", arms[5]},
                                        {"footA", feet[0]}, {"footB", feet[1]}};
     std::map<int, int> out;
     const Donor& m = DONOR().at(mk);
@@ -546,8 +555,10 @@ Animation retarget(const Model& R, const Model& M, const Animation& MA, const Ma
     double Lr = norm(sub(posv(Wr0[lg.thigh]), posv(Wr0[lg.target])));
     legs.push_back({lg.thigh, lg.target, mt, ma, reach, Lm, Lr});
   }
+  const int hip_lead = ref_joint(R.joints[body.hips], 1);
   std::set<int> which = own_joints;
   which.insert(body.hips);
+  if (hip_lead >= 0) which.insert(hip_lead);
   for (int t : body.targets) which.insert(t);
   for (int f : body.feet) which.insert(f);
   int nj = (int)R.joints.size();
@@ -623,6 +634,7 @@ Animation retarget(const Model& R, const Model& M, const Animation& MA, const Ma
           M4v[3] += 0.0;
           M4v[7] += hip_dy;
           M4v[11] += 0.0;
+          if (hip_lead > i) T[hip_lead] = posv(M4v);
         }
       } else if (T.count(i)) {
         set_pos(M4v, T[i]);
@@ -755,7 +767,7 @@ SnagOut snag_pieces(const Model& R, const Model& M, const std::vector<int>& whic
   };
   V3d mlo, mhi, rlo, rhi;
   head_box(M, DONOR_1000_HEAD, &mlo, &mhi);
-  head_box(R, body.head, &rlo, &rhi);
+  head_box(R, body.skull, &rlo, &rhi);
   double s_head = (rhi[0] - rlo[0]) / (mhi[0] - mlo[0]);
   auto fit = [&](int mj, const V3d& p, int* rj_out, bool normal = false) -> V3d {
     if (mj == 38 || mj == DONOR_1000_HEAD) {
@@ -870,6 +882,42 @@ SnagOut snag_pieces(const Model& R, const Model& M, const std::vector<int>& whic
   return out;
 }
 
+void tuck_arm(Model& R, const Body& body) {
+  const double START = 0.35, INSIDE = 0.60, RADIUS = 0.16, HAND = 0.30;
+  std::vector<Mat> w = R.world_static();
+  const V3d a = posv(m44(w[body.arms[0]])), b = posv(m44(w[body.arms[1]])), c = posv(m44(w[body.arms[2]]));
+  const V3d upper = sub(b, a), lower = sub(c, b);
+  const double lu = norm(upper), ll = norm(lower);
+  if (lu < 1e-9 || ll < 1e-9) fail("arm bone has no length");
+  const V3d du = mul(upper, 1.0 / lu), dl = mul(lower, 1.0 / ll);
+  std::vector<char> arm(R.joints.size(), 0);
+  for (int i = 0; i < (int)R.joints.size(); i++)
+    arm[i] = i == body.arms[0] || (R.joints[i].parent >= 0 && arm[R.joints[i].parent]);
+  for (Mesh& me : R.meshes) {
+    if (me.rigid) continue;
+    for (Vertex& v : me.verts) {
+      if (!v.weights) continue;
+      double on = 0.0;
+      for (auto& q : *v.weights)
+        if (arm[q.first]) on += q.second;
+      if (on < 0.5) continue;
+      const V3d p = {v.pos[0], v.pos[1], v.pos[2]};
+      double t = dot(sub(p, a), du);
+      const bool fore = t > lu;
+      if (fore) t = pmax(0.0, dot(sub(p, b), dl));
+      const V3d on_axis = fore ? add(b, mul(dl, t)) : add(a, mul(du, t));
+      const V3d off = sub(p, on_axis);
+      double u = fore ? 1.0 : pmin(1.0, pmax(0.0, (t / lu - START) / (INSIDE - START)));
+      if (u <= 0.0) continue;
+      u = u * u * (3.0 - 2.0 * u);
+      const double thin = pmin(1.0, RADIUS / pmax(1e-9, norm(off)));
+      const double along = fore && t > ll ? ll + (t - ll) * HAND : t;
+      const V3d q = add(fore ? add(b, mul(dl, along)) : on_axis, mul(off, 1.0 + (thin - 1.0) * u));
+      v.pos = {q[0], q[1], q[2]};
+    }
+  }
+}
+
 void scale_model(Model& R, double s) {
   for (Joint& j : R.joints) {
     j.pos = {j.pos[0] * s, j.pos[1] * s, j.pos[2] * s};
@@ -895,10 +943,11 @@ const std::vector<int> SNAG_FULL = {1, 2, 3, 4, 5, 8, 9}, SNAG_ARM = {1, 2, 3, 8
 enum Snag { SNAG_NONE = 0, SNAG_ON = 1, SNAG_ARMONLY = 2 };
 
 std::vector<uint8_t> finish(Model R, const Model& M, const std::vector<Animation>& anims, Snag snag, std::optional<double> scale,
-                            const Body& body, int* njoints = nullptr) {
+                            const Body& body, int* njoints = nullptr, bool tuck = false, bool faces = false) {
   R.animations = anims;
   if (snag) {
     SnagOut sp = snag_pieces(R, M, snag == SNAG_ARMONLY ? SNAG_ARM : SNAG_FULL, body);
+    if (tuck) tuck_arm(R, body);
     int base_m = (int)R.materials.size(), base_i = (int)R.images.size();
     for (Material& ma : sp.mats)
       for (Texture& t : ma.textures)
@@ -929,7 +978,7 @@ std::vector<uint8_t> finish(Model R, const Model& M, const std::vector<Animation
   }
   R.prune_material_trees = true;
   for (Animation& a : R.animations) {
-    a.materials.clear();
+    if (!faces) a.materials.clear();
     a.has_material_tree = false;
     a.bounds.reset();
     a.joint_flags.clear();
@@ -945,14 +994,205 @@ struct BJob {
   std::string key;
   bool snag;
   bool aura_arms;
+  std::vector<OwnMotion> own;
+  int ease = -1, ease_frames = 0;
   std::vector<uint8_t> out;
 };
+void step_clock(AnimObj& obj, double target, const std::function<double(double)>& at) {
+  for (Track& track : obj.tracks) {
+    if (track.keys.empty()) continue;
+    std::vector<Key> keys;
+    for (int frame = 0; frame <= target; ++frame) {
+      const double v = track_value(track, std::min(obj.end, at(frame)));
+      if (!keys.empty() && keys.back().value == v) keys.back().wait++;
+      else keys.push_back({OP_CON, v, 0.0, 1});
+    }
+    keys.push_back({OP_CON, keys.back().value, 0.0, 0});
+    track.keys = std::move(keys);
+    track.src_format.reset();
+  }
+  obj.end = target;
+}
+
+Animation on_clock(const Animation& source, double target, const std::vector<int>& times) {
+  Animation native = source;
+  const double duration = native.end();
+  if (!(duration > 0 && target >= 1 && target <= 600 && target == std::floor(target))) fail("invalid motion length");
+  if (times.size() % 2) fail("a motion's times come in pairs");
+  for (size_t k = 2; k + 1 < times.size(); k += 2)
+    if (times[k] <= times[k - 2] || times[k + 1] < times[k - 1]) fail("a motion's times must go up");
+  const auto at = [&](double f) {
+    if (times.empty()) return duration * f / target;
+    if (f <= times[0]) return (double)times[1];
+    for (size_t k = 2; k + 1 < times.size(); k += 2)
+      if (f <= times[k]) return times[k - 1] + (times[k + 1] - times[k - 1]) * (f - times[k - 2]) / (double)(times[k] - times[k - 2]);
+    return (double)times.back();
+  };
+  for (auto& joint : native.joints) {
+    AnimObj& obj = joint.second;
+    for (Track& track : obj.tracks) {
+      if (track.keys.empty()) continue;
+      std::vector<double> samples;
+      for (int frame = 0; frame <= target; ++frame) samples.push_back(track_value(track, std::min(obj.end, at(frame))));
+      track = make_track(track.kind, samples, 0.00001);
+    }
+    obj.end = target;
+  }
+  for (auto& list : native.materials)
+    if (list.second)
+      for (auto& item : list.second->items)
+        if (item) {
+          if (item->aobj) step_clock(*item->aobj, target, at);
+          for (TexAnim& ta : item->texanims)
+            if (ta.aobj) step_clock(*ta.aobj, target, at);
+        }
+  return native;
+}
+
+void still_face(Animation& a, const Animation& wait) {
+  const double end = a.end();
+  a.materials = wait.materials;
+  for (auto& list : a.materials)
+    if (list.second)
+      for (auto& item : list.second->items)
+        if (item) {
+          if (item->aobj) step_clock(*item->aobj, end, [](double) { return 0.0; });
+          for (TexAnim& ta : item->texanims)
+            if (ta.aobj) step_clock(*ta.aobj, end, [](double) { return 0.0; });
+        }
+}
+
+void ease_ends(Animation& a, const Model& R, const Animation& pose, int frames) {
+  const double end = a.end();
+  const int HOLD = 5;
+  if (frames < 1 || end < 2 * frames + HOLD || end != std::floor(end)) fail("invalid motion length");
+  for (auto& joint : a.joints) {
+    V3 s, r, p;
+    local_srt(R.joints[joint.first], joint.first, &pose, 0.0, &s, &r, &p);
+    AnimObj& obj = joint.second;
+    std::optional<Euler> at[2];
+    for (int e : {0, 1}) {
+      V3 s1, r1, p1;
+      local_srt(R.joints[joint.first], joint.first, &a, e ? end : 0.0, &s1, &r1, &p1);
+      at[e] = closest(Euler{{r1[0], r1[1], r1[2]}}, r);
+    }
+    for (Track& t : obj.tracks) {
+      if (t.keys.empty()) continue;
+      const bool turn = J_ROTX <= t.kind && t.kind <= J_ROTZ, move = J_TRAX <= t.kind && t.kind <= J_TRAZ;
+      if (!turn && !move) continue;
+      std::vector<double> v;
+      for (int f = 0; f <= end; f++) {
+        const bool late = f > end / 2;
+        double u = (late ? pmax(0.0, end - HOLD - f) : (double)f) / frames;
+        u = pmin(1.0, u);
+        u = u * u * (3.0 - 2.0 * u);
+        const double rest = turn ? at[late ? 1 : 0]->v[t.kind - J_ROTX] : p[t.kind - J_TRAX];
+        v.push_back(rest + (track_value(t, f) - rest) * u);
+      }
+      t = make_track(t.kind, v, 0.0005);
+    }
+  }
+}
+
 const int AURA_SLOT = 63;
+
+void complete_tracks(std::vector<Animation>& anims, const Model& R) {
+  std::set<std::pair<int, int>> all;
+  for (const Animation& a : anims)
+    for (auto& jp : a.joints)
+      for (const Track& t : jp.second.tracks)
+        if (J_ROTX <= t.kind && t.kind <= J_SCAZ && t.kind != J_PATH) all.insert({jp.first, t.kind});
+  for (Animation& a : anims) {
+    if (a.joints.empty()) continue;
+    const double end = a.end();
+    std::map<int, AnimObj> have;
+    for (auto& jp : a.joints) have[jp.first] = jp.second;
+    for (auto& [j, kind] : all) {
+      AnimObj& obj = have[j];
+      if (obj.tracks.empty()) {
+        obj.flags = 0;
+        obj.end = end;
+      }
+      bool there = false;
+      for (const Track& t : obj.tracks) there = there || t.kind == kind || t.kind == J_PATH;
+      if (there) continue;
+      const Joint& b = R.joints[j];
+      const double v = kind <= J_ROTZ ? b.rot[kind - J_ROTX] : kind <= J_TRAZ ? b.pos[kind - J_TRAX] : b.scale[kind - J_SCAX];
+      obj.tracks.push_back(make_track(kind, std::vector<double>((size_t)end + 1, v), 0.0005));
+    }
+    for (auto& h : have) {
+      std::stable_sort(h.second.tracks.begin(), h.second.tracks.end(), [](const Track& x, const Track& y) { return x.kind < y.kind; });
+      a.set_joint(h.first, std::move(h.second));
+    }
+  }
+}
+
+std::map<int, int> held_joints(Model& R, const Model& B, std::vector<Animation>& banims, const std::array<int, 6>& hands, const Body& body, double size,
+                               const std::set<int>& own_slots) {
+  struct Held { int donor, joint, hand, palm; V3d at; };
+  std::vector<Held> held;
+  const std::vector<Mat> B0 = B.world_static(), R0 = R.world_static();
+  for (int d = 0; d < (int)B.joints.size(); d++) {
+    const int to = ref_joint(B.joints[d], 1);
+    if (to < 0 || ik_kind(B.joints[d]) != 0) continue;
+    for (int side : {2, 5}) {
+      int k = to;
+      while (k >= 0 && k != hands[side]) k = B.joints[k].parent;
+      if (k < 0) continue;
+      const M4 hand = m44(R0[body.arms[side]]);
+      const V3d off = sub(posv(m44(B0[to])), posv(m44(B0[hands[side]])));
+      int palm = -1;
+      for (int c = 0; c < (int)R0.size(); c++) {
+        int up = ik_kind(R.joints[c]) == 0 ? ref_joint(R.joints[c], 1) : -1;
+        const int t = up;
+        while (up >= 0 && up != body.arms[side]) up = R.joints[up].parent;
+        if (up >= 0) palm = t;
+      }
+      held.push_back({d, (int)R.joints.size(), body.arms[side], palm, m4v(inv(hand), add(posv(hand), off))});
+      Joint j;
+      j.parent = 0;
+      j.flags = 0u;
+      R.joints.push_back(j);
+    }
+  }
+  std::map<int, int> out;
+  for (const Held& h : held) out[h.donor] = h.joint;
+  if (held.empty()) return out;
+  for (size_t s = 0; s < banims.size(); s++) {
+    if (banims[s].joints.empty()) continue;
+    const int end = (int)banims[s].end();
+    std::vector<std::array<std::vector<double>, 9>> v(held.size());
+    std::vector<std::optional<Euler>> prev(held.size());
+    for (int f = 0; f <= end; f++) {
+      const std::vector<M4> W = pose_ik(R, &banims[s], f, nullptr, true), D = pose_ik(B, &B.animations[s], pmin((double)f, B.animations[s].end()));
+      for (size_t k = 0; k < held.size(); k++) {
+        M4 want = D[held[k].donor];
+        set_pos(want, held[k].palm >= 0 && own_slots.count((int)s) ? posv(W[held[k].palm]) : m4v(W[held[k].hand], held[k].at));
+        V3 sc, ro, po;
+        mat_decompose(to12(mm(inv(W[0]), want)), &sc, &ro, &po);
+        prev[k] = closest(prev[k], ro);
+        for (int q = 0; q < 3; q++) {
+          v[k][q].push_back(prev[k]->v[q]);
+          v[k][3 + q].push_back(po[q]);
+          v[k][6 + q].push_back(sc[q] * size);
+        }
+      }
+    }
+    for (size_t k = 0; k < held.size(); k++) {
+      AnimObj ao;
+      ao.flags = 0;
+      ao.end = end;
+      for (int q = 0; q < 9; q++) ao.tracks.push_back(make_track(q < 3 ? J_ROTX + q : q < 6 ? J_TRAX + q - 3 : J_SCAX + q - 6, v[k][q], q < 3 ? 0.002 : 0.003));
+      banims[s].set_joint(held[k].joint, std::move(ao));
+    }
+  }
+  return out;
+}
 
 std::vector<uint8_t> build_own(const std::vector<uint8_t>& body_file, const std::string& body_name, const std::vector<uint8_t>& mich_file,
                                const std::string& mkey, Snag snag, const std::vector<uint8_t>* snag_from, std::optional<double> scale,
                                std::vector<BJob>* battles, std::string* log, const std::vector<uint8_t>* rest_file = nullptr,
-                               const std::string& rest_key = std::string(), bool native_field = false) {
+                               const std::string& rest_key = std::string(), bool native_field = false, bool tuck = false) {
   Model R = hsd_read_archive(body_file, true, true).model;
   Body body(R, body_name);
   Map mp = body.mp(mkey);
@@ -1010,33 +1250,20 @@ std::vector<uint8_t> build_own(const std::vector<uint8_t>& body_file, const std:
     retargeted += b;
   }
   if (native_field) {
-    if (mkey != "0000" && mkey != "1000")
+    if (mkey != "0000" && mkey != "1000" && mkey != "2000")
       fail("native_field requires a standard XD field model");
     const int run = body_name == "niku_m_b1" ? 8 : 3;
     for (auto [slot, source] : {std::pair{3, 1}, {5, 2}, {8, run}}) {
       Animation native = R.animations.at(source);
-      const double duration = native.end();
       const double target = anims.at(slot).end();
-      if (!(duration > 0 && target >= 1 && target <= 120 && target == std::floor(target)))
+      if (!(native.end() > 0 && target >= 1 && target <= 120 && target == std::floor(target)))
         fail("invalid field cycle length");
-      if (duration != target) {
-        for (auto& joint : native.joints) {
-          AnimObj& obj = joint.second;
-          for (Track& track : obj.tracks) {
-            if (track.keys.empty()) continue;
-            std::vector<double> samples;
-            for (int frame = 0; frame <= target; ++frame)
-              samples.push_back(track_value(track, std::min(obj.end, duration * frame / target)));
-            track = make_track(track.kind, samples, 0.00001);
-          }
-          obj.end = target;
-        }
-      }
+      if (native.end() != target) native = on_clock(native, target, {});
       anims[slot] = std::move(native);
     }
   }
   int nj = 0;
-  std::vector<uint8_t> data = finish(R, Sref, anims, snag, scale, body, &nj);
+  std::vector<uint8_t> data = finish(R, Sref, anims, snag, scale, body, &nj, tuck);
   if (log) *log += "written " + std::to_string(data.size()) + " bytes, " + std::to_string(nj) + " joints, retargeted [" + retargeted + "]\n";
   std::vector<BJob> none;
   for (BJob& job : battles ? *battles : none) {
@@ -1048,6 +1275,7 @@ std::vector<uint8_t> build_own(const std::vector<uint8_t>& body_file, const std:
     double kb = Wr0[body.leg_top][7] / Wb0[bm.leg_top][7];
     std::vector<Animation> banims;
     std::map<long long, int> bfirst;
+    const bool faces = !job.own.empty();
     for (int s = 0; s < (int)B.animations.size(); s++) {
       const Animation& ba = B.animations[s];
       if (ba.joints.empty()) {
@@ -1061,12 +1289,27 @@ std::vector<uint8_t> build_own(const std::vector<uint8_t>& body_file, const std:
         continue;
       }
       bfirst[q] = s;
+      const OwnMotion* own = nullptr;
+      for (const OwnMotion& o : job.own)
+        if (o.slot == s) own = &o;
+      if (own) {
+        banims.push_back(on_clock(R.animations.at(own->motion), ba.end(), own->times));
+        continue;
+      }
       bool hold = job.aura_arms && (job.key == "b1102" || job.key == "b2102") && s == AURA_SLOT;
       banims.push_back(retarget(R, B, ba, bm, own_joints, rest_L, kb, body, fz, hold));
+      if (job.ease >= 0 && s >= 2) ease_ends(banims.back(), R, R.animations.at(job.ease), job.ease_frames);
+      if (faces) still_face(banims.back(), R.animations.at(1));
     }
-    std::vector<uint8_t> bdata = finish(R, Sref, banims, job.snag ? snag : SNAG_NONE, scale, body);
+    if (!job.own.empty()) complete_tracks(banims, R);
+    Model RB = R;
+    std::set<int> own_slots;
+    for (const OwnMotion& o : job.own) own_slots.insert(o.slot);
+    const std::map<int, int> held = held_joints(RB, B, banims, DONOR().at(job.key).arms, body, scale ? *scale : 1.0, own_slots);
+    std::vector<uint8_t> bdata = finish(RB, Sref, banims, job.snag ? snag : SNAG_NONE, scale, body, nullptr, tuck, faces);
     pk.set_head_joint(body.num(body.head));
     std::map<int, int> jmap = body.attach(job.key, &B);
+    for (auto& h : held) jmap[h.first] = h.second;
     for (size_t sct = 0; sct < pk.sections.size(); sct++) {
       std::vector<int> js = pk.section_joints(sct);
       for (int& jv : js)
@@ -1498,15 +1741,15 @@ Bytes fit_rider(const Bytes& scene, const std::string& key, const Bytes& source,
 
 RetargetResult retarget_model(const Bytes& body, const std::string& body_name, const Bytes& donor, const std::string& donor_key, Attach attach,
                               const Bytes* attach_from, const std::string& scale_text, std::vector<BattleJob>* jobs, const Bytes* rest_from,
-                              const std::string& rest_key, bool native_field) {
+                              const std::string& rest_key, bool native_field, bool tuck) {
   DetMath detMath;
   const Snag snag = attach == Attach::Full ? SNAG_ON : attach == Attach::ArmOnly ? SNAG_ARMONLY : SNAG_NONE;
   const double scale = strtod(scale_text.c_str(), nullptr);
   std::vector<BJob> mine;
   if (jobs)
-    for (const BattleJob& j : *jobs) mine.push_back({j.pkx, j.key, j.attach, j.hold_arms, {}});
+    for (const BattleJob& j : *jobs) mine.push_back({j.pkx, j.key, j.attach, j.hold_arms, j.own, j.ease, j.ease_frames, {}});
   RetargetResult r;
-  r.model = build_own(body, body_name, donor, donor_key, snag, attach_from, scale, jobs ? &mine : nullptr, &r.log, rest_from, rest_key, native_field);
+  r.model = build_own(body, body_name, donor, donor_key, snag, attach_from, scale, jobs ? &mine : nullptr, &r.log, rest_from, rest_key, native_field, tuck);
   if (jobs)
     for (size_t k = 0; k < mine.size(); k++) (*jobs)[k].out = std::move(mine[k].out);
   return r;

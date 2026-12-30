@@ -7,6 +7,17 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.24
+
+- **The Save page and the save editor no longer lag.** With mods or a texture pack installed, the launcher searched all of them again for every picture it drew. One large texture pack was enough to slow the whole page down. It now takes less than a thousandth of a second.
+- **A crash while starting the game is fixed.** On a slow start the loading screen could ask for the current room before the game had one.
+- **Linux, Mac and Android: a crash is fixed.** When the game noticed a small problem with a model, it was meant to carry on, but these versions could run into unrelated code and crash, for example when a following Pokemon left its ball.
+- **The "stuck" alarm can't freeze the game any more.** When the game waited for a long time, writing the report about it could itself stop the game for good.
+- **Built from the finished decompilation.** Every function of the original game is now matched, and this version is the first one built from it. It plays the same as before.
+- **More Player Models 1.5.2** (a separate download) uses this version for Wes's and Rui's own Colosseum battle motions, a clean arm inside the Snag Machine and each hero's own walk after the Snag Machine is stolen. Make its models again to get them.
+- **Mod makers: a boss with several lives in one battle.** `foe_phases` leaves a foe at 1 HP instead of knocking it out, shows a scene, fills its HP again and can change its moves, item and stats or turn it into a Shadow Pokemon.
+- **Mod makers:** `item_evolutions` adds evolutions by using an item from the bag, `mod_shop` can also buy the player's items (`sell = true`), and a battle without a trainer opens and ends like a wild one and pays no prize money. Make interface 6 has new fields for battle bodies and their own motions.
+
 ## 0.9.23
 
 - **Sound crackle fixed.** During play, the sound sometimes repeated a tiny piece (5 thousandths of a second) of what it had just played, several times a second in some rooms. You heard a light crackle over the music. This could happen on any computer. The game now makes every piece in time.

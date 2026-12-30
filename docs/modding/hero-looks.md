@@ -21,13 +21,18 @@ are exactly as without it. It is made for the plain USA disc (GXXE01), not for P
    mod: the launcher says "out of date").
 
 In ordinary field play, All five alternate heroes use their own Colosseum idle, walk and run cycles. The maker fits those cycles to XD's timing
-so the player travels at the same speed. Scripted actions and visor scenes still use adapted XD motions.
+so the player travels at the same speed. Since 1.5.2 (made with port 0.9.24 or newer) also after the Snag Machine is stolen in the story. Scripted
+actions still use adapted XD motions.
 
-In battle Wes, May and Brendan use XD's own battle models of them; Rui and the Bodybuilder use their field bodies with adapted XD battle motions. Pictures that
+In battle Wes, May and Brendan use XD's own battle models of them; Rui uses her Colosseum battle
+model with her own waiting, winning and losing motions and XD's throws, the Bodybuilder his field body with adapted XD battle motions. In the close-ups
+Wes throws the Snag Ball with his own Colosseum throw and Rui notices a Shadow Pokemon with her own Colosseum motion, both timed to XD's effects
+(1.5.2, made with port 0.9.24 or newer; an older port makes them as in 1.5.1). Pictures that
 show Michael's face (the close-ups, the P*DA portrait) show the chosen hero.
 
 On regular world-map trips, Wes rides his Colosseum bike with an empty sidecar, story Jovi or the active co-op partner.
-Other heroes use the XD scooter. The special late-game vehicles keep their original passenger rules.
+Other heroes use the XD scooter. Since 1.5.2 Wes also rides the bike where the later hover
+scooter would come (alone, as in the game); the scooter's three jets sit under the bike's wheels.
 
 ## For mod makers: how it is built
 

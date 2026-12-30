@@ -1150,7 +1150,7 @@ void AddTexturePacks(std::vector<ModFolder>& found) {
     if (!taken) found.push_back(std::move(pack));
   }
 }
-std::vector<ModFolder> FindModsImpl(const fs::path& modsFolder, std::vector<Message>& messages, std::vector<BrokenFolder>* broken) {
+std::vector<ModFolder> FindModsImpl(const fs::path& modsFolder, std::vector<Message>& messages, std::vector<BrokenFolder>* broken, bool packs = true) {
   std::vector<ModFolder> found;
   const auto say = [&](Message::Level level, std::string text) { messages.push_back({level, std::move(text)}); };
   const auto broke = [&](const std::string& folder, std::string reason) {
@@ -1158,7 +1158,7 @@ std::vector<ModFolder> FindModsImpl(const fs::path& modsFolder, std::vector<Mess
   };
   std::error_code ec;
   if (!fs::is_directory(modsFolder, ec)) {
-    AddTexturePacks(found);
+    if (packs) AddTexturePacks(found);
     return found;
   }
   std::vector<fs::directory_entry> entries;
@@ -1215,13 +1215,16 @@ std::vector<ModFolder> FindModsImpl(const fs::path& modsFolder, std::vector<Mess
       found.push_back(std::move(mod));
     }
   }
-  AddTexturePacks(found);
+  if (packs) AddTexturePacks(found);
   return found;
 }
 }
 
 std::vector<ModFolder> FindMods(const fs::path& modsFolder, std::vector<Message>& messages) {
   return FindModsImpl(modsFolder, messages, nullptr);
+}
+std::vector<ModFolder> FindModsWithoutPacks(const fs::path& modsFolder, std::vector<Message>& messages) {
+  return FindModsImpl(modsFolder, messages, nullptr, false);
 }
 std::vector<ModFolder> FindMods(const fs::path& modsFolder, std::vector<Message>& messages, std::vector<BrokenFolder>& broken) {
   return FindModsImpl(modsFolder, messages, &broken);

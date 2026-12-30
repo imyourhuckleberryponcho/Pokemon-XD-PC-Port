@@ -18,6 +18,7 @@
 #include "levelup_moves.h"
 #include "online_battle.h"
 #include "script_teams.h"
+#include "boss_phases.h"
 #include "xd_rental_box.h"
 #include "script_ext.h"
 #include "minigame.h"
@@ -925,6 +926,56 @@ Value ApiSetTrainerTeam(const std::string& mod, const std::vector<Value>& args, 
   return Value::Bool(why.empty());
 }
 
+Value ApiFoePhases(const std::string& mod, const std::vector<Value>& args, std::string& error) {
+  const char* usage = "foe_phases(slot, member, {{hp = 400, text = \"{name} refuses to fall!\", item = ..., moves = {...}, raise = {attack = 1}, cure = true, shadow = true}, ...})";
+  if (args.size() != 3 || args[0].kind != Value::Kind::Int || args[1].kind != Value::Kind::Int || args[2].kind != Value::Kind::List) { error = usage; return Value(); }
+  std::vector<xd::phases::Phase> phases;
+  for (const Value& t : args[2].fieldValues) {
+    if (t.kind != Value::Kind::Table) { error = usage; return Value(); }
+    xd::phases::Phase p;
+    for (size_t i = 0; i < t.fieldNames.size(); i++) {
+      const std::string& k = t.fieldNames[i];
+      const Value& v = t.fieldValues[i];
+      const auto bad = [&](const char* what) { error = "foe_phases: " + k + " " + what; return Value(); };
+      if (k == "hp") {
+        if (v.kind != Value::Kind::Int || v.integer < 1) return bad("is a whole number from 1");
+        p.hp = static_cast<uint16_t>(std::min<int64_t>(v.integer, xd::teams::kMaxBattleHp));
+      } else if (k == "text") {
+        if (v.kind != Value::Kind::String || v.text.size() > 120) return bad("is a line of up to 120 letters");
+        p.text = v.text;
+      } else if (k == "item") {
+        if (v.kind != Value::Kind::Int || v.integer < 0 || v.integer > 0xFFFF) return bad("is an item number");
+        p.item = static_cast<uint16_t>(v.integer);
+      } else if (k == "moves") {
+        if (v.kind != Value::Kind::List || v.fieldValues.empty() || v.fieldValues.size() > 4) return bad("is a list of 1 to 4 moves");
+        for (size_t m = 0; m < v.fieldValues.size(); m++) {
+          if (v.fieldValues[m].kind != Value::Kind::Int || v.fieldValues[m].integer < 1 || v.fieldValues[m].integer > 0xFFFF) return bad("entries are move numbers");
+          p.moves[m] = static_cast<uint16_t>(v.fieldValues[m].integer);
+        }
+      } else if (k == "raise") {
+        static const char* const kStats[] = {"attack", "defense", "speed", "sp_attack", "sp_defense"};
+        if (v.kind != Value::Kind::Table) return bad("is a table: {attack = 1, speed = 2}");
+        for (size_t s = 0; s < v.fieldNames.size(); s++) {
+          const auto at = std::find_if(std::begin(kStats), std::end(kStats), [&](const char* n) { return v.fieldNames[s] == n; });
+          if (at == std::end(kStats) || v.fieldValues[s].kind != Value::Kind::Int || v.fieldValues[s].integer < -6 || v.fieldValues[s].integer > 6)
+            return bad("takes attack, defense, speed, sp_attack, sp_defense, each -6 to 6");
+          p.raise[at - std::begin(kStats)] = static_cast<int8_t>(v.fieldValues[s].integer);
+        }
+      } else if (k == "cure" || k == "shadow") {
+        if (v.kind != Value::Kind::Bool) return bad("is true or false");
+        (k == "cure" ? p.cure : p.shadow) = v.boolean;
+      } else {
+        error = "foe_phases: a phase has a field \"" + k + "\" that the game does not know (hp, text, item, moves, raise, cure, shadow)";
+        return Value();
+      }
+    }
+    phases.push_back(p);
+  }
+  const std::string why = xd::teams::ArmPhases(static_cast<int>(args[0].integer), static_cast<int>(args[1].integer), phases);
+  if (!why.empty()) std::fprintf(stderr, "[script %s] foe_phases: refused: %s\n", mod.c_str(), why.c_str());
+  return Value::Bool(why.empty());
+}
+
 Value ApiLendTeam(const std::string& mod, const std::vector<Value>& args, std::string& error) {
   if (args.size() != 1) { error = "lend_team(members): a list of members"; return Value(); }
   xd::teams::Team team;
@@ -1637,7 +1688,7 @@ void Install(const engine::mods::LoadResult& result) {
   sHost.reset();
   sUsesSafari = false, sUsesPages = false;
   for (const auto& f : result.scripts) sUsesSafari = sUsesSafari || f.text.find("safari_battle") != std::string::npos;
-  for (const auto& f : result.scripts) sUsesPages = sUsesPages || f.text.find("mod_page") != std::string::npos;
+  for (const auto& f : result.scripts) sUsesPages = sUsesPages || f.text.find("mod_page") != std::string::npos || f.text.find("foe_phases") != std::string::npos;
   {
     bool follower = false;
     for (const auto& f : result.scripts) follower = follower || f.text.find("follower_set") != std::string::npos;
@@ -1743,6 +1794,7 @@ void Install(const engine::mods::LoadResult& result) {
   sHost->SetApi("set_trainer_team", ApiSetTrainerTeam);
   sHost->SetApi("lend_team", ApiLendTeam);
   sHost->SetApi("edit_foe_member", ApiEditFoeMember);
+  sHost->SetApi("foe_phases", ApiFoePhases);
   sHost->SetApi("model_looks", ApiModelLooks);
   sHost->SetApi("rental_box", ApiRentalBox);
   sHost->SetApi("rental_update", ApiRentalUpdate);
@@ -1941,6 +1993,7 @@ void PortXD_WsHpDecInner(void) {
     }
   }
   xd::modbattle::CheckFocusSash();
+  xd::phases::BeforeHit();
   WS_HP_DEC();
 }
 
@@ -2107,6 +2160,7 @@ uint32_t PortXD_FlowOutWaza(void* action) {
       ReportFailures();
     }
   }
+  if ((r & 0xFF) == 1) xd::phases::Checkpoint();
   return r;
 }
 
@@ -2147,6 +2201,7 @@ uint32_t PortXD_FlowOneTurnPost(void* action) {
   if (r) {
     xd::modbattle::FinishStatuses(false);
     xd::z::EndTurn();
+    xd::phases::Checkpoint();
   }
   PortXD_OnlineTurnEnd();
   PortXD_BattleReplayTurnEnd();

@@ -320,7 +320,7 @@ std::vector<launcher::GameInfo::Saves::ModeSave> ModeSavesOf() {
   std::vector<em::Message> messages;
   const char* cardDir = std::getenv("XD_CARD_DIR");
   const fs::path base = cardDir != nullptr && cardDir[0] != 0 ? fs::path(cardDir) : xd::SaveDataFolder(xd::UsingXGSaves());
-  for (const em::ModFolder& f : em::FindMods(xd::SettingsFolder() / L"mods", messages)) {
+  for (const em::ModFolder& f : em::FindModsWithoutPacks(xd::SettingsFolder() / L"mods", messages)) {
     if (f.manifest.modes.empty()) continue;
     launcher::GameInfo::Saves::ModeSave m;
     m.id = f.manifest.id;
@@ -644,7 +644,7 @@ void ReadSetup(const std::vector<uint8_t>& data, SaveSummary& out) {
     em::ModList list;
     std::vector<std::string> warnings;
     em::ReadModListFile(xd::SettingsFolder() / em::kListFile, list, warnings);
-    for (const em::ModFolder& f : em::FindMods(xd::SettingsFolder() / L"mods", messages)) {
+    for (const em::ModFolder& f : em::FindModsWithoutPacks(xd::SettingsFolder() / L"mods", messages)) {
       if (f.manifest.choices.empty()) continue;
       const auto lower = [](std::string t) {
         for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -1678,7 +1678,7 @@ int main(int argc, char** argv) {
   game.changeModChoice = [](const fs::path& file, const std::string& modId, const std::string& choiceId, const std::string& value, std::string& error) {
     namespace em = engine::mods;
     std::vector<em::Message> messages;
-    for (const em::ModFolder& f : em::FindMods(xd::SettingsFolder() / L"mods", messages)) {
+    for (const em::ModFolder& f : em::FindModsWithoutPacks(xd::SettingsFolder() / L"mods", messages)) {
       if (f.manifest.id != modId) continue;
       const em::ChoiceDef* def = nullptr;
       for (const em::ChoiceDef& d : f.manifest.choices) {

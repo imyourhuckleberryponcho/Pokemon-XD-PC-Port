@@ -318,6 +318,7 @@ void SetTexturePackSource(const std::filesystem::path& root, std::string_view ga
 std::vector<ModFolder> FindTexturePacks();
 
 std::vector<ModFolder> FindMods(const std::filesystem::path& modsFolder, std::vector<Message>& messages);
+std::vector<ModFolder> FindModsWithoutPacks(const std::filesystem::path& modsFolder, std::vector<Message>& messages);
 struct BrokenFolder {
   std::string folderName;
   std::string reason;

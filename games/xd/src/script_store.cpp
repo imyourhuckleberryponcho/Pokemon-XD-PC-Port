@@ -123,6 +123,7 @@ uint16_t pokemonGetSoubiItemDataId(void* p);
 void* itemDataBiosGetPtr(uint16_t item);
 extern unsigned char xdExpLevelLimit;
 }
+void PortXD_SetScriptEvolutions(const std::string& mod, const std::vector<std::array<uint16_t, 3>>& list);
 #include "script_teams.h"
 #include "xd_hidden_ability.h"
 
@@ -862,6 +863,24 @@ Value ApiEvolutionItems(const std::string&, const std::vector<Value>& a, std::st
   for (int i = 0; i < n; i++) list.Add(Value::Int(items[i]));
   return list;
 }
+Value ApiItemEvolutions(const std::string& mod, const std::vector<Value>& a, std::string& error) {
+  const char* usage = "item_evolutions{{species = SPECIES.EEVEE, item = ITEM.SUN_STONE, into = SPECIES.ESPEON}, ...} (at most 64; {} = none)";
+  std::vector<std::array<uint16_t, 3>> list;
+  if (a.size() != 1 || (a[0].kind != Value::Kind::List && a[0].kind != Value::Kind::Table) || a[0].fieldValues.size() > 64) { error = usage; return Value(); }
+  const int64_t speciesEnd = pokemon_data_number != nullptr ? *pokemon_data_number : 0;
+  for (const Value& e : a[0].fieldValues) {
+    std::array<uint16_t, 3> one{};
+    const char* names[3] = {"species", "item", "into"};
+    for (int i = 0; i < 3; i++) {
+      const Value* v = Get(e, names[i]);
+      if (v == nullptr || v->kind != Value::Kind::Int || v->integer < 1 || v->integer > 0xFFFF || (i != 1 && v->integer >= speciesEnd)) { error = usage; return Value(); }
+      one[i] = static_cast<uint16_t>(v->integer);
+    }
+    list.push_back(one);
+  }
+  PortXD_SetScriptEvolutions(mod, list);
+  return Value::Int(static_cast<int64_t>(list.size()));
+}
 Value ApiEvolvesByFriendship(const std::string&, const std::vector<Value>& a, std::string& error) {
   if (a.size() != 1 || a[0].kind != Value::Kind::Int) { error = "evolves_by_friendship(species)"; return Value(); }
   return Value::Bool(PortXD_EvolvesByFriendship(static_cast<uint16_t>(a[0].integer)) != 0);
@@ -1501,6 +1520,7 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("first_evolution", ApiFirstEvolution);
   host.SetApi("evolution_items", ApiEvolutionItems);
   host.SetApi("evolves_by_friendship", ApiEvolvesByFriendship);
+  host.SetApi("item_evolutions", ApiItemEvolutions);
   host.SetApi("give_party_pokemon", ApiGivePartyPokemon);
   host.SetApi("hatch_party_egg", ApiHatchPartyEgg);
   host.SetApi("release_party_pokemon", ApiReleasePartyPokemon);

@@ -69,7 +69,7 @@ the game's archives. An error in any call stops the step.
 | `result_info{count=, unit=, units=, description=}` | what `made/mod.json` says |
 | `fail(message)` / `fail_disc(message)` | stop with a message; `fail_disc` = "this is the wrong disc" (exit code 2) |
 | `log(...)` | a log line (at most 2000) |
-| `MAKE_API` | the interface number |
+| `MAKE_API` | the newest interface this port offers (6 since port 0.9.24; every older port says 1 here, whatever it offers) |
 
 ### Make interface 2: more discs, disc entries, model and picture tools, a work budget
 
@@ -110,6 +110,9 @@ A plan holds no game data: the instructions to put into a room's script and the 
 appended), `hero_loop` (before the closing `pop 1`, `jmp` of `hero_main`), `hero_head` (after `hero_main`'s `reserve 1`), ended by `end`.
 Instruction lines: `func <name>`, `<label>:`, `push.int <n|@text name>`, `push.float <bits>`, `push.str <text>`, `load|loadref <scope> <n|P+k>`,
 `method <class> <method>`, `pop n`, `reserve n`, `cleartop n`, `return`, `expr <op>`, `jz|jmp <label>`, `call <function>`, `floor <room name>`.
+There is no `push.vec` here. To get a vector, `reserve` one of your own variables and fill it: `push.float <bits>`, `loadref 1 -1`, `method 4 20`
+(Vector.fill: the same number three times; `method 4 18` = three numbers), `pop 2`, then `load 1 -1`. A function must `cleartop` as many as it
+`reserve`d before its `return`: a wrong number crashes the game.
 The Battle Tower's plans (`tools/story/examples/battle_tower.py write_plan`, `plan_ops`) are the worked example. A script that is not
 what the plan expects (another game's disc, a changed one) answers "wrong disc".
 
@@ -135,6 +138,23 @@ local half = size.height // 2
 local le = function(n) return string.char(n % 256, n // 256 % 256, 0, 0) end
 out.write("minigame/face.png", picture.png("FAC1" .. le(size.width) .. le(half) .. string.sub(pic, 13, 12 + size.width * half * 4)))
 ```
+
+### Make interface 6: battle bodies, a body's own motions, an arm inside the attachment (port 0.9.24)
+
+More fields for `model.retarget`. `need_make_api(6)` and mod.json `"make_api": 6` when the script cannot do without them; or ask with
+`if MAKE_API >= 6 then` and keep a second way for older ports (More Player Models does: older ports ignore the new fields).
+
+| field | what |
+|---|---|
+| `body_name = "ken_a1"` / `"hizuki_a1"` | the battle models of Wes and Rui as bodies, for `jobs` only (more detailed than the field ones, and with their own battle motions). Take the model file out of the battle file (`pkx`) first: `modelOf` in the example's script |
+| `native_field = true` | the body's own stand, walk and run in the field; now also for the donor `"2000"` (the hero after the Snag Machine is stolen), before only `"0000"` and `"1000"` |
+| `attach_over = true` | the body's own sleeve and hand go inside the attachment's arm piece: the sleeve narrows from the middle of the upper arm and the hand is folded into the glove, so nothing of it shows through |
+| job `own_motions = "55=1; 62=10 0:0 84:47 150:110"` | motions of the body itself in the battle file: the donor's slot `=` the body's motion number, then (if wanted) its clock, pairs of the frame here `:` the frame of the own motion, evenly in between. The slot keeps the donor's length, so effects and cameras stay in time. The body's faces (blinking, eyes) come along |
+| job `ease_from = 1`, `ease_frames = 6` | the other motions of the file start from and end in the first pose of that motion of the body, so the change to its own waiting motion is no jump |
+
+Without a field, for every battle file made by port 0.9.24 or newer: what the donor holds in a hand (the Snag Ball) hangs in the body's palm with the
+donor's own turn and size over time, so it grows there and is gone when it flies; before, it hung at the wrist at full size. In a file with
+`own_motions`, a joint one motion turns and another does not mention is put back to its rest by the other.
 
 ### Make interface 3: replacing whole functions
 
@@ -162,7 +182,7 @@ Tests: `make_script_test` (writes outside `made/`, reads outside the mod or the 
 
 ## Example: More Player Models (`tools/mods/hero-looks/make/make.luau`)
 
-Four heroes from two discs (XD and Colosseum): `disc.extra("colosseum")`, `disc.entries` / `disc.extract` to find the models and every archive entry that
+Five heroes from two discs (XD and Colosseum): `disc.extra("colosseum")`, `disc.entries` / `disc.extract` to find the models and every archive entry that
 holds the player's hero model, `model.retarget` for the bodies, the battle models and the joint maps, `render.pictures` for the heads, `picture.*` for the
 faces, `out.write` for everything. It makes the same bytes as the old maker program (proof: the made folder compared file by file; the pictures differ only
 where the graphics card's two runs differ). The script holds the hero tables (which body, which battle model, the texture names); the port holds only the

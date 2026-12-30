@@ -111,6 +111,7 @@
 #include <vector>
 
 extern "C" {
+extern int32_t pokecoloFrameCounter;
 void winSpriteDraw(void* window, void* sprite);
 s32 GSmsgPrint2(s32 layer, s32 x, s32 y, u32 color, u32 msg);
 void* windowSearchID(s32 id);

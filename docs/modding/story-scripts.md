@@ -305,7 +305,8 @@ end)
   sent back). `battle_id("name")` is the row number of one of your battles. A battle cannot be started from a field hook (below).
 - `start_battle(battle, { no_trainer = "RAYQUAZA" })` (0.9.21): the other side's trainer is not drawn, and the messages use this name (at most
   10 plain letters) with no title: "RAYQUAZA sent out RAYQUAZA!". For a legendary Pokémon that stands there alone but fights as a trainer's: your moves, HP, item
-  and `battle.ai_move`, and it can't be caught. The battle row still needs a trainer (any copy). He has no scene and no line at the end either. Looks only. Goes together with `after`.
+  and `battle.ai_move`. As in every trainer's battle a normal Pokémon can't be caught, but a **Shadow** one (`set_trainer_team` with `shadow`) can be snagged. From
+  0.9.24 on such a battle pays no prize money (nobody is there to pay it). The battle row still needs a trainer (any copy). He has no scene and no line at the end either. Looks only. Goes together with `after`.
 - `start_battle(battle, { after = "my_function" })` (0.9.21): a story function of your mod that runs by itself when the battle is over and
   the room is back: `my_function(won, battle, result)`. It can show text or a page, give things, or call `start_battle` again: a boss with
   several phases, or a gauntlet, without talking to anybody in between. It also runs after a lost battle that does not send the player away
@@ -715,6 +716,33 @@ local ok = lend_team({ { species = SPECIES.EEVEE, level = 50, moves = { MOVE.TAC
   Experience and level-ups of the lent Pokémon are lost with them. (Online rooms and the VS menu have their own rules and are not touched.)
 - `tools/examples/script_mods/trainer-team` and `rental-team` are the examples; the proofs are `tests/checks/mods_later_trainer_team.txt` (battle 225 with a three-Pokémon team: species, level,
   item, nature read back from the running battle) and `mods_later_rental_team.txt` (the player fights with the lent two, the real party is the same before and after).
+### A boss with phases: `foe_phases`
+
+(0.9.24) `foe_phases(slot, member, phases)` gives one Pokémon of the team you just set more than one life **in the same battle**. The hit that would knock it
+out leaves it at 1 HP. When the move is over the camera goes in, it cries, a line is shown and its HP bar fills up again. It works for poison, burn, recoil and
+moves like Destiny Bond too.
+
+```lua
+set_trainer_team(1, { { species = SPECIES.LUGIA, level = 70, moves = { MOVE.AEROBLAST, MOVE.SURF }, hp = 400, shadow = 84 } })
+foe_phases(1, 1, {
+  { hp = 500, text = "{name} refuses to fall!", item = ITEM.LEFTOVERS, raise = { attack = 1, sp_attack = 1 } },
+  { hp = 500, shadow = true },      -- it turns into a Shadow Pokémon in front of the player, and can be snagged from now on
+})
+start_battle("my_battle", { no_trainer = "LUGIA" })
+```
+
+- `slot`, `member`: as in `set_trainer_team` (member 1 = the first of that team). Call it **after** `set_trainer_team`, before the battle starts.
+- `phases`: 1 to 5 tables, one for each **extra** life. Every field may be left out:
+  - `hp`: its maximum HP and HP from then on (left out: the maximum it already has). `text`: the line shown, up to 120 letters; `{name}` is its name.
+  - `item`: what it holds from then on. `moves`: 1 to 4 new moves.
+  - `raise`: stat stages, `{attack =, defense =, speed =, sp_attack =, sp_defense =}`, each -6 to 6.
+  - `cure`: `false` keeps its poison, burn, sleep and so on (left out: they are gone).
+  - `shadow = true`: it turns into the Shadow Pokémon of the member's own `shadow` row, with the dark scene. **Until then it is a normal Pokémon** (no Shadow
+    moves, no Shadow aura, a ball can't catch it). Its moves are then the Shadow row's, so this phase takes no `moves`. A Lugia becomes the game's Shadow Lugia.
+- Returns `true`, or `false` and a line in the log. Forgotten when the battle ends, as the team is.
+- An older version of the game has no `foe_phases`: ask with `if foe_phases then ... end`.
+- Log: `[phases] member 1 of foe 1 has 3 lives; it turns Shadow later`, then `[phases] life 2 of 3: ...` at each scene.
+
 - XD only for now (the names are neutral; another game's port would give the same calls). `xd_mod_check` lists `set_trainer_team` and `lend_team` as XD-only.
 - Not built: setting a trainer's *other* data (name, AI strength, trainer class). Pick a trainer row that already has what you want and change only the team.
 
@@ -1003,7 +1031,12 @@ exp_rules{ two_balls = true }                              -- both Pokémon of t
 - `evolution_items(species)` gives the item numbers that make that species evolve **in the run's rules**, read from the game's own evolution record and, with the Gen 4 rules, the
   Gen 4 list (stones, held items such as Metal Coat or King's Rock, the Linking Cord for trade evolutions), plus the species' Mega Stones where the run has Mega Evolution on.
   A level, a sex or friendship is not looked at. Nothing is hard-coded: a mod or a rule set that changes the evolutions changes the list.
-- `evolves_by_friendship(species)`: true when one of its evolutions waits for friendship.
+- `evolves_by_friendship(species)`: true when one of its evolutions waits for friendship alone. From 0.9.24 on Eevee answers false: Espeon and Umbreon also need the time of day,
+  which XD does not have, so a Soothe Bell never helps it there.
+- `item_evolutions{ {species = SPECIES.EEVEE, item = ITEM.SUN_STONE, into = SPECIES.ESPEON}, {species = SPECIES.EEVEE, item = ITEM.MOON_STONE, into = SPECIES.UMBREON} }` (0.9.24):
+  evolutions of your own, by using an item from the bag. Up to 64; each call replaces your list, `item_evolutions{}` empties it. The item works like the game's own stones (the bag asks who,
+  the game's own evolution scene, the item is used up), but only where the game itself has no evolution for that Pokémon and item, and not while it holds an Everstone. They are also in
+  `evolution_items`. The list is not in the save: set it again from `on_room_ready` after a CONTINUE. On an older port ask first: `if item_evolutions then ... end`.
 - `give_party_pokemon{..., friendship = n}` (0 to 255): the friendship the new Pokémon starts with.
 
 ### Saving from a script
@@ -1179,6 +1212,8 @@ mod_pick{look = "bag", title, text, choices, notes, chosen = {1, 3}, pick = 4, p
   on an empty field takes `text` (the game asks "Is `text` OK?"). The answer is what the player sees (capitals and small letters as typed). Only from a story
   function. The title and length go through the decomp's PC hooks `menuNameEntryPortTitle` / `menuNameEntryPortMaxLen` (snapshot a093892f, the same the
   online lobby's room code uses) for the one call (the 10 letter boxes stay; the decomp hides the boxes past `max` in a later snapshot).
+- `mod_shop{currency = "money", sell = true}` (0.9.24): the clerk also asks "Buy" or "Sell", as in a Poke Mart. The player sells from the bag at the game's own prices (half of what the
+  item costs; key items and other things without a price can't be sold). Only with `currency = "money"` and only on the real Mart screen; older versions of the port ignore the field.
 - `mod_shop{currency = "money"}` from a story function : the same real Poke Mart screen as any `mod_shop` (see "The
   real Mart screen (0.9.0)"), but the money is the game's own: the game's own money window, the game takes the money itself.
 - `mod_page{..., columns = n}` (2-8): the choices as a word board in a window of its own (the d-pad moves in both directions).

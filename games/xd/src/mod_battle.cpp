@@ -660,6 +660,10 @@ void ChangeStat(void* p, int stat, int stages) {
   }
 }
 
+}
+void ChangeStage(void* fop, int stat, int stages) { ChangeStat(fop, stat, stages); }
+namespace {
+
 uint32_t HealAmount(void* p, int permille) {
   uint32_t d = static_cast<uint32_t>(fightOutPokemonMaxHpWaruValue(p, 1)) * static_cast<uint32_t>(permille) / 1000u;
   return d == 0 ? 1 : d;

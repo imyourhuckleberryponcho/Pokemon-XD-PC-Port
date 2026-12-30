@@ -24,6 +24,29 @@ const Value* Req(const Value& t, const char* fn, const char* name, Value::Kind k
   return v;
 }
 
+bool OwnMotions(const std::string& text, std::vector<pbr::swap::OwnMotion>& out) {
+  size_t at = 0;
+  const auto skip = [&](const char* these) { while (at < text.size() && std::strchr(these, text[at]) != nullptr) at++; };
+  const auto number = [&](int& n) {
+    const size_t from = at;
+    for (n = 0; at < text.size() && text[at] >= '0' && text[at] <= '9' && at - from < 5; at++) n = n * 10 + (text[at] - '0');
+    return at > from;
+  };
+  const auto pair = [&](char between, int& a, int& b) { return number(a) && at < text.size() && text[at++] == between && number(b); };
+  for (skip(" ;"); at < text.size(); skip(" ;")) {
+    pbr::swap::OwnMotion own{};
+    if (!pair('=', own.slot, own.motion)) return false;
+    for (skip(" "); at < text.size() && text[at] != ';'; skip(" ")) {
+      int here, there;
+      if (!pair(':', here, there)) return false;
+      own.times.push_back(here);
+      own.times.push_back(there);
+    }
+    out.push_back(std::move(own));
+  }
+  return !out.empty();
+}
+
 pp::Picture Blob(const std::string& s) { return pp::read_blob(FromBytes(s)); }
 
 }
@@ -95,7 +118,16 @@ void RegisterModelTools(engine::script::Host& host, ToolHost& tools) {
         if (k == nullptr) return Value();
         pkx.push_back(FromBytes(p->text));
         cost += p->text.size() + donor->text.size();
-        pbr::swap::BattleJob job{&pkx.back(), k->text, false, false, {}};
+        pbr::swap::BattleJob job{&pkx.back(), k->text, false, false, {}, -1, 0, {}};
+        if (const Value* x = Field(j, "own_motions"); x != nullptr && x->kind == Value::Kind::String && !OwnMotions(x->text, job.own)) {
+          error = "model_retarget: own_motions is a text like \"55=1; 62=10 0:0 84:47\" (slot=motion, then the frame here : the frame of the own motion)";
+          return Value();
+        }
+        if (const Value* x = Field(j, "ease_from"); x != nullptr && x->kind == Value::Kind::Int) {
+          job.ease = int(x->integer);
+          job.ease_frames = 6;
+        }
+        if (const Value* x = Field(j, "ease_frames"); x != nullptr && x->kind == Value::Kind::Int) job.ease_frames = int(x->integer);
         if (const Value* x = Field(j, "attach"); x != nullptr && x->kind == Value::Kind::Bool) job.attach = x->boolean;
         if (const Value* x = Field(j, "hold_arms"); x != nullptr && x->kind == Value::Kind::Bool) job.hold_arms = x->boolean;
         jobs.push_back(std::move(job));
@@ -103,10 +135,11 @@ void RegisterModelTools(engine::script::Host& host, ToolHost& tools) {
     }
     if (!th->charge(cost * 8, error)) return Value();
     try {
-      const Value* native = Field(t, "native_field");
+      const Value *native = Field(t, "native_field"), *over = Field(t, "attach_over");
       pbr::swap::RetargetResult r = pbr::swap::retarget_model(FromBytes(body->text), bodyName->text, FromBytes(donor->text), donorKey->text, attach,
                                                               haveAttachFrom ? &attachFrom : nullptr, scale, &jobs, haveRest ? &restFrom : nullptr, restKey,
-                                                              native && native->kind == Value::Kind::Bool && native->boolean);
+                                                              native && native->kind == Value::Kind::Bool && native->boolean,
+                                                              over && over->kind == Value::Kind::Bool && over->boolean);
       Value out = Value::Table();
       out.Set("model", Value::Text(ToBytes(r.model)));
       Value list = Value::List();

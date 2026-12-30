@@ -3,6 +3,8 @@
 #include "xd_gen4.h"
 #include "xd_gen_rules.h"
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -205,6 +207,13 @@ static uint16_t Gen4EvolutionCheck(void* pokemon, int32_t mode, uint16_t item, u
   return FixSex(pokemon, askMode, result, info);
 }
 
+struct ScriptEvolution { std::string mod; uint16_t species, item, into; };
+static std::vector<ScriptEvolution> sScriptEvolutions;
+void PortXD_SetScriptEvolutions(const std::string& mod, const std::vector<std::array<uint16_t, 3>>& list) {
+  sScriptEvolutions.erase(std::remove_if(sScriptEvolutions.begin(), sScriptEvolutions.end(), [&](const ScriptEvolution& e) { return e.mod == mod; }), sScriptEvolutions.end());
+  for (const auto& e : list) sScriptEvolutions.push_back({mod, e[0], e[1], e[2]});
+}
+
 extern "C" int PortXD_EvolutionItems(uint16_t species, uint16_t* out, int max) {
   int n = 0;
   auto add = [&](int32_t item) {
@@ -234,6 +243,7 @@ extern "C" int PortXD_EvolutionItems(uint16_t species, uint16_t* out, int max) {
       }
     }
   }
+  for (const ScriptEvolution& e : sScriptEvolutions) if (e.species == species) add(e.item);
   if (xd::forms::MegaRule()) {
     const uint32_t base = xd::forms::SpeciesBaseOf(species);
     for (const xd::forms::Form& f : xd::forms::All())
@@ -246,14 +256,26 @@ extern "C" int PortXD_EvolvesByFriendship(uint16_t species) {
   if (void* data = pokemonDataBiosGetPtr(species)) {
     for (uint16_t i = 0; i < 5; i++) {
       const uint8_t kind = pokemonDataBiosGetSinkaKind(data, i);
-      if (kind >= 1 && kind <= 3) return 1;
+      if (kind == 1) return 1;
     }
   }
   return 0;
 }
 
 extern "C" uint16_t pokemonEvolutionCheck(void* pokemon, int32_t mode, uint16_t item, uint16_t* extra, void* infoPtr) {
-  const uint16_t result = Gen4EvolutionCheck(pokemon, mode, item, extra, infoPtr);
+  uint16_t result = Gen4EvolutionCheck(pokemon, mode, item, extra, infoPtr);
+  if (mode == 1 && result == 0 && !sScriptEvolutions.empty() && (pokemonCheckValid(pokemon) & 0xFF)) {
+    const uint16_t held = pokemonGetSoubiItemDataId(pokemon);
+    const bool everstone = held != 0 && itemDataBiosGetItemSoubiDataId(itemDataBiosGetPtr(held)) == kEverstoneEffect;
+    const uint16_t species = pokemonBiosGetPokemonDataId(pokemon);
+    for (const ScriptEvolution& e : sScriptEvolutions) {
+      if (everstone || e.species != species || e.item != item) continue;
+      result = e.into;
+      static_cast<EvolutionInfo*>(infoPtr)->kind = 7;
+      static_cast<EvolutionInfo*>(infoPtr)->parameter = item;
+      break;
+    }
+  }
   if (result == 0 || !xd::forms::Loaded()) return result;
   const uint32_t to = xd::forms::AlolaEvolution(pokemonBiosGetPokemonDataId(pokemon), pokemonGetSoubiItemDataId(pokemon), result);
   return static_cast<uint16_t>(xd::forms::SexLookRow(to, pokemon_GetRnd(pokemon)));
