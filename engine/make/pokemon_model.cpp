@@ -1,6 +1,9 @@
 #include "skin_recipe.h"
 #include <filesystem>
 #include <charconv>
+#if defined(__APPLE__) || defined(__ANDROID__) || defined(PORT_TEST_MAC_HALVES)
+#include <port_mac_from_chars.h>
+#endif
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -24,10 +27,19 @@ static int Number(const std::string& s) {
   return std::stoi(s);
 }
 
+static std::from_chars_result ReadNumber(const char* begin,const char* end,int& out) { return std::from_chars(begin,end,out); }
+static std::from_chars_result ReadNumber(const char* begin,const char* end,double& out) {
+#if defined(__APPLE__) || defined(__ANDROID__) || defined(PORT_TEST_MAC_HALVES)
+  return port_mac::from_chars(begin,end,out);
+#else
+  return std::from_chars(begin,end,out);
+#endif
+}
+
 static bool MeshOption(engine::make::SkinRecipe& recipe,const std::string& key,const std::string& value) {
   auto read=[&](auto& field,auto lo,auto hi) {
     const auto end=value.data()+value.size();
-    auto result=std::from_chars(value.data(),end,field);
+    const auto result=ReadNumber(value.data(),end,field);
     if(result.ec!=std::errc{} || result.ptr!=end || !(field>=lo && field<=hi))
       throw std::runtime_error("Invalid mesh adjustment: "+key);
   };
