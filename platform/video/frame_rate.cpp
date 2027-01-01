@@ -452,6 +452,8 @@ bool PortFrameRate_BeforePresent(void) {
 
 bool PortFrameRate_ShowingBetween(void) { return sBetweenShown; }
 
+bool PortFrameRate_On(void) { return sOn; }
+
 uint32_t PortFrameRate_BetweenCount(void) { return sBetweenTotal; }
 
 static bool BeforePresent(void) {

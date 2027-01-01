@@ -1508,6 +1508,7 @@ bool Active() {
 bool Spectating() { return S.spectator && S.active; }
 bool RoomZMoves() { return S.active && S.rules.zmoves; }
 bool SureHits() { return !S.active || S.local || S.rules.zmoves; }
+bool AbilityMoveRules() { return !S.active || S.local; }
 void SetLobbyRoom(LobbyHandOver& h) {
   sLobbyIn = h;
   h.conn = nullptr;

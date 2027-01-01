@@ -907,8 +907,8 @@ void Perform(const std::string& action) {
       if (maxHp <= 0) continue;
       pokemonBiosSetMaxHpRnd(p, 31); pokemonBiosSetPhyAtkRnd(p, 31); pokemonBiosSetPhyDefRnd(p, 31);
       pokemonBiosSetSpeAtkRnd(p, 31); pokemonBiosSetSpeDefRnd(p, 31); pokemonBiosSetNimblenessRnd(p, 31);
-      pokemonBiosSetMaxHpEffort(p, 100); pokemonBiosSetPhyAtkEffort(p, 100); pokemonBiosSetPhyDefEffort(p, 100);
-      pokemonBiosSetSpeAtkEffort(p, 100); pokemonBiosSetSpeDefEffort(p, 100); pokemonBiosSetNimblenessEffort(p, 100);
+      pokemonBiosSetMaxHpEffort(p, 85); pokemonBiosSetPhyAtkEffort(p, 85); pokemonBiosSetPhyDefEffort(p, 85);
+      pokemonBiosSetSpeAtkEffort(p, 85); pokemonBiosSetSpeDefEffort(p, 85); pokemonBiosSetNimblenessEffort(p, 85);
       pokemonResetBasisStatus(p);
       const s32 newMax = pokemon_GetMaxHp(p);
       pokemon_SetHp(p, static_cast<u16>(hp > 0 ? std::max<s32>(1, static_cast<s32>(static_cast<long long>(hp) * newMax / maxHp)) : 0));

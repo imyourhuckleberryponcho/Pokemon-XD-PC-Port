@@ -34,6 +34,7 @@ int16_t SelectIrekae(void* trainer, uint32_t a, uint32_t b, uintptr_t c, int16_t
 
 bool SplitOn();
 bool SureHits();
+bool AbilityMoveRules();
 void SureHitUsed();
 void NoteTurn(uint32_t turn);
 void LogicDraw();

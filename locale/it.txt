@@ -15261,8 +15261,8 @@
 = Cheat: maxed EVs
 > Trucco: EV al massimo
 
-= Pokemon you receive from now on have every effort value at the game's maximum (100).
-> I Pokémon che ricevi da ora in poi hanno ogni valore di sforzo al massimo del gioco (100).
+= Pokemon you receive from now on have 85 effort points in every stat: 510 in all, the most the game allows.
+> I Pokémon che ricevi da ora in poi hanno 85 punti di sforzo in ogni statistica: 510 in tutto, il massimo permesso dal gioco.
 
 = Cheat: no damage taken
 > Trucco: nessun danno subito

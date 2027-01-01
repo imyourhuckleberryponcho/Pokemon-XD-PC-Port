@@ -15261,8 +15261,8 @@
 = Cheat: maxed EVs
 > Cheat: maximale EVs
 
-= Pokemon you receive from now on have every effort value at the game's maximum (100).
-> Pokémon, die du ab jetzt erhältst, haben jeden Basispunkt-Wert auf dem Höchstwert des Spiels (100).
+= Pokemon you receive from now on have 85 effort points in every stat: 510 in all, the most the game allows.
+> Pokémon, die du ab jetzt erhältst, haben 85 Basispunkte in jedem Wert: zusammen 510, das Höchste, was das Spiel erlaubt.
 
 = Cheat: no damage taken
 > Cheat: kein Schaden

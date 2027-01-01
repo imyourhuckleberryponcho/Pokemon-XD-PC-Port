@@ -1,3 +1,4 @@
+#include "battle_replay.h"
 #include "xd_challenges.h"
 #include "xd_forms.h"
 #include "xd_gen4_abilities.h"
@@ -410,7 +411,7 @@ int32_t AbilityDamage(void* attacker, void* defender, uint16_t waza, uint16_t ty
   default:
     break;
   }
-  if (d == kFlowerGift && kind == 2 && Weather() == 1 && !IsMold(a)) damage = scale(damage, 2, 3);
+  if (d == kFlowerGift && kind == 2 && Weather() == 1 && !AttackIgnoresAbility(attacker)) damage = scale(damage, 2, 3);
   std::fprintf(stderr, "[gen4] damage question: attacker ability %u, defender ability %u, weather %d, %s move, number %d\n", a, d,
                Weather(), kind == 1 ? "physical" : kind == 2 ? "special" : "other", damage);
   return damage;
@@ -494,6 +495,9 @@ MoldScope::MoldScope(void* attacker, void* defender) {
   def_ = defender;
   old_ = fightOutPokemonGetTokuseiDataId(defender);
   fightOutPokemonSetTokuseiDataId(defender, kInert);
+}
+bool AttackIgnoresAbility(void* attacker) {
+  return On() && attacker != nullptr && (IsMold(Ab(attacker)) || (xd::replay::AbilityMoveRules() && xd::modbattle::MoveIgnoresAbility(attacker)));
 }
 bool IgnoresFoeAbility(void* attacker) { return On() && attacker != nullptr && MoldAttacker(attacker); }
 MoldScope::~MoldScope() {

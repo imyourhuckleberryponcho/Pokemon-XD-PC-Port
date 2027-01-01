@@ -17,6 +17,7 @@ bool PortFrameRate_BeforePresent(void);
 void PortFrameRate_AfterBegin(void);
 
 bool PortFrameRate_ShowingBetween(void);
+bool PortFrameRate_On(void);
 
 uint32_t PortFrameRate_BetweenCount(void);
 

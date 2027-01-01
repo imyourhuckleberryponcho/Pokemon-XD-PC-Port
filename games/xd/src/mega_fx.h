@@ -5,6 +5,7 @@ namespace xd::megafx {
 
 bool Enabled();
 void Begin(void* fop);
+void UltraBurst(void* fop);
 void ZPower(void* fop);
 void SkipZ();
 void Charge(void* fop, int primal);

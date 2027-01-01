@@ -425,7 +425,7 @@ int32_t fightSeqWazaDamageCalc(void* attacker, void* defender, void* attackSide,
   damage = xd::rulegen::DamageRules(attacker, defender, waza, zokusei < 0 ? wazaDB_GetZokuseiDataId(waza) : static_cast<uint16_t>(zokusei), damage);
   const uint16_t atk = fightOutPokemonGetTokuseiDataId(attacker);
   uint16_t def = fightOutPokemonGetTokuseiDataId(defender);
-  if (atk == 104 || atk == 163 || atk == 164) def = 0;
+  if (xd::gen4::AttackIgnoresAbility(attacker)) def = 0;
   if (!xd::gen4::IsAddedAbility(atk) && !xd::gen4::IsAddedAbility(def)) {
     return damage;
   }
@@ -559,7 +559,7 @@ uint8_t PortXD_Gen4GetAvg(uint16_t waza) {
       return 255;
     }
     if (defender != nullptr && avg != 0 && avg < 255 && fightOutPokemonGetTokuseiDataId(defender) == kSnowCloak &&
-        fightFloorGetNowTenkouDataId(nullptr, 1) == 4 && (attacker == nullptr || (fightOutPokemonGetTokuseiDataId(attacker) != 104 && fightOutPokemonGetTokuseiDataId(attacker) != 163 && fightOutPokemonGetTokuseiDataId(attacker) != 164))) {
+        fightFloorGetNowTenkouDataId(nullptr, 1) == 4 && !xd::gen4::AttackIgnoresAbility(attacker)) {
       std::fprintf(stderr, "[gen4] ability: Snow Cloak in hail: accuracy %d -> %d\n", avg, avg * 4 / 5);
       return static_cast<uint8_t>(avg * 4 / 5);
     }
@@ -2135,8 +2135,7 @@ void PortXD_SturdyAfterLoss(void) {
   void* attacker = fightTargetGetPtrAsNowFightType(0x11, 0);
   void* defender = fightTargetGetPtrAsNowFightType(0x12, 0);
   if (attacker == nullptr || defender == nullptr || attacker == defender || fightOutPokemonGetTokuseiDataId(defender) != 5) return;
-  const uint16_t atk = fightOutPokemonGetTokuseiDataId(attacker);
-  if (atk == 104 || atk == 163 || atk == 164) return;
+  if (xd::gen4::AttackIgnoresAbility(attacker)) return;
   if (fightOutPokemonIsJoutaiDataId(defender, 0x14) != 0 || fightOutPokemonIsHpMantan(defender) == 0) return;
   void* waza = fightOutPokemon_GetFightWazaPtr(attacker);
   const int32_t damage = fightWaza_GetDamage(waza);

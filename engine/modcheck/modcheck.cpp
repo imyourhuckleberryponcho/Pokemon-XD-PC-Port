@@ -432,6 +432,47 @@ void CheckFieldValue(Report& report, const std::string& file, const std::string&
   }
 }
 
+bool IsLevelMoves(const std::string& table, const std::string& field) {
+  if (field != "level_up_moves" && field != "level_up_moves_add") return false;
+  std::string t;
+  for (const char c : table) t += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return t == "pokemon" || t == "pokemon_data";
+}
+
+void CheckLevelMoves(Report& report, const std::string& file, const std::string& where, const Value& v) {
+  const auto bad = [&](const Value& at, const std::string& what) {
+    report.Problem("data-level-moves", file, static_cast<int>(at.line), what + "; the game would switch the mod off");
+  };
+  if (v.kind != Value::Kind::Array) {
+    bad(v, where + " must be a list of [level, move] pairs, like [[1, \"Tackle\"], [5, \"Growl\"]]");
+    return;
+  }
+  constexpr size_t kMost = 64;
+  if (v.items.size() > kMost) bad(v, where + Fmt(" has %zu pairs; a species can have at most %zu level-up moves", v.items.size(), kMost));
+  for (size_t i = 0; i < v.items.size(); i++) {
+    const Value& pair = v.items[i];
+    const std::string which = Fmt("pair %zu of ", i + 1) + where;
+    if (pair.kind != Value::Kind::Array || pair.items.size() != 2) {
+      bad(pair, which + " must be [level, move], like [5, \"Growl\"]");
+      continue;
+    }
+    const Value& level = pair.items[0];
+    const Value& move = pair.items[1];
+    if (level.kind != Value::Kind::Number) {
+      bad(level, which + ": the level comes first and is a number from 1 to 100, like [5, \"Growl\"]");
+    } else if (level.number < 1 || level.number > 100 || level.number != static_cast<double>(static_cast<int>(level.number))) {
+      bad(level, which + ": the level is " + em::json::Number(level.number) + ", it must be a whole number from 1 to 100");
+    }
+    if (move.kind == Value::Kind::Number) {
+      if (move.number < 1 || move.number > 65535 || move.number != static_cast<double>(static_cast<int>(move.number))) {
+        bad(move, which + ": the move is " + em::json::Number(move.number) + ", it must be a move's name in quotes or its number (1 or more)");
+      }
+    } else if (move.kind != Value::Kind::String || move.text.empty()) {
+      bad(move, which + ": the move must be a name in quotes or a number, like [5, \"Growl\"]");
+    }
+  }
+}
+
 struct DataSummary {
   bool changesTables = false, adds = false, text = false, addsStory = false;
   std::set<std::string> addTables;
@@ -455,7 +496,9 @@ void CheckEntryBlock(const GameRules* rules, Report& report, const std::string& 
         }
         continue;
       }
-      CheckFieldValue(report, file, "\"" + fk + "\" of \"" + entryKey + "\"", fv);
+      const std::string where = "\"" + fk + "\" of \"" + entryKey + "\"";
+      if (IsLevelMoves(table, fk)) CheckLevelMoves(report, file, where, fv);
+      else CheckFieldValue(report, file, where, fv);
     }
   }
 }
@@ -489,7 +532,14 @@ void CheckDataFile(const GameRules* rules, Report& report, const std::string& fi
       for (const std::string& k : v.order) {
         if (k.empty() || k[0] == '_') continue;
         const Value& tv = v.fields.at(k);
-        if (!NumberKey(k)) {
+        std::string number = k;
+        if (const size_t dot = k.rfind('.'); dot != std::string::npos) {
+          static const std::set<std::string> kLanguages = {"sp", "fr", "ge", "it", "jp"};
+          std::string language;
+          for (const char c : k.substr(dot + 1)) language += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+          if (kLanguages.count(language) != 0) number = k.substr(0, dot);
+        }
+        if (!NumberKey(number)) {
           report.Problem("data-text-key", file, static_cast<int>(tv.line), "messages are named by number, like \"#1234\" (not \"" + k + "\")");
           continue;
         }
@@ -536,7 +586,9 @@ void CheckDataFile(const GameRules* rules, Report& report, const std::string& fi
                 }
               }
             } else {
-              CheckFieldValue(report, file, "\"" + fk + "\" of the new row \"" + rk + "\"", fv);
+              const std::string where = "\"" + fk + "\" of the new row \"" + rk + "\"";
+              if (IsLevelMoves(t, fk)) CheckLevelMoves(report, file, where, fv);
+              else CheckFieldValue(report, file, where, fv);
             }
           }
         }

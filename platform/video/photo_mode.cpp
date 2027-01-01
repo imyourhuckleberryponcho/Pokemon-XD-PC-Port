@@ -1,6 +1,7 @@
 #include "i18n.h"
 #include <port_photo.h>
 #include <port_fps.h>
+#include <port_frame_rate.h>
 #include <port_freeze.h>
 #include <port_menu_music.h>
 #include <port_window_shot.h>
@@ -755,6 +756,22 @@ void PortPhoto_LiveView(bool camera) {
   AuroraViewOverride off{};
   off.active = GX_FALSE;
   AuroraSetViewOverride(camera ? &sLiveOverride : &off);
+}
+
+void PortPhoto_LiveAgain(void) {
+  if (!PortPhoto_LiveActive()) return;
+  AuroraInterpInfo info{};
+  AuroraInterpGetInfo(&info);
+  const bool between = PortFrameRate_On();
+  if (between) AuroraInterpSetMode(AURORA_INTERP_REPLAY, 1.f);
+  PortPhoto_LiveView(true);
+  PortFreeze_DrawPicture();
+  AuroraInterpGetInfo(&info);
+  if (between) AuroraInterpSetMode(AURORA_INTERP_RECORD, 1.f);
+  PortPhoto_LiveView(false);
+  static bool said = false;
+  if (!said) std::fprintf(stderr, "[photo] free camera: its picture stays on the screen after the game's own was read back\n");
+  said = true;
 }
 
 constexpr size_t kLiveBegun = 256;

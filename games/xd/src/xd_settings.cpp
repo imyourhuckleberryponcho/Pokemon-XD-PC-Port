@@ -205,7 +205,7 @@ static void RegisterCheats(es::Registry& registry) {
                    .ForGames({kGameId})
                    .Implemented());
   registry.Add(D::Bool("cheats.max_evs", C::System, "Cheat: maxed EVs",
-                       "Pokemon you receive from now on have every effort value at the game's maximum (100).",
+                       "Pokemon you receive from now on have 85 effort points in every stat: 510 in all, the most the game allows.",
                        false, false)
                    .ForGames({kGameId})
                    .Implemented());

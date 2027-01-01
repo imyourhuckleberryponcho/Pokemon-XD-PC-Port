@@ -1,3 +1,5 @@
+#include "big_copy.h"
+
 #include <port_menu_music.h>
 
 #include <algorithm>
@@ -62,7 +64,7 @@ struct Extra {
 };
 
 struct World {
-  std::vector<uint8_t> block, mem1, aram;
+  BigCopy block, mem1, aram;
   std::vector<Extra> extras;
   void* dsp = nullptr;
   bool dspIrq = false;
@@ -81,6 +83,7 @@ int sFadeMs = 400;
 uint32_t (*sSignature)(void) = nullptr;
 uint32_t sLastSignature = 0;
 bool sCheck = false;
+bool sNoMemory = false;
 
 std::mutex sLock;
 std::deque<int16_t> sMusic;
@@ -110,26 +113,31 @@ const char* EnvText(const char* name) {
   return v != nullptr && v[0] != '\0' ? v : nullptr;
 }
 
-void CopyIn(std::vector<uint8_t>& dst, const void* src, size_t size) {
-  const auto* p = static_cast<const uint8_t*>(src);
-  dst.assign(p, p + size);
+bool NoMemory(const char* what) {
+  sNoMemory = true;
+  static bool said = false;
+  if (!said) std::fprintf(stderr, "[ff music] no memory for %s: fast-forward goes on with the game's own music, sped up\n", what);
+  said = true;
+  return false;
 }
 
 bool TakeWorld(World& w, const PortMenuMusicEngine* e) {
   void* blockAt = nullptr;
   size_t blockSize = 0;
   e->stateBlock(&blockAt, &blockSize);
-  std::vector<uint8_t> keep;
-  CopyIn(keep, blockAt, blockSize);
+  void* aramAt = ARGetStorageAddress();
+  const size_t aramSize = aramAt != nullptr ? ARGetSize() : 0;
+  BigCopy keep;
+  if (!keep.assign(blockAt, blockSize) || !w.block.resize(blockSize) || !w.mem1.resize(kMem1Size) || !w.aram.resize(aramSize)) return NoMemory("a copy of the sound engine");
   bool pending = false;
   void* chip = PortDsp_GhostClone(&pending);
   if (chip == nullptr) return false;
   e->isolate();
-  CopyIn(w.block, blockAt, blockSize);
+  std::memcpy(w.block.data(), blockAt, blockSize);
   std::memcpy(blockAt, keep.data(), blockSize);
   w.blockAddress = blockAt;
-  CopyIn(w.mem1, MEM1Start, kMem1Size);
-  if (auto* aram = ARGetStorageAddress()) CopyIn(w.aram, aram, ARGetSize());
+  std::memcpy(w.mem1.data(), MEM1Start, kMem1Size);
+  if (aramSize != 0) std::memcpy(w.aram.data(), aramAt, aramSize);
   PortMenuMusicRange ranges[16];
   const size_t n = e->extraRanges != nullptr ? e->extraRanges(ranges, 16) : 0;
   w.extras.clear();
@@ -216,11 +224,6 @@ struct WorkerJoiner {
   ~WorkerJoiner() { StopWorker(); }
 } sWorkerJoiner;
 
-void CopyOut(std::vector<uint8_t>& dst, const void* src, size_t size) {
-  if (dst.size() != size) dst.resize(size);
-  std::memcpy(dst.data(), src, size);
-}
-
 bool RunSlice(int blocks) {
   const PortMenuMusicEngine* e = PortMenuMusic_Engine();
   if (e == nullptr || sGhost.dsp == nullptr) return false;
@@ -229,13 +232,15 @@ bool RunSlice(int blocks) {
   void* blockAt = nullptr;
   size_t blockSize = 0;
   e->stateBlock(&blockAt, &blockSize);
-  if (blockSize != sGhost.block.size() || blockAt != sGhost.blockAddress) return false;
-  if (!PortAI_GhostSave()) return false;
-  CopyOut(sReal.block, blockAt, blockSize);
-  CopyOut(sReal.mem1, MEM1Start, kMem1Size);
+  if (blockSize != sGhost.block.size() || blockAt != sGhost.blockAddress || sGhost.mem1.size() != kMem1Size) return false;
   void* aramAt = ARGetStorageAddress();
   const size_t aramSize = aramAt != nullptr ? ARGetSize() : 0;
-  if (aramAt != nullptr) CopyOut(sReal.aram, aramAt, aramSize);
+  if (sGhost.aram.size() != aramSize) return false;
+  if (!sReal.block.resize(blockSize) || !sReal.mem1.resize(kMem1Size) || !sReal.aram.resize(aramSize)) return NoMemory("setting the sound engine aside");
+  if (!PortAI_GhostSave()) return false;
+  std::memcpy(sReal.block.data(), blockAt, blockSize);
+  std::memcpy(sReal.mem1.data(), MEM1Start, kMem1Size);
+  if (aramSize != 0) std::memcpy(sReal.aram.data(), aramAt, aramSize);
   std::vector<Extra> realExtras;
   {
     PortMenuMusicRange ranges[16];
@@ -260,7 +265,7 @@ bool RunSlice(int blocks) {
   }
   std::memcpy(blockAt, sGhost.block.data(), blockSize);
   std::memcpy(MEM1Start, sGhost.mem1.data(), kMem1Size);
-  if (aramAt != nullptr && sGhost.aram.size() == aramSize) std::memcpy(aramAt, sGhost.aram.data(), aramSize);
+  if (aramSize != 0) std::memcpy(aramAt, sGhost.aram.data(), aramSize);
   for (const Extra& x : sGhost.extras) std::memcpy(x.address, x.bytes.data(), x.bytes.size());
   PortAI_StateSet(sGhost.ai.data());
   PortMusyX_FfGhostWorld(1);
@@ -293,13 +298,13 @@ bool RunSlice(int blocks) {
   }
   PortAI_StateGet(sGhost.ai.data());
   sGhost.dsp = PortDsp_GhostLeave(&sGhost.dspIrq);
-  CopyOut(sGhost.block, blockAt, blockSize);
-  CopyOut(sGhost.mem1, MEM1Start, kMem1Size);
-  if (aramAt != nullptr) CopyOut(sGhost.aram, aramAt, aramSize);
+  std::memcpy(sGhost.block.data(), blockAt, blockSize);
+  std::memcpy(sGhost.mem1.data(), MEM1Start, kMem1Size);
+  if (aramSize != 0) std::memcpy(sGhost.aram.data(), aramAt, aramSize);
   for (Extra& x : sGhost.extras) std::memcpy(x.bytes.data(), x.address, x.bytes.size());
   std::memcpy(blockAt, sReal.block.data(), blockSize);
   std::memcpy(MEM1Start, sReal.mem1.data(), kMem1Size);
-  if (aramAt != nullptr) std::memcpy(aramAt, sReal.aram.data(), aramSize);
+  if (aramSize != 0) std::memcpy(aramAt, sReal.aram.data(), aramSize);
   for (const Extra& x : realExtras) std::memcpy(x.address, x.bytes.data(), x.bytes.size());
   PortAI_StateSet(realAi.data());
   PortAI_GhostRestore();
@@ -308,7 +313,7 @@ bool RunSlice(int blocks) {
   if (sCheck) {
     const bool same = std::memcmp(blockAt, sReal.block.data(), blockSize) == 0 &&
                       std::memcmp(MEM1Start, sReal.mem1.data(), kMem1Size) == 0 &&
-                      (aramAt == nullptr || std::memcmp(aramAt, sReal.aram.data(), aramSize) == 0);
+                      (aramSize == 0 || std::memcmp(aramAt, sReal.aram.data(), aramSize) == 0);
     if (!same) std::fprintf(stderr, "[ff music] check: the real sound state is NOT as it was after a slice\n");
     static uint32_t checked = 0;
     if (++checked % 20 == 1) std::fprintf(stderr, "[ff music] check: slice %u, the real sound state is %s\n", checked, same ? "as it was" : "NOT as it was");
@@ -364,7 +369,10 @@ bool Fork() {
   sRunway = e->streamRunway != nullptr ? e->streamRunway() : 1e9;
   if (EnvOn("XD_FF_MUSIC_DEBUG")) std::fprintf(stderr, "[ff debug] MEM1Start %p\n", MEM1Start);
   PortMusyX_FfFeedRecord(1);
-  if (!TakeWorld(sGhost, e)) return false;
+  if (!TakeWorld(sGhost, e)) {
+    if (!sOn) PortMusyX_FfFeedRecord(0);
+    return false;
+  }
   sBlocks = 0;
   sQuietBlocks = 0;
   sFresh = true;
@@ -393,15 +401,33 @@ void StartSongChange() {
   sOverlapDone = 0;
 }
 
+void GiveUp() {
+  DropStore();
+  PortMusyX_SetFfMix(1.f, 1.f, 1.f);
+  PortMusyX_FfFeedRecord(0);
+  sMuted = false;
+  sOn = false;
+  FreeWorld(sGhost);
+  sReal = World{};
+}
+
 void Begin() {
   const PortMenuMusicEngine* e = PortMenuMusic_Engine();
   if (e == nullptr || MEM1Start == nullptr) return;
   sLastSignature = Signature();
-  if (!Fork()) return;
+  sNoMemory = false;
+  if (!Fork()) {
+    if (sNoMemory) FreeWorld(sGhost);
+    return;
+  }
   StartWorker();
   DropStore();
   sOn = true;
   RunSlice(kSliceBlocks);
+  if (sNoMemory) {
+    GiveUp();
+    return;
+  }
   if (!EnvOn("XD_FF_MUSIC_NOMUTE")) PortMusyX_SetFfMix(0.f, 1.f, 1.f);
   sMuted = true;
   std::fprintf(stderr, "[ff music] on: the copy of the sound engine plays the music at real time (effects: %s, fade %d ms)\n",
@@ -449,13 +475,7 @@ extern "C" {
 void PortFfMusic_SetSignature(uint32_t (*fn)(void)) { sSignature = fn; }
 
 void PortFfMusic_Abort(void) {
-  if (!sOn) return;
-  DropStore();
-  PortMusyX_SetFfMix(1.f, 1.f, 1.f);
-  PortMusyX_FfFeedRecord(0);
-  sMuted = false;
-  sOn = false;
-  FreeWorld(sGhost);
+  if (sOn) GiveUp();
 }
 
 void PortFfMusic_Frame(int factor, int musicMode, int effectsMode, int fadeMs) {
@@ -497,6 +517,7 @@ void PortFfMusic_Frame(int factor, int musicMode, int effectsMode, int fadeMs) {
         RunSlice(kSliceBlocks);
         std::fprintf(stderr, "[ff music] the game's music changed: a new copy plays it from the start\n");
       }
+      if (sNoMemory) GiveUp();
       return;
     }
   }

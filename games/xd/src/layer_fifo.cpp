@@ -49,7 +49,8 @@ extern "C" void* PortMem_LowAlloc(size_t size, size_t align);
 extern "C" u32 gc_size_note(u32 pc, u32 gc);
 namespace {
 u32 FieldLayerFifoSize(s32 layerId, s32 pass, u32 gcSize) {
-  if (sModModels && gcSize >= 0xE000 && layerId != 0 && layerId != 1 && layerId != 3 && layerId != 5 && layerId != 6 && layerId != 7) {
+  static const bool pictures = std::getenv("XD_RENDER_ICON") != nullptr || std::getenv("XD_EDITOR_MODEL") != nullptr;
+  if (sModModels && gcSize >= 0xE000 && (layerId != 0 || pictures) && layerId != 1 && layerId != 3 && layerId != 5 && layerId != 6 && layerId != 7) {
     const u32 size = gcSize >= 0x40000 ? kModBig : kModSmall;
     if (gcSize >= size) return gcSize;
     PortXD_OutsideModeledNext(size);

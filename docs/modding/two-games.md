@@ -199,7 +199,7 @@ What stays **off on XG** because it was not tried there: a new Pokémon's cry an
 face and box picture do work). A mod with those still loads; those parts are skipped and the log says so.
 
 What does differ on XG, so a mod that copies rows must think of it: XG's trainers (`trainers`) have XG's own AI rows and XG's own names behind
-the same message numbers, XG uses all 128 Shadow rows (none is free, as rows 84-127 are on the plain disc), and item 5 is XG's "Shady Ball".
+the same message numbers, XG uses its Shadow rows 1-122 (rows 84-127 are free on the plain disc, only 123-127 on XG), and item 5 is XG's "Shady Ball".
 Some of XG's moves share a name with another row (Protect, Calm Mind, Curse, Dragon Dance, Quiver Dance, Shell Smash, Trick Room, Aurora
 Veil: one real row and one 1-PP copy XG uses for its own purposes). In a script (`MOVE.PROTECT`, `find("move", "Protect")`) the name means
 the row with more than 1 PP (since 0.9.3; before, the first row, which on XG was the 1-PP copy); the other one is `MOVE.PROTECT_2`. Hidden
@@ -215,7 +215,7 @@ and which numbers they are (as before): give the number or the label (`move:base
 | More Player Models (`hero-looks`) | yes, needs port 0.9.3 | made from the plain XD disc and Colosseum; the hero's files sit at the same places on XG. The European copies of `field_common` (read only with a language pack) go into `games/xd/` of each hero's choice folder: XG has no such archives |
 | Battle Tower (`battle-tower`) | yes, needs port 0.9.3 | adds flags, a mail, a battle floor, trainers, battles and rooms (the add rows above); sets by name, with XG's names where XG renamed an item or move (Plates, Feint Attack) |
 | Safari Zone (`safari-zone`) | yes, needs port 0.9.3 | the same; its ball is item 5, which XG calls the Shady Ball: during a safari throw on XG the battle text names it SAFARI BALL (`safari_battle.cpp`; the catch rule is the mod's own). Away from the three Poke Spots XG makes a fixed wild Pokemon per floor: while a mod's wild battle is armed the port makes the mod's Pokemon the XD way (`script_gifts.cpp`) |
-| A mod that fills the disc's empty Shadow rows | no (XD only) | it uses the plain disc's EMPTY Shadow rows 84-127, which XG fills with its own Shadow Pokémon |
+| A mod that fills the disc's empty Shadow rows | only inside its own mode | XG's story uses rows 84-122 for its own Shadow Pokémon, so a mod that fills them breaks XG's story. A mod with `modes` in `mod.json` (and no `also_in_story`) is never loaded into the story, so there it can use them |
 
 A mod whose make step reads the plain game (`"needs_plain_game_disc": true`) is made from the plain XD disc also when XG is played: the
 launcher uses the last plain disc it checked (Disc page), and the game does the same when it makes a mod itself (`plain_game_disc.txt`). What

@@ -26,6 +26,13 @@ uint32_t GameMove(uint32_t nationalMove, const Moves& moves);
 
 std::vector<std::pair<uint32_t, uint32_t>> Build(const Raw& raw, const Moves& moves);
 
+template <class Learns> std::vector<uint32_t> EvolutionMovesOf(uint32_t national, const Moves& moves, Learns learns);
+struct EvolutionMove {
+  uint16_t national, move;
+  uint16_t alone;
+};
+std::vector<EvolutionMove> EvolutionEntries(uint32_t national);
+
 bool BuiltIn(int gen, std::vector<Raw>& out);
 bool ParseFile(const std::string& text, const std::string& file, std::vector<Raw>& out, std::string& error);
 bool ParseGen7(const std::string& text, std::vector<Raw>& out, std::string& error);
@@ -34,6 +41,17 @@ const char* Name(uint16_t national);
 
 using Lists = std::map<uint32_t, std::vector<std::pair<uint32_t, uint32_t>>>;
 Lists BuildAll(const std::vector<Raw>& raw, const Moves& moves);
+
+template <class Learns> std::vector<uint32_t> EvolutionMovesOf(uint32_t national, const Moves& moves, Learns learns) {
+  std::vector<uint32_t> out;
+  for (const EvolutionMove& e : EvolutionEntries(national)) {
+    const uint32_t move = GameMove(e.move, moves);
+    if (move == 0 || !learns(move)) continue;
+    out.push_back(move);
+    if (e.alone != 0) break;
+  }
+  return out;
+}
 
 }
 #endif

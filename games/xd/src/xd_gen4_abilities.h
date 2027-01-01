@@ -36,6 +36,7 @@ class StageGuard {
   uint8_t saved_[4] = {};
   bool on_ = false;
 };
+bool AttackIgnoresAbility(void* attacker);
 class MoldScope {
  public:
   MoldScope(void* attacker, void* defender);

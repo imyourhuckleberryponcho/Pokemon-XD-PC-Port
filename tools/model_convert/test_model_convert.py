@@ -430,8 +430,24 @@ with tempfile.TemporaryDirectory() as d:
 
 
                 check(math.isclose(max(xs) - min(xs), (max(ys) - min(ys)) * 3.4375 / 1.8,
-                                   rel_tol=.005) and abs(max(xs) + min(xs)) < .005,
-                      'auto-rig composes parent and local transforms and centers the active bounds')
+                                   rel_tol=.005),
+                      'auto-rig composes parent and local transforms')
+
+                left = whole = 0
+                for part, points in zip(model.meshes, rest):
+                    for tri in part.tris:
+                        a, b, c = (points[i] for i in tri)
+                        u, v = [q - p for p, q in zip(a, b)], [q - p for p, q in zip(a, c)]
+                        area = math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+                        low, mid, high = sorted(p[0] for p in (a, b, c))
+                        whole += area
+                        if high <= 0:
+                            left += area
+                        elif low < 0:
+                            left += area * (low * low / ((mid - low) * (high - low)) if mid > 0 else
+                                            1 - high * high / ((high - low) * (high - mid)))
+                check(whole > 0 and abs(left / whole - .5) < .01,
+                      'auto-rig stands the middle of the surface on the middle of the base')
 
         edits = root / 'weight-edits.txt'
         edits.write_text('0 2 100\n')

@@ -343,7 +343,8 @@ bool SwapTo(void* fop, const xd::forms::Form& form, uint32_t messageId, bool run
   if (oldSeq != nullptr && newSeq != nullptr) {
     Sequence_LoadWaza(oldSeq, 0x81, 4, 0);
     Sequence_LoadWaza(newSeq, 0x83, 4, 0);
-    if (form.kind == xd::forms::Kind::Mega || form.kind == xd::forms::Kind::Primal || form.key == "Necrozma (Ultra)") {
+    if (form.kind == xd::forms::Kind::Mega || form.kind == xd::forms::Kind::Primal || form.key == "Necrozma (Ultra)" ||
+        xd::z::CustomForm(form.row) == &form) {
       const int primal = form.kind != xd::forms::Kind::Primal ? 0 : form.key.find("kyogre") != std::string::npos ? 1 : form.key.find("groudon") != std::string::npos ? 2 : 3;
       xd::megafx::Charge(fop, primal);
     }
@@ -545,7 +546,8 @@ void TurnStart() {
     const auto limit = z::Limit(species, item);
     const auto row = (z->spent & limit) ? 0 : z::Burst(species, item);
     if (const auto* form = row ? FormOfRow(row) : nullptr) {
-      megafx::Begin(fop);
+      if (form->key == "Necrozma (Ultra)") megafx::UltraBurst(fop);
+      else megafx::Begin(fop);
       if (SwapTo(fop, *form, limit == 1 ? kTextBurst : 0)) z->spent |= limit;
     }
   }

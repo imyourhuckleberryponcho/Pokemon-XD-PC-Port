@@ -218,8 +218,121 @@ pbr::Weights BoneWeights(const std::vector<WeightBone>& bones, int root, const p
   return {{best->joint, 1-blend}, {best->tip, blend}};
 }
 
+std::vector<int> KeptJoints(const pbr::Model& donor, const WeightSurface& base, const pbr::Model& mesh, double reach) {
+  const size_t count = donor.joints.size();
+  std::vector<int> kept(count);
+  for (size_t i=0; i<count; ++i) kept[i] = int(i);
+  WeightSurface target;
+  for (const auto& part : mesh.meshes) {
+    const size_t offset = target.vertices.size();
+    for (const auto& v : part.verts) target.vertices.push_back({v.pos, {{0, 1}}});
+    for (const auto& tri : part.tris) target.Add({offset+size_t(tri[0]), offset+size_t(tri[1]), offset+size_t(tri[2])});
+  }
+  if (target.triangles.empty()) return kept;
+  target.Build();
+  double volume = 0;
+  const auto cross = [](const pbr::V3& a, const pbr::V3& b) {
+    return pbr::V3{a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]};
+  };
+  const auto middle = target.triangles[target.triangles.size()/2].center;
+  const auto corner = [&](const WeightTriangle& tri, int k) { return target.vertices[tri.indices[k]].pos; };
+  for (const auto& tri : target.triangles)
+    volume += WeightDot(WeightDelta(corner(tri, 0), middle), cross(WeightDelta(corner(tri, 1), middle), WeightDelta(corner(tri, 2), middle)));
+  const auto world = donor.world_static();
+  std::vector<bool> outside(count);
+  for (size_t i=0; i<count; ++i) {
+    const auto p = pbr::mat_point(world[i], {0, 0, 0});
+    if (!WeightFinite(p)) continue;
+    const auto hits = target.Nearest(p, 0, reach*40);
+    if (!hits.count) { outside[i] = true; continue; }
+    if (hits.items[0].distance < reach*reach*.16) continue;
+    double side = 0;
+    for (size_t h=0; h<hits.count; ++h) {
+      const auto& tri = target.triangles[hits.items[h].index];
+      const auto n = cross(WeightDelta(corner(tri, 1), corner(tri, 0)), WeightDelta(corner(tri, 2), corner(tri, 0)));
+      const double length = std::sqrt(WeightDot(n, n));
+      if (length > 0) side += WeightDot(WeightDelta(p, corner(tri, 0)), n)/length;
+    }
+    outside[i] = side*volume > 0;
+  }
+  std::vector<double> area(count), covered(count);
+  double total = 0;
+  for (const auto& tri : base.triangles) {
+    const auto& a = base.vertices[tri.indices[0]].pos;
+    const auto u = WeightDelta(base.vertices[tri.indices[1]].pos, a), v = WeightDelta(base.vertices[tri.indices[2]].pos, a);
+    const double uv = WeightDot(u, v), size = std::sqrt(std::max(0., WeightDot(u, u)*WeightDot(v, v)-uv*uv));
+    if (!(size > 0)) continue;
+    const bool near = target.Nearest(tri.center, 0, reach).count > 0;
+    total += size;
+    for (size_t i : tri.indices) for (const auto& [j, w] : base.vertices[i].weights) {
+      area[j] += size*w/3;
+      if (near && !outside[j]) covered[j] += size*w/3;
+    }
+  }
+  std::vector<double> branchArea = area, branchCovered = covered;
+  for (size_t i=0; i<count; ++i) {
+    int p = donor.joints[i].parent;
+    for (size_t guard=0; p >= 0 && size_t(p) < count && guard < count; p = donor.joints[p].parent, ++guard) {
+      branchArea[p] += area[i];
+      branchCovered[p] += covered[i];
+    }
+  }
+  for (const double least : {.4, .1, 0.}) {
+    std::vector<bool> dropped(count);
+    for (size_t i=0; i<count; ++i)
+      dropped[i] = donor.joints[i].parent >= 0 && branchArea[i] > 0 && branchArea[i] < .3*total && branchCovered[i] < least*branchArea[i];
+    double gone = 0;
+    for (size_t i=0; i<count; ++i) {
+      int p = int(i), top = -1;
+      for (size_t guard=0; p >= 0 && size_t(p) < count && guard < count; p = donor.joints[p].parent, ++guard)
+        if (dropped[p]) top = p;
+      kept[i] = top >= 0 ? donor.joints[top].parent : int(i);
+      if (top >= 0) gone += area[i];
+    }
+    if (gone <= .45*total) break;
+  }
+  return kept;
+}
+
+void SmoothWeights(std::vector<std::vector<pbr::Weights>>& all, const pbr::Model& mesh, double distance) {
+  std::map<pbr::V3, int> places;
+  std::vector<std::vector<int>> place(mesh.meshes.size());
+  std::vector<pbr::Weights> weights;
+  for (size_t m=0; m<mesh.meshes.size(); ++m) for (size_t v=0; v<mesh.meshes[m].verts.size(); ++v) {
+    const auto [it, fresh] = places.try_emplace(mesh.meshes[m].verts[v].pos, int(weights.size()));
+    if (fresh) weights.push_back(all[m][v]);
+    place[m].push_back(it->second);
+  }
+  std::set<std::pair<int, int>> edges;
+  double length = 0;
+  for (size_t m=0; m<mesh.meshes.size(); ++m) for (const auto& t : mesh.meshes[m].tris) for (int k=0; k<3; ++k) {
+    const int a = place[m][t[k]], b = place[m][t[(k+1)%3]];
+    if (a == b || !edges.emplace(std::min(a, b), std::max(a, b)).second) continue;
+    const auto d = WeightDelta(mesh.meshes[m].verts[t[k]].pos, mesh.meshes[m].verts[t[(k+1)%3]].pos);
+    length += std::sqrt(WeightDot(d, d));
+  }
+  if (edges.empty()) return;
+  const double steps = distance/(length/double(edges.size()));
+  const int rounds = std::clamp(int(std::lround(2*steps*steps)), 1, 40);
+  std::vector<std::vector<int>> next(weights.size());
+  for (auto [a, b] : edges) { next[a].push_back(b); next[b].push_back(a); }
+  for (int round=0; round<rounds; ++round) {
+    auto old = weights;
+    for (size_t i=0; i<weights.size(); ++i) {
+      if (next[i].empty()) continue;
+      std::map<int, double> sum;
+      for (auto [j, w] : old[i]) sum[j] += .5*w;
+      for (int n : next[i]) for (auto [j, w] : old[n]) sum[j] += .5*w/double(next[i].size());
+      weights[i].assign(sum.begin(), sum.end());
+      std::erase_if(weights[i], [](const auto& w) { return w.second < 1e-4; });
+    }
+  }
+  for (size_t m=0; m<all.size(); ++m) for (size_t v=0; v<all[m].size(); ++v) all[m][v] = weights[place[m][v]];
+}
+
 void AutoWeight(const pbr::Model& donor, pbr::Model& mesh,
-                const std::map<int, std::pair<int, int>>& edits,const std::vector<SkinWeightStroke>& strokes) {
+                const std::map<int, std::pair<int, int>>& edits,const std::vector<SkinWeightStroke>& strokes,
+                int most, int parts) {
   Require(!mesh.joints.empty() && mesh.joints.size() == donor.joints.size(), "Missing donor skeleton.");
   Require(mesh.skeleton_root >= 0 && size_t(mesh.skeleton_root) < mesh.joints.size(), "Invalid donor skeleton root.");
   const auto world = donor.world_static();
@@ -276,11 +389,13 @@ void AutoWeight(const pbr::Model& donor, pbr::Model& mesh,
   const double extent = std::max(surface.Build(), 1e-6);
   const double radius = .025*extent;
   const double fullSurface = .08*extent, maxSurface = .16*extent;
+  const auto kept = KeptJoints(donor, surface, mesh, .05*extent);
   std::vector<WeightBone> bones;
   std::vector<bool> hasSegment(world.size());
   const auto origin = [&](int j) { return pbr::mat_point(world[j], {0, 0, 0}); };
   for (size_t i=0; i<world.size(); ++i) {
     const int parent = donor.joints[i].parent;
+    if (kept[i] != int(i)) continue;
     if (!validJoint(parent) || donor.joints[i].hidden || donor.joints[parent].hidden) continue;
     const auto a = origin(parent), b = origin(int(i));
     const auto d = WeightDelta(a, b);
@@ -290,7 +405,7 @@ void AutoWeight(const pbr::Model& donor, pbr::Model& mesh,
     }
   }
   for (size_t i=0; i<world.size(); ++i) {
-    if (hasSegment[i] || donor.joints[i].hidden) continue;
+    if (hasSegment[i] || kept[i] != int(i) || donor.joints[i].hidden) continue;
     const auto pos = origin(int(i));
     const int parent = donor.joints[i].parent;
     if (WeightFinite(pos) && (!validJoint(parent) || pos != origin(parent))) {
@@ -312,7 +427,8 @@ void AutoWeight(const pbr::Model& donor, pbr::Model& mesh,
     if (weights.size() > 4) weights.resize(4);
     while (!weights.empty() && weights.back().second < 1e-5) weights.pop_back();
   };
-  for (auto& part : mesh.meshes) for (auto& v : part.verts) {
+  std::vector<std::vector<pbr::Weights>> assigned(mesh.meshes.size());
+  for (size_t m=0; m<mesh.meshes.size(); ++m) for (const auto& v : mesh.meshes[m].verts) {
     Require(WeightFinite(v.pos), "Invalid position for auto-rigging.");
     const auto hits = surface.Nearest(v.pos, radius, maxSurface);
     weights.clear();
@@ -348,7 +464,7 @@ void AutoWeight(const pbr::Model& donor, pbr::Model& mesh,
         const auto& tri = surface.triangles[hit.index];
         for (int k=0; k<3; ++k) {
           for (auto [j, w] : surface.vertices[tri.indices[k]].weights)
-            accumulate(j, w*hit.bary[k]*influence);
+            accumulate(kept[j], w*hit.bary[k]*influence);
         }
         totalMix += influence;
       }
@@ -359,6 +475,31 @@ void AutoWeight(const pbr::Model& donor, pbr::Model& mesh,
         accumulate(j, w*(1-surfaceMix));
     }
     collect();
+    assigned[m].push_back(weights);
+  }
+  SmoothWeights(assigned, mesh, .03*extent);
+  for (size_t m=0; m<mesh.meshes.size(); ++m) for (size_t n=0; n<mesh.meshes[m].verts.size(); ++n) {
+    auto& v = mesh.meshes[m].verts[n];
+    weights.clear();
+    const auto accumulate = [&](int j, double w) {
+      if (w <= 0) return;
+      if (totals[j] == 0) weights.emplace_back(j, 0);
+      totals[j] += w;
+    };
+    for (auto [j, w] : assigned[m][n]) accumulate(j, w);
+    collect();
+    if (weights.size() > size_t(most)) weights.resize(size_t(most));
+    double whole = 0;
+    for (const auto& pair : weights) whole += pair.second;
+    int left = parts;
+    for (size_t i=weights.size(); i-- > 1;) {
+      const int part = int(std::lround(weights[i].second/whole*parts));
+      weights[i].second = part;
+      left -= part;
+    }
+    weights[0].second = left;
+    std::erase_if(weights, [](const auto& pair) { return pair.second < .5; });
+    for (auto& pair : weights) pair.second /= parts;
     if (!edits.empty()) {
       generated.swap(weights);
       weights.clear();

@@ -69,6 +69,14 @@ std::vector<std::pair<uint32_t, uint32_t>> Build(const Raw& raw, const Moves& mo
   return out;
 }
 
+std::vector<EvolutionMove> EvolutionEntries(uint32_t national) {
+  std::vector<EvolutionMove> out;
+  for (const EvolutionMove& e : kEvolutionMoves) {
+    if (e.national == national) out.push_back(e);
+  }
+  return out;
+}
+
 bool BuiltIn(int gen, std::vector<Raw>& out) {
   if (gen == 4) return FromFlat(kGen4, sizeof kGen4 / sizeof kGen4[0], false, out);
   if (gen == 5) return FromFlat(kGen5, sizeof kGen5 / sizeof kGen5[0], false, out);

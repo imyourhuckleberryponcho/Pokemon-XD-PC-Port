@@ -7,6 +7,21 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.10.1
+
+- **Fix: the box grid showed Poke Balls** instead of the Pokemon. It now shows the same small pictures as the PC screen itself, shiny ones in their own colours, and an egg as an egg.
+- **Ultra Burst has its own animation**: a golden crystal closes round Necrozma and breaks in beams of light. It used the Mega Evolution one before.
+- **Fix: your own Pokemon models in battle.** They no longer stretch or tear when they move, and they no longer face backwards. Automatic rigging tied parts of the head and body to the base's tail and arms. Import the model again to get the better version. If you had turned it round by 180 degrees to make it face forward, set that back to 0.
+- **Model Editor: the live view works with very detailed models.** It stayed empty for them before.
+- **Pokémon XG: mods can add people and props with their own models.** XG's shared character file is laid out slightly differently and was refused, so such a mod showed a stand-in model instead.
+- **Fix: shut in behind an open door.** A save from 0.9.21 or older, made in a room with an automatic door (the Purify Chamber's room in the HQ Lab, for example), could leave you behind an invisible wall in the open doorway after Continue. You can walk out now.
+- **Fix: the free camera without pause flickered** back to the game's own camera about once a second.
+- **Fix: Moongeist Beam and Sunsteel Strike no longer stop at Sturdy**, and they ignore Solid Rock, Filter, Heatproof, Dry Skin, Snow Cloak and Flower Gift too. So do the Z-Moves of Necrozma, Solgaleo and Lunala. Photon Geyser now ignores Abilities as in the games, and Core Enforcer no longer does (it only switches the Ability off after it hits). Online battles keep the old behavior for now, so 0.10.0 and 0.10.1 can still play each other.
+- **Evolution moves** (Gen 7 rules with that generation's level-up moves): a Pokemon is offered its evolution move whenever it evolves, also by a stone, friendship or a trade. Eevee's evolutions learned nothing before, unless the level happened to match.
+- **Fix: the cheats "Perfect IVs" and "Perfect EVs" did nothing for gifts and the starter.** They now count for every Pokemon you receive, except Shadow Pokemon. "Perfect EVs" and "Max out party" give 85 in each stat (510 in all, the most the game allows) instead of 100, so such a Pokemon is no longer refused by the VS rules. For the starter: open the cheat menu on the title screen and switch them on before you choose NEW GAME. Otherwise a New Game still starts with every cheat off.
+- **Mod checker**: `level_up_moves` and `level_up_moves_add` are accepted as the guide writes them, and a wrong pair is named with its line. Texts for one language (`"#1234.fr"`) are accepted too.
+- **Fix: fast-forward could stop the game on a phone** (and on a Mac) when many mods or extra Pokemon were loaded. The copy of the sound it makes no longer takes the game's own memory; if there is no memory for it, fast-forward simply goes on with sped-up music.
+
 ## 0.10.0
 
 - Press X in Pokemon Storage to pick a box from the grid. Press Y on the summary screen to open that Pokemon's Pokedex entry. Optional move icons show which attacks use physical or special stats.

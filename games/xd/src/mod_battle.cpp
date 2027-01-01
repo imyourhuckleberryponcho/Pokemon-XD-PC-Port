@@ -2337,8 +2337,10 @@ bool MoveIgnoresAbility(void* attacker) {
     if (std::getenv("XD_Z_LOG")) std::fprintf(stderr, "[z] move %u ignores defender ability\n", move);
     return true;
   }
+  const bool now = xd::replay::AbilityMoveRules();
+  if (xd::added::MoveSource(move) == 742) return now;
   const auto it = sMoves.find(move);
-  return it != sMoves.end() && (it->second->special == kSpIgnoreAbility || it->second->special == kSpCoreEnforcer);
+  return it != sMoves.end() && (it->second->special == kSpIgnoreAbility || (!now && it->second->special == kSpCoreEnforcer));
 }
 
 bool AbsorbHit(void* attacker, void* defender, uint16_t waza, uint8_t* result) {

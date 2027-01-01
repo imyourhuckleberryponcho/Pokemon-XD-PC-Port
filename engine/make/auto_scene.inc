@@ -70,6 +70,44 @@ struct RigBounds {
   double anchor(int axis) const {return axis==1?lo[1]:(lo[axis]+hi[axis])*.5;}
 };
 
+double BodyMiddle(const pbr::Model& model,bool donor,int axis) {
+  const auto world=model.world_static();
+  struct Part { double low,mid,high,area; };
+  std::vector<Part> parts;
+  double total=0,lo=INFINITY,hi=-INFINITY;
+  for(const auto& mesh:model.meshes) {
+    if(donor && model.joints.at(mesh.joint).hidden) continue;
+    const auto point=[&](int i) {
+      const auto& v=mesh.verts.at(i);
+      return donor && (!v.weights || v.weights->empty())?pbr::mat_point(world.at(mesh.joint),v.pos):v.pos;
+    };
+    for(const auto& t:mesh.tris) {
+      const auto a=point(t[0]),b=point(t[1]),c=point(t[2]);
+      const pbr::V3 u{b[0]-a[0],b[1]-a[1],b[2]-a[2]},v{c[0]-a[0],c[1]-a[1],c[2]-a[2]};
+      const double x=u[1]*v[2]-u[2]*v[1],y=u[2]*v[0]-u[0]*v[2],z=u[0]*v[1]-u[1]*v[0];
+      const double area=std::sqrt(x*x+y*y+z*z);
+      if(!(area>0) || !std::isfinite(area)) continue;
+      double p[3]={a[axis],b[axis],c[axis]};
+      std::sort(p,p+3);
+      parts.push_back({p[0],p[1],p[2],area});
+      lo=std::min(lo,p[0]);hi=std::max(hi,p[2]);
+      total+=area;
+    }
+  }
+  if(parts.empty()) return RigBounds(model,donor).anchor(axis);
+  for(int step=0;step<48;++step) {
+    const double x=(lo+hi)*.5;
+    double below=0;
+    for(const auto& t:parts) {
+      if(x>=t.high) below+=t.area;
+      else if(x>t.low) below+=t.area*(x<t.mid?(x-t.low)*(x-t.low)/((t.mid-t.low)*(t.high-t.low)):
+                                      1-(t.high-x)*(t.high-x)/((t.high-t.low)*(t.high-t.mid)));
+    }
+    (below<total*.5?lo:hi)=x;
+  }
+  return (lo+hi)*.5;
+}
+
 void AlignToBase(const pbr::Model& donor,pbr::Model& model,const SkinRecipe& recipe) {
   auto rotate=recipe;
   rotate.scale=1;
@@ -77,6 +115,11 @@ void AlignToBase(const pbr::Model& donor,pbr::Model& model,const SkinRecipe& rec
   FitMesh(model,rotate,0);
   RigBounds base(donor,true),source(model,false);
   const double scale=recipe.scale*(base.hi[1]-base.lo[1])/(source.hi[1]-source.lo[1]);
+  pbr::V3 from,to;
+  for(int i=0;i<3;++i) {
+    from[i]=i==1?source.anchor(1):BodyMiddle(model,false,i);
+    to[i]=i==1?base.anchor(1):BodyMiddle(donor,true,i);
+  }
   for(auto& mesh:model.meshes) for(auto& v:mesh.verts) for(int i=0;i<3;++i)
-    v.pos[i]=(v.pos[i]-source.anchor(i))*scale+base.anchor(i);
+    v.pos[i]=(v.pos[i]-from[i])*scale+to[i];
 }

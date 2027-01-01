@@ -384,6 +384,44 @@ void TestEditedRowText(const mc::GameRules& rules) {
   check(run("{ \"deckdata_virtual\": { \"#56\": { \"other\": { \"a\": 1 } } } }").Has("data-value"), "edited row: any other { ... } block is still wrong");
 }
 
+void TestLevelMoves(const mc::GameRules& rules) {
+  const auto run = [&](const std::string& body) {
+    const fs::path d = Fresh("levelmoves");
+    write_file(d / "mod.json", "{ \"id\": \"levelmoves\", \"name\": \"L\", \"version\": \"1.0\", \"author\": \"x\", \"description\": \"x\", \"game\": \"GXXE01\" }");
+    write_file(d / "data/moves.json", body);
+    return Check(d, &rules);
+  };
+  const auto edit = [&](const std::string& value, const std::string& field = "level_up_moves") {
+    return run("{ \"pokemon\": { \"Eevee\": { \"" + field + "\": " + value + " } } }");
+  };
+  const auto add = [&](const std::string& value, const std::string& field = "level_up_moves") {
+    return run("{ \"add\": { \"pokemon\": { \"Zorblat\": { \"copy\": \"Eevee\", \"" + field + "\": " + value + " } } } }");
+  };
+  const std::string docs = "[[1, \"Tackle\"], [5, \"Growl\"]]";
+  for (const char* field : {"level_up_moves", "level_up_moves_add"}) {
+    check(edit(docs, field).Count(mc::Severity::Problem) == 0, std::string("level moves: the docs' example is fine on an edited row: ") + field);
+    check(add(docs, field).Count(mc::Severity::Problem) == 0, std::string("level moves: ... and on a new row: ") + field);
+  }
+  check(edit("[[1, 33], [100, \"#45\"]]").Count(mc::Severity::Problem) == 0 && edit("[]").Count(mc::Severity::Problem) == 0, "level moves: move numbers and an empty list are fine");
+  const auto pairs = [](int n) {
+    std::string s = "[";
+    for (int i = 0; i < n; i++) s += i != 0 ? ", [5, 33]" : "[5, 33]";
+    return s + "]";
+  };
+  check(edit(pairs(64)).Count(mc::Severity::Problem) == 0 && edit(pairs(65)).Has("data-level-moves"), "level moves: 64 pairs fit, 65 do not");
+  for (const char* bad : {"5", "\"Tackle\"", "{ \"1\": \"Tackle\" }", "[1, \"Tackle\"]", "[[1]]", "[[1, \"Tackle\", 2]]", "[null]", "[[0, \"Tackle\"]]", "[[101, \"Tackle\"]]",
+                          "[[1.5, \"Tackle\"]]", "[[\"Tackle\", 1]]", "[[1, 0]]", "[[1, true]]", "[[1, null]]", "[[1, [33]]]", "[[1, \"\"]]"}) {
+    check(edit(bad).Has("data-level-moves") && add(bad).Has("data-level-moves"), std::string("level moves: refused, as the game does: ") + bad);
+  }
+  const mc::Report said = edit("[[1, \"Tackle\"],\n [0, \"Growl\"]]");
+  const mc::Finding* f = Find(said, "data-level-moves", "data/moves.json");
+  check(f != nullptr && f->line == 2 && f->text.find("pair 2") != std::string::npos && f->text.find("1 to 100") != std::string::npos, "level moves: the message names the pair, its line and the limit");
+  check(run("{ \"pokemon\": { \"Eevee\": { \"kowaza\": [[1, 2]] } } }").Has("data-value") && run("{ \"moves\": { \"Tackle\": { \"level_up_moves\": [[1, 2]] } } }").Has("data-value"),
+        "level moves: a list inside a list stays wrong in every other field and table");
+  check(run("{ \"text\": { \"#12.fr\": \"MOT\" } }").Count(mc::Severity::Problem) == 0 && run("{ \"text\": { \"#12.xx\": \"MOT\" } }").Has("data-text-key"),
+        "message keys: \"#12.fr\" (the words for one language) is fine, an unknown language is not");
+}
+
 void TestLooksOrSoundRule(const mc::GameRules& rules) {
   const fs::path mod = Fresh("sound-mod");
   write_file(mod / "mod.json", "{\"id\": \"sound-mod\", \"name\": \"Sound\", \"version\": \"1.0\", \"game\": \"MADE01\", \"applies\": \"any_time\"}");
@@ -950,6 +988,7 @@ int main() {
   TestUpdates();
   TestBadData(rules);
   TestEditedRowText(rules);
+  TestLevelMoves(rules);
   TestBadLua(rules);
   TestLooksOrSoundRule(rules);
   TestXg(rules);

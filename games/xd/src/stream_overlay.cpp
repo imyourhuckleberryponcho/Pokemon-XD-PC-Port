@@ -595,28 +595,6 @@ void SpeciesInfo(uint16_t row, int& national, std::string& name) {
   if (d.name != 0) name = Utf8Of(GSmsgGetGSchar(d.name));
 }
 
-bool DiscFaceTexture(u32 texID, std::vector<uint8_t>& rgba, int& w, int& h) {
-  static std::vector<uint8_t> bytes;
-  static FsysArchive fsys{};
-  static int state = 0;
-  if (state == 0) {
-    bytes = xd::kit2::DiscFile("poke_face.fsys");
-    state = !bytes.empty() && Fsys_Open(bytes.data(), bytes.size(), &fsys) ? 1 : 2;
-  }
-  if (state != 1) return false;
-  for (uint32_t i = 0; i < fsys.count; i++) {
-    FsysEntry e;
-    if (!Fsys_Entry(&fsys, i, &e) || e.type != 9 || e.id != texID) continue;
-    uint32_t size = 0;
-    uint8_t* data = Fsys_Extract(&fsys, i, &size);
-    if (data == nullptr) return false;
-    const bool ok = xd::kit2::DecodeTexture(data, size, rgba, w, h);
-    std::free(data);
-    return ok;
-  }
-  return false;
-}
-
 void TryGameFace(uint16_t row) {
   if (pokemon_data == nullptr || pokemon_data_number == nullptr || row >= *pokemon_data_number || poke_face == nullptr || poke_face_number == nullptr) return;
   const uint16_t faceId = pokemon_data[row].cgData[0].spriteId;
@@ -634,7 +612,7 @@ void TryGameFace(uint16_t row) {
     all.assign(static_cast<size_t>(w) * h * 4, 0);
     if (data == nullptr || w == 0 || h == 0 || !PortGX_DecodeTexture(data, w, h, fmt, tex->tlutData, tlutFmt, all.data())) all.clear();
   }
-  if (all.empty() && !DiscFaceTexture(texID, all, w, h)) return;
+  if (all.empty() && !xd::kit2::FacePicture(texID, all, w, h)) return;
   if (w > 42 && w % 42 == 0 && h % 42 == 0) {
     const int tile = 42;
     std::vector<uint8_t> first(static_cast<size_t>(tile) * h * 4);

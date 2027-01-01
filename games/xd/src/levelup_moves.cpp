@@ -1,4 +1,10 @@
 #include "levelup_moves.h"
+#include "xd_gen4.h"
+#include "xd_gen57.h"
+#include "xd_gen_rules.h"
+#include "xd_learnsets.h"
+#include <algorithm>
+#include <cstdio>
 #include "mods.h"
 #include <set>
 #include <dolphin/types.h>
@@ -86,6 +92,29 @@ u16 pokemonGetOboeWazaDataId(Pokemon* p, u8 level, u8* cursor) {
     }
   }
   return PortXD_RealLevelMove(p, level, cursor);
+}
+
+u16 PortXD_EvoLevelMove(Pokemon* p, u8 level, u8* cursor) {
+  if (p == nullptr || cursor == nullptr || xd::rulegen::LearnsetsLoaded() != 7) return pokemonGetOboeWazaDataId(p, level, cursor);
+  const unsigned id = pokemon_GetPokemonDataId(p);
+  if (!pokemon_data || !pokemon_data_number || id >= *pokemon_data_number) return pokemonGetOboeWazaDataId(p, level, cursor);
+  const auto learns = [id](uint32_t move) {
+    const unsigned slots = PortXD_LevelSlots(&pokemon_data[id]);
+    for (unsigned i = 0; i < slots; ++i) {
+      if (xd::levelup::Entry(id, i).dataId == move) return true;
+    }
+    return false;
+  };
+  const auto evo = xd::learnsets::EvolutionMovesOf(pokemon_data[id].numPokemon, {xd::gen4::Loaded(), xd::gen57::Loaded()}, learns);
+  if (*cursor < evo.size()) {
+    std::fprintf(stderr, "[rules] gen 7: species row %u evolved at level %u: its evolution move %u\n", id, level, evo[*cursor]);
+    return static_cast<u16>(evo[*cursor]);
+  }
+  for (u8 own = static_cast<u8>(*cursor - evo.size());; ++own) {
+    const u16 move = pokemonGetOboeWazaDataId(p, level, &own);
+    *cursor = static_cast<u8>(own + evo.size());
+    if (move == 0 || std::find(evo.begin(), evo.end(), move) == evo.end()) return move;
+  }
 }
 
 u8 pokemonGetOboeWazaDataBanme(Pokemon* p, u8 level) {

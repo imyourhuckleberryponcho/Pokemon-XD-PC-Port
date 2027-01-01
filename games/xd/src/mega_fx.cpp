@@ -123,6 +123,7 @@ struct Show {
   CamPose from;
   bool reacted = false;
   bool zPower = false;
+  bool ultra = false;
   double tSkip = 0;
   uint32_t serial = 0;
 };
@@ -686,6 +687,7 @@ void DrawBeta(const Painter& p, const Scene& sc, const Show& sh, float t, ImVec2
 
 void DrawUsum(const Painter& p, const Scene& sc, const Show& sh, float t, ImVec2 C, float Rpx, float Rs, const float tint[3], bool primal);
 bool UsumWanted();
+void DrawUltra(const Painter& p, const Scene& sc, const Show& sh, float t, ImVec2 C, float Rpx, float Rs);
 
 CamPose Mix(const CamPose& a, const CamPose& b, float k) {
   return {a.aim + (b.aim - a.aim) * k, a.dolly + (b.dolly - a.dolly) * k, a.orbit + (b.orbit - a.orbit) * k, a.low + (b.low - a.low) * k};
@@ -1016,6 +1018,7 @@ void Draw() {
     Sparkles(p, C, Rpx * 1.2f, t, charge * fade, 151);
     p.dl->AddRectFilled(ImVec2(0, 0), size, Rgba(1.f, .89f, .48f, skip * .44f * Clamp01(1.f - std::abs(t - .58f) * 6.f)));
   } else if (sh.phase >= kRise) DrawBoss(p, sc, sh, t, C, Rpx);
+  else if (sh.ultra) DrawUltra(p, sc, sh, t, C, Rpx, Rs);
   else if (UsumWanted()) DrawUsum(p, sc, sh, t, C, Rpx, Rs, tint, primal);
   else DrawBeta(p, sc, sh, t, C, Rpx, Rs, tint, primal);
   p.dl->PopClipRect();
@@ -1571,6 +1574,180 @@ void DrawUsum(const Painter& p, const Scene& scene, const Show& sh, float t, ImV
   (void)Rpx;
 }
 
+struct Crystal {
+  V3 v[12];
+  int f[20][3];
+};
+const Crystal& TheCrystal() {
+  static const Crystal c = [] {
+    Crystal k{};
+    k.v[0] = {0.f, 1.32f, 0.f};
+    k.v[11] = {0.f, -1.32f, 0.f};
+    for (int i = 0; i < 5; i++) {
+      const float a = i * 2.f * kPi / 5.f, b = a + kPi / 5.f;
+      k.v[1 + i] = {0.894f * std::cos(a), 0.52f, 0.894f * std::sin(a)};
+      k.v[6 + i] = {0.894f * std::cos(b), -0.52f, 0.894f * std::sin(b)};
+    }
+    int n = 0;
+    auto add = [&](int a, int b, int d) { k.f[n][0] = a; k.f[n][1] = b; k.f[n][2] = d; n++; };
+    for (int i = 0; i < 5; i++) {
+      const int j = (i + 1) % 5;
+      add(0, 1 + i, 1 + j);
+      add(1 + i, 6 + i, 1 + j);
+      add(1 + j, 6 + i, 6 + j);
+      add(11, 6 + j, 6 + i);
+    }
+    return k;
+  }();
+  return c;
+}
+
+void Facets(const Painter& p, const Scene& sc, float radius, float turn, float gather, float burst, float heat, float alpha, uint32_t seed) {
+  const Crystal& k = TheCrystal();
+  const V3 ex{sc.view[0][0], sc.view[1][0], sc.view[2][0]}, ey = sc.up, ez{sc.view[0][2], sc.view[1][2], sc.view[2][2]};
+  const V3 light = Norm(V3{-0.4f, 0.8f, 0.6f});
+  struct Face { V3 q[3]; float z, shade, a; };
+  std::vector<Face> faces;
+  Rng rng{0xC4157u + seed};
+  for (int i = 0; i < 20; i++) {
+    const float delay = rng.next() * 0.6f, spinSpeed = (rng.next() - 0.5f) * 9.f, swirl = 1.2f + 1.6f * rng.next(), speed = 0.8f + 0.7f * rng.next();
+    const float in = burst >= 0.f ? 1.f : EaseOut((gather - delay) / 0.4f);
+    if (in <= 0.f) continue;
+    const float out = burst >= 0.f ? EaseOut(burst / 1.1f) * speed : 0.f;
+    V3 m{};
+    for (int e = 0; e < 3; e++) m = m + k.v[k.f[i][e]] * (1.f / 3.f);
+    const float ang = turn + (1.f - in) * swirl, far = 1.f + (1.f - in) * 3.2f + out * 3.4f;
+    const float cs = std::cos(ang), sn = std::sin(ang);
+    const float tumble = burst >= 0.f ? burst * spinSpeed : (1.f - in) * spinSpeed * 0.4f;
+    const float ct = std::cos(tumble), st = std::sin(tumble), size = (0.35f + 0.65f * in) * (1.f - 0.45f * Clamp01(out));
+    Face f;
+    for (int e = 0; e < 3; e++) {
+      V3 d = (k.v[k.f[i][e]] - m) * size;
+      d = V3{d.x * ct - d.y * st, d.x * st + d.y * ct, d.z};
+      V3 w = m * far + d;
+      w = V3{w.x * cs - w.z * sn, w.y, w.x * sn + w.z * cs};
+      f.q[e] = sc.c + (ex * w.x + ey * w.y + ez * w.z) * radius;
+    }
+    const V3 n = Norm(Cross(f.q[1] - f.q[0], f.q[2] - f.q[0]));
+    f.shade = 0.35f + 0.65f * std::fabs(Dot(n, light));
+    f.z = (f.q[0].z + f.q[1].z + f.q[2].z) / 3.f;
+    f.a = alpha * Smooth(in * 2.f) * (burst >= 0.f ? 1.f - Smooth((burst - 0.35f) / 0.75f) : 1.f) * (f.z < sc.c.z ? 0.5f : 1.f);
+    faces.push_back(f);
+  }
+  std::sort(faces.begin(), faces.end(), [](const Face& a, const Face& b) { return a.z < b.z; });
+  for (const Face& f : faces) {
+    ImVec2 q[3];
+    if (!p.At(f.q[0], &q[0]) || !p.At(f.q[1], &q[1]) || !p.At(f.q[2], &q[2])) continue;
+    const float b = f.shade;
+    p.dl->AddTriangleFilled(q[0], q[1], q[2], Rgba(b + (1.f - b) * heat, 0.78f * b + (1.f - 0.78f * b) * heat, 0.16f * b + (1.f - 0.16f * b) * heat, f.a * (0.5f + 0.5f * heat)));
+    p.dl->AddTriangle(q[0], q[1], q[2], Rgba(1.f, 0.95f, 0.66f, f.a), std::max(1.f, 1.8f * p.s));
+  }
+}
+
+void Fan(const Painter& p, const ImVec2* at, const ImU32* col, int points, const int (*tris)[3], int count) {
+  const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
+  p.dl->PrimReserve(count * 3, points);
+  const ImDrawIdx base = static_cast<ImDrawIdx>(p.dl->_VtxCurrentIdx);
+  for (int i = 0; i < count; i++)
+    for (int e = 0; e < 3; e++) p.dl->PrimWriteIdx(static_cast<ImDrawIdx>(base + tris[i][e]));
+  for (int i = 0; i < points; i++) p.dl->PrimWriteVtx(at[i], uv, col[i]);
+}
+
+void Beam(const Painter& p, ImVec2 c, float ang, float length, float width, const float col[3], float alpha) {
+  if (alpha <= 0.f || length <= 0.f) return;
+  const ImVec2 d(std::cos(ang), std::sin(ang)), n(-d.y, d.x), end(c.x + d.x * length, c.y + d.y * length);
+  const ImVec2 at[5] = {c, ImVec2(end.x + n.x * width, end.y + n.y * width), ImVec2(c.x + d.x * length * 0.55f, c.y + d.y * length * 0.55f),
+                        ImVec2(end.x - n.x * width, end.y - n.y * width), end};
+  const ImU32 none = Rgba(col[0], col[1], col[2], 0.f);
+  const ImU32 cols[5] = {Rgba(col[0], col[1], col[2], alpha), none, Rgba(col[0], col[1], col[2], alpha * 0.8f), none, none};
+  constexpr int kTris[4][3] = {{0, 1, 2}, {0, 2, 3}, {1, 4, 2}, {2, 4, 3}};
+  Fan(p, at, cols, 5, kTris, 4);
+}
+
+void Streak(const Painter& p, ImVec2 head, ImVec2 tail, float width, float alpha) {
+  const float dx = tail.x - head.x, dy = tail.y - head.y, l = std::sqrt(dx * dx + dy * dy);
+  if (alpha <= 0.f || l < 1.f) return;
+  const ImVec2 n(-dy / l * width, dx / l * width), mid(head.x + dx * 0.12f, head.y + dy * 0.12f);
+  const ImVec2 at[5] = {head, ImVec2(mid.x + n.x, mid.y + n.y), mid, ImVec2(mid.x - n.x, mid.y - n.y), tail};
+  const ImU32 side = Rgba(1.f, 0.72f, 0.18f, 0.f), core = Rgba(1.f, 0.96f, 0.76f, alpha), end = Rgba(1.f, 0.72f, 0.18f, 0.f);
+  const ImU32 cols[5] = {Rgba(1.f, 0.96f, 0.76f, alpha * 0.6f), side, core, side, end};
+  constexpr int kTris[4][3] = {{0, 1, 2}, {0, 2, 3}, {1, 4, 2}, {2, 4, 3}};
+  Fan(p, at, cols, 5, kTris, 4);
+}
+
+void DrawUltra(const Painter& p, const Scene& scene, const Show& sh, float t, ImVec2 C, float Rpx, float Rs) {
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  Scene sc = scene;
+  sc.radius *= std::clamp(Rs / std::max(Rpx, 1.f), 0.15f, 1.f);
+  const float R = sc.radius * 1.15f;
+  constexpr float kGold[3] = {1.f, 0.8f, 0.24f}, kPale[3] = {1.f, 0.96f, 0.74f};
+  const float reach = std::max(size.x, size.y) * 0.75f;
+  if (sh.phase != kBurst) {
+    const float full = kChargeSeconds;
+    DarkenPicture(p, 0.5f * Smooth(t / 0.5f) * (1.f - Smooth((t - full - 0.6f) / 0.5f)));
+    const float heat = Smooth((t - full * 0.72f) / (full * 0.26f));
+    p.Sprite(sGlow, C, Rs * (1.5f + 1.3f * heat), Rgba(1.f, 0.72f, 0.18f, (0.3f + 0.4f * heat) * Smooth(t / 0.6f)));
+    Rng rng{0x0175u + sh.serial};
+    for (int i = 0; i < 46; i++) {
+      const float a0 = rng.next() * 2.f * kPi, ph = rng.next(), sp = 0.7f + 0.6f * rng.next(), w = 1.f + 2.2f * rng.next();
+      const float run = (t * sp * (1.f + 0.45f * t) + ph) - 0.15f;
+      if (run < 0.f || t > full - 0.12f) continue;
+      const float life = run - std::floor(run);
+      const float r1 = Rs * 0.35f + reach * std::pow(1.f - life, 2.f), r0 = r1 + Rs * (0.5f + 1.3f * (1.f - life));
+      const ImVec2 d(std::cos(a0), std::sin(a0));
+      const float a = Smooth(life * 4.f) * Smooth(t / 0.35f) * 0.9f;
+      Streak(p, ImVec2(C.x + d.x * r1, C.y + d.y * r1), ImVec2(C.x + d.x * r0, C.y + d.y * r0), w * 2.4f * p.s, a);
+    }
+    Facets(p, sc, R, 0.5f + t * 0.8f, Clamp01((t - 0.15f) / (full * 0.72f)), -1.f, heat, 0.95f, sh.serial);
+    if (heat > 0.f) {
+      p.Sprite(sGlow, C, Rs * 1.15f, White(0.85f * heat));
+      p.Sprite(sStar, C, Rs * (0.8f + 1.4f * heat), Rgba(1.f, 0.95f, 0.7f, heat), 0.f);
+    }
+    return;
+  }
+  Rng rng{0x0B57u + sh.serial};
+  for (int i = 0; i < 18; i++) {
+    const float a0 = (i + 0.8f * rng.next()) * 2.f * kPi / 18.f, w = 0.06f + 0.09f * rng.next(), len = 0.6f + 0.6f * rng.next(), late = 0.12f * rng.next();
+    const float a = 0.9f * (1.f - Smooth((t - 0.45f - late) / 0.65f));
+    const float L = reach * len * EaseOut((t + 0.05f) / 0.3f);
+    float col[3] = {kGold[0], kGold[1], kGold[2]};
+    if (i % 3 == 0) ImGui::ColorConvertHSVtoRGB(rng.next(), 0.4f, 1.f, col[0], col[1], col[2]);
+    const float ang = a0 + 0.3f * t * (i % 2 ? 1.f : -1.f);
+    Beam(p, C, ang, L, L * w, col, a);
+    Beam(p, C, ang, L * 0.8f, L * w * 0.35f, kPale, a);
+  }
+  const V3 ax = Norm(V3{sc.view[0][0], sc.view[1][0], sc.view[2][0]}), az = Norm(V3{sc.view[0][2], sc.view[1][2], sc.view[2][2]});
+  for (int k = 0; k < 2; k++) {
+    const float u = (t - 0.04f - 0.17f * k) / 0.85f;
+    if (u <= 0.f || u >= 1.f) continue;
+    const float rad = sc.radius * (0.8f + 4.6f * EaseOut(u)), a = std::pow(1.f - u, 1.4f);
+    ImVec2 prev{};
+    bool hp = false;
+    for (int i = 0; i <= 64; i++) {
+      const float g = i * 2.f * kPi / 64.f;
+      ImVec2 q;
+      if (!p.At(sc.feet + ax * (std::cos(g) * rad) + az * (std::sin(g) * rad), &q)) { hp = false; continue; }
+      if (hp) {
+        p.dl->AddLine(prev, q, Rgba(1.f, 0.74f, 0.2f, a * 0.8f), std::max(1.5f, 8.f * p.s * (1.f - u)));
+        p.dl->AddLine(prev, q, Rgba(1.f, 0.97f, 0.8f, a), std::max(1.f, 2.4f * p.s * (1.f - u)));
+      }
+      prev = q;
+      hp = true;
+    }
+  }
+  p.Sprite(sGlow, C, Rs * 2.1f, Rgba(1.f, 0.82f, 0.36f, 0.6f * (1.f - Smooth((t - 0.15f) / 1.1f))));
+  Facets(p, sc, R, 0.5f + kChargeSeconds * 0.8f, 1.f, t, 0.6f * (1.f - Smooth(t / 0.4f)), 1.f, sh.serial);
+  for (int i = 0; i < 44; i++) {
+    const float a0 = rng.next() * 2.f * kPi, far = 0.5f + 2.7f * rng.next(), sz = 0.05f + 0.09f * rng.next(), ph = rng.next() * 6.f, life = 1.5f + 1.1f * rng.next();
+    const float u = EaseOut(t / 0.9f);
+    const ImVec2 q(C.x + std::cos(a0) * Rs * far * u, C.y + std::sin(a0) * Rs * far * 0.75f * u + Rs * 0.28f * t * t);
+    const float tw = 0.65f + 0.35f * std::sin(t * 9.f + ph);
+    p.Sprite(sStar, q, Rs * sz * 1.7f, Rgba(1.f, 0.86f, 0.42f, tw * (1.f - Smooth((t - life + 0.6f) / 0.6f))), ph);
+  }
+  const float flash = t < 0.1f ? 1.f : 1.f - Smooth((t - 0.1f) / 0.38f);
+  if (flash > 0.f) p.dl->AddRectFilled(ImVec2(0, 0), size, Rgba(1.f, 0.98f, 0.86f, 0.88f * flash));
+}
+
 struct Register {
   Register() { PortVideo_SetFrameDrawer(&Draw); }
 } sRegister;
@@ -1601,6 +1778,14 @@ void ZPower(void* fop) {
   sShow.zPower = true;
   sShow.phase = kLink;
   sShow.tLink = GameNow();
+}
+
+void UltraBurst(void* fop) {
+  if (!Enabled() || fop == nullptr) return;
+  Begin(fop);
+  std::lock_guard<std::mutex> l(sLock);
+  sShow.ultra = true;
+  sShow.trainerSeq = nullptr;
 }
 
 void SkipZ() {

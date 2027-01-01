@@ -332,8 +332,23 @@ uint8_t* Fsys_AddEntry(const uint8_t* data, size_t size, uint16_t id, uint32_t t
   if (!Fsys_Open(data, size, &fsys) || fsys.count == 0 || name == NULL || (contents == NULL && contentsSize != 0)) {
     return NULL;
   }
-  const uint32_t hdr = be32(data + kHeaderSizeField);
-  if (hdr < 0x60 || hdr > size || be32(data + kTablePointer) != fsys.entryTable) {
+  const uint32_t hdrField = be32(data + kHeaderSizeField);
+  uint32_t hdr = hdrField;
+  for (uint32_t i = 0; i < fsys.count; i++) {
+    FsysEntry e;
+    if (Fsys_Entry(&fsys, i, &e) && e.offset < hdr) {
+      hdr = e.offset;
+    }
+  }
+  if (hdrField - hdr >= 32 || (size_t)fsys.entryTable + 4 * (size_t)fsys.count > hdr) {
+    return NULL;
+  }
+  for (uint32_t i = 0; i < fsys.count; i++) {
+    if ((size_t)be32(data + fsys.entryTable + 4 * i) + kEntryHeaderSize > hdr) {
+      return NULL;
+    }
+  }
+  if (hdr < 0x60 || hdrField > size || be32(data + kTablePointer) != fsys.entryTable) {
     return NULL;
   }
   size_t dataEnd = hdr;
@@ -365,7 +380,7 @@ uint8_t* Fsys_AddEntry(const uint8_t* data, size_t size, uint16_t id, uint32_t t
   const size_t tableAt = (hdr + 3) & ~(size_t)3;
   const size_t nameAt = tableAt + 4 * (size_t)(fsys.count + 1);
   const size_t headerAt = (nameAt + nameLen + 3) & ~(size_t)3;
-  const size_t hdr2 = align_up(headerAt + kEntryHeaderSize);
+  const size_t hdr2 = hdr + align_up(headerAt + kEntryHeaderSize - hdr);
   const size_t delta = hdr2 - hdr;
   const size_t entryAt = align_up(keep + delta);
   const size_t total = align_up(entryAt + storedSize) + (footer ? kFooterSize : 0);
@@ -406,7 +421,7 @@ uint8_t* Fsys_AddEntry(const uint8_t* data, size_t size, uint16_t id, uint32_t t
   }
   put_be32(out + kCountField, fsys.count + 1);
   put_be32(out + kTablePointer, (uint32_t)tableAt);
-  put_be32(out + kHeaderSizeField, (uint32_t)hdr2);
+  put_be32(out + kHeaderSizeField, (uint32_t)align_up(hdr2));
   if (be32(data + 0x48) == hdr) {
     put_be32(out + 0x48, (uint32_t)hdr2);
   }

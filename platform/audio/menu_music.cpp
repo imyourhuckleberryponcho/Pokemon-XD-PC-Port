@@ -1,3 +1,5 @@
+#include "big_copy.h"
+
 #include <port_audio.h>
 #include <port_menu_music.h>
 
@@ -53,7 +55,7 @@ int sMode = PORT_MENU_MUSIC_STOP;
 
 struct Saved {
   void* block = nullptr;
-  std::vector<uint8_t> blockBytes, mem1, aram;
+  BigCopy blockBytes, mem1, aram;
   struct Extra {
     uint8_t* address;
     std::vector<uint8_t> bytes;
@@ -272,12 +274,12 @@ void PortMenuMusic_Begin(int mode) {
   }
   size_t blockSize = 0;
   sEngine->stateBlock(&sSaved.block, &blockSize);
-  const auto* block = static_cast<const uint8_t*>(sSaved.block);
-  sSaved.blockBytes.assign(block, block + blockSize);
-  const auto* mem1 = static_cast<const uint8_t*>(MEM1Start);
-  sSaved.mem1.assign(mem1, mem1 + kMem1Size);
-  if (auto* aram = static_cast<const uint8_t*>(ARGetStorageAddress())) {
-    sSaved.aram.assign(aram, aram + ARGetSize());
+  const void* aram = ARGetStorageAddress();
+  if (!sSaved.blockBytes.assign(sSaved.block, blockSize) || !sSaved.mem1.assign(MEM1Start, kMem1Size) || (aram != nullptr && !sSaved.aram.assign(aram, ARGetSize()))) {
+    PortAI_GhostRestore();
+    sSaved = Saved{};
+    Pause("no memory to set the sound engine aside");
+    return;
   }
   PortMenuMusicRange ranges[16];
   const size_t nRanges = sEngine->extraRanges != nullptr ? sEngine->extraRanges(ranges, 16) : 0;

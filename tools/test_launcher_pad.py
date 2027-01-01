@@ -33,6 +33,9 @@ import subprocess
 import sys
 import time
 
+
+BAR_SHORTCUT = 0 if sys.platform == 'darwin' else 1
+
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OK = True
@@ -252,7 +255,7 @@ def scenario_editsave(r):
     card = os.path.join(r.dir, 'appdata', 'Pokemon XD', 'USA', 'Card A')
     os.makedirs(card, exist_ok=True)
     shutil.copy2(os.path.join(entry, 'Card A', '01-GXXE-PokemonXD.gci'), card)
-    to_button = ['pad:right', 'pad:down:6', 'pad:right:4']
+    to_button = ['pad:right', 'pad:down:%d' % (5 + BAR_SHORTCUT), 'pad:right:4']
     r.run('|'.join(['size:1280x1000', 'padmode:on', 'update:no', 'disc:' + DISC.replace('\\', '/'), 'wait:disc', 'page:save', 'wait:save'] + to_button +
                    ['padwhere', 'pad:a', 'pad:down', 'padwhere', shot('edit_1'), 'pad:down:2', 'pad:a', 'padwhere', shot('edit_2'),
                     'pad:right', 'padwhere', 'pad:b', 'padwhere', shot('edit_closed'),
@@ -751,7 +754,7 @@ def scenario_dstrade(r):
     ds = os.path.join(r.dir, 'ds.sav')
     subprocess.check_call([os.path.join(BUILD_DIR[0], 'ds_test_save.exe'), ds, 'b2w2', 'party:133,lvl=25', 'party:25,lvl=20', 'box:1.1:132,lvl=30'])
     steps = ['size:1900x1300', 'padmode:on'] + UPD + ['disc:' + DISC.replace(chr(92), '/'), 'wait:disc', 'page:save', 'wait:save']
-    steps += ['pad:b', 'pad:right', 'pad:down', 'pad:a', 'wait:save', 'pad:down:4', 'padwhere', 'pad:right:6', 'padwhere', shot('dstrade_button'),
+    steps += ['pad:b', 'pad:right', 'pad:down', 'pad:a', 'wait:save', 'pad:down:%d' % (3 + BAR_SHORTCUT), 'padwhere', 'pad:right:6', 'padwhere', shot('dstrade_button'),
               'pad:a', 'wait:save', 'padwhere', 'pad:down', 'padwhere', 'dsfile:' + ds.replace(chr(92), '/'), 'wait:save', 'padwhere'] + ['pad:down', 'padwhere'] * 5 + [shot('dstrade_page'), 'pad:a', 'wait:save', 'quit']
     r.run('|'.join(steps), timeout=300)
     wheres = re.findall(r'pad focus: window "([^"]*)"', r.log)
@@ -765,7 +768,7 @@ def scenario_dstrade(r):
 
     before = open(ds, 'rb').read()
     steps = ['size:1900x1300', 'padmode:on'] + UPD + ['disc:' + DISC.replace(chr(92), '/'), 'wait:disc', 'page:save', 'wait:save']
-    steps += ['pad:b', 'pad:right', 'pad:down', 'pad:a', 'wait:save', 'pad:down:4', 'pad:right:6', 'pad:a', 'wait:save', 'pad:down', 'dsfile:' + ds.replace(chr(92), '/'), 'wait:save',
+    steps += ['pad:b', 'pad:right', 'pad:down', 'pad:a', 'wait:save', 'pad:down:%d' % (3 + BAR_SHORTCUT), 'pad:right:6', 'pad:a', 'wait:save', 'pad:down', 'dsfile:' + ds.replace(chr(92), '/'), 'wait:save',
               'pad:down', 'pad:right', 'pad:a', 'wait:save', shot('dstrade_send'), 'padwhere'] + ['pad:down', 'padwhere'] * 5 + [shot('dstrade_send_button'), 'pad:a', 'wait:save', shot('dstrade_sent'), 'quit']
     r.run('|'.join(steps), timeout=300)
     check(r.has(r'ds: sending: '), 'the pad reaches "Send to the DS save" and A lists the Pokemon of this save')
@@ -821,7 +824,7 @@ def scenario_modgames(r):
     check(os.path.exists(os.path.join(r.shots, 'modgames_1.png')), 'the Mods page with "Works with" lines was drawn (modgames_1.png)')
 
 
-PAD_DOWN_TO_REMOVE = 7
+PAD_DOWN_TO_REMOVE = 6 + BAR_SHORTCUT
 PAD_DOWN_TO_ALLOW = 6
 
 def scenario_extrausum(r):

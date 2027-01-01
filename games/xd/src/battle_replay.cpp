@@ -241,6 +241,7 @@ void FillHeader(File& f, const Recording& r, uint32_t result, bool complete) {
   f.Set("randomizer", xd::pt::LoadedRandomizer());
   if (!xd::pt::LoadedMoreShadows().empty()) f.Set("more_shadows", xd::pt::LoadedMoreShadows());
   f.Set("challenges", ActiveChallenges());
+  f.Set("ability_moves", "1");
   f.Set("sure_hits", "1");
   if (r.caughtSpecies >= 0) f.Set("caught_species", std::to_string(r.caughtSpecies));
   f.Set("seed", Hex8(r.seed0));
@@ -740,6 +741,10 @@ bool SureHits() {
   if (P.on && !P.liveNet) return P.file.Get("sure_hits") == "1";
   return xd::online::SureHits();
 }
+bool AbilityMoveRules() {
+  if (P.on && !P.liveNet) return P.file.Get("ability_moves") == "1";
+  return xd::online::AbilityMoveRules();
+}
 void CosmeticDrawn() {
   if (Recording_()) ++sCosCount;
 }
@@ -925,7 +930,7 @@ void BattleEnd(uint32_t result) {
 
 namespace {
 struct OnlineRec {
-  bool on = false, host = false, sureHits = false, sureHitUsed = false;
+  bool on = false, host = false, sureHits = false, sureHitUsed = false, abilityMoves = false;
   std::string rules, rulesKey, previewText;
   int protocol = 0;
   int partyHost = 0, partyGuest = 0;
@@ -970,7 +975,7 @@ void OnlineRulesKey(const std::string& key) {
   if (O.on) O.rulesKey = key;
 }
 void OnlineChoice(uint32_t seq, const std::string& line) {
-  if (O.on) { O.choices[seq] = line; O.sureHits = xd::online::SureHits(); }
+  if (O.on) { O.choices[seq] = line; O.sureHits = xd::online::SureHits(); O.abilityMoves = xd::online::AbilityMoveRules(); }
 }
 void SureHitUsed() {
   if (Recording_()) R.sureHitUsed = true;
@@ -997,6 +1002,7 @@ void OnlineSave(const OnlineRec& r, uint32_t result, bool complete, bool prune) 
   f.Set("rules", r.rules);
   f.Set("rules_key", r.rulesKey);
   if (r.sureHits) f.Set("sure_hits", "1");
+  if (r.abilityMoves) f.Set("ability_moves", "1");
   if (r.protocol > 0) f.Set("protocol", std::to_string(r.protocol));
   if (!r.previewText.empty()) f.Set("preview", r.previewText);
   f.Set("party", std::to_string(r.partyHost) + "," + std::to_string(r.partyGuest));

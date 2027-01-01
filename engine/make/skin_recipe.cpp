@@ -339,7 +339,7 @@ void Geometry(Glb& g,pbr::Model& m,const Rig* rig,int size) {
           tri[c]=Index(indices[i+c]);
           Require(size_t(tri[c])<n,"Triangle index outside the mesh.");
         }
-        if(det<0) std::swap(tri[1],tri[2]);
+        if(!(det<0)) std::swap(tri[1],tri[2]);
         mesh.tris.push_back(tri);
       }
       m.meshes.push_back(std::move(mesh));
@@ -735,14 +735,24 @@ Data ExportSkin(const Data& base,const Data& file,const SkinRecipe& recipe) {
   }
   Glb glb(file);
   if(recipe.autoRig) {
-    pbr::Model replacement;
-    replacement.joints=src.model.joints;
-    replacement.skeleton_root=src.model.skeleton_root;
-    Geometry(glb,replacement,nullptr,recipe.textureSize);
-    AlignToBase(src.model,replacement,recipe);
-    AutoWeight(src.model,replacement,recipe.weightEdits,recipe.weightStrokes);
-    replacement.animations=std::move(src.model.animations);
-    src.model=std::move(replacement);
+    pbr::Model fitted;
+    fitted.joints=src.model.joints;
+    fitted.skeleton_root=src.model.skeleton_root;
+    Geometry(glb,fitted,nullptr,recipe.textureSize);
+    AlignToBase(src.model,fitted,recipe);
+    constexpr int steps[][2]={{4,40},{3,12},{2,6}};
+    for(const auto& [most,parts]:steps) {
+      pbr::Model replacement=fitted;
+      AutoWeight(src.model,replacement,recipe.weightEdits,recipe.weightStrokes,most,parts);
+      replacement.animations=src.model.animations;
+      Data asset;
+      SkinStream{asset,false}.Transfer(replacement,recipe);
+      if(most==2) return asset;
+      try {
+        ApplySkin(base,asset);
+        return asset;
+      } catch(const std::runtime_error&) {}
+    }
   } else {
     Rig rig(glb,src.model,recipe.boneMap);
     const double height=recipe.fitHeight?BindHeight(src.model):0;

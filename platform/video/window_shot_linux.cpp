@@ -33,6 +33,7 @@ bool PortShot_SavePng(const wchar_t* path, const uint8_t* rgba, uint32_t w, uint
 #endif
 
 #include <port_freeze.h>
+#include <port_photo.h>
 
 namespace {
 struct RgbaAsk {
@@ -540,6 +541,7 @@ void FrameImpl() {
   sColourFreeze = 0;
   if (const char* fail = std::getenv("XD_TEST_SHOT_FAIL"); fail != nullptr && std::strcmp(fail, "alloc") == 0) throw std::bad_alloc();
   const bool accepted = WriteAndCapture(frame, size);
+  PortPhoto_LiveAgain();
   PortFreeze_RedrawEnd();
   sRedrawOpen = false;
   ColourAsked(accepted);

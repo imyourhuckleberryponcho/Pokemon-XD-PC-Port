@@ -101,7 +101,7 @@ const char* PortXD_CheatsUsedAt(size_t i);
 void PortXD_CheatsSetUsed(const char* const* lines, size_t count);
 const char* PortXD_CheatsStateText(void);
 void PortXD_CheatsApplyState(const char* text);
-void PortXD_CheatsAllOff(void);
+void PortXD_CheatsNewGame(void);
 int PortXD_CheatsWarned(void);
 void PortXD_CheatsSetWarned(int warned);
 bool PortXD_CheatHidesStart(void);
@@ -170,10 +170,12 @@ bool WriteSetup(const fs::path& file, const ep::Setup& setup) {
   if (ok && sLooksBaseline.find(file.generic_string()) == sLooksBaseline.end()) NoteLooksBaseline(file, stamped);
   return ok;
 }
+bool sCheatsOfCard = false;
 void AdoptCheats(const ep::Setup* setup) {
+  sCheatsOfCard = setup != nullptr;
   if (setup == nullptr) {
     PortXD_CheatsSetUsed(nullptr, 0);
-    PortXD_CheatsAllOff();
+    PortXD_CheatsNewGame();
     PortXD_CheatsSetWarned(0);
     return;
   }
@@ -2188,6 +2190,7 @@ void PendingSetupKept(const fs::path& f) {
   if (sSetupRetry > 0) PortXD_ShowNote(Tr("The save's setup file was written this time."), 4.f);
   sCardSetup = sPendingSetup;
   sCardState = CardState::Setup;
+  sCheatsOfCard = true;
   sPending = false;
   sSetupRetry = 0;
   if (sRestarted) {
@@ -2542,6 +2545,7 @@ void PortXD_PlaythroughSaveWritten(const uint8_t* file, size_t size) {
                      f.wstring().c_str());
         Note("setup kept for " + id.trainer + " (new game, no setup screen): " + ep::Label(s));
         sCardSetup = s;
+        sCheatsOfCard = true;
         sCardState = CardState::Setup;
         if (sChosen == Chosen::None) {
           sChosen = Chosen::NewGame;
@@ -2748,6 +2752,7 @@ void PortXD_PlaythroughFrame(void) {
 
 void PortXD_PlaythroughCheatsChanged(void) {
   if (sCardState != CardState::Setup || !sCardId.found) return;
+  if (!sCheatsOfCard) return;
   if (!WriteSetup(xp::SetupFileFor(sCardId), sCardSetup)) {
     std::fprintf(stderr, "[playthrough] could not write %ls\n", xp::SetupFileFor(sCardId).wstring().c_str());
   }

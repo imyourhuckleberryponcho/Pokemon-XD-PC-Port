@@ -1,6 +1,7 @@
 #include "xd_critical_capture.h"
 
 #include "xd_safari.h"
+#include "xd_speedrun.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
@@ -78,6 +79,15 @@ size_t sNextScheduled = 0;
 std::string sStatus;
 bool sWindowOnStart = false;
 bool sStandIn = false;
+constexpr const char* kTitleMenuEnv = "XD_CHEATS_AT_TITLE";
+bool sPlaythroughChosen = false;
+void SetTitleMenu(bool on) {
+#ifdef _WIN32
+  _putenv_s(kTitleMenuEnv, on ? "1" : "");
+#else
+  if (on) setenv(kTitleMenuEnv, "1", 1); else unsetenv(kTitleMenuEnv);
+#endif
+}
 bool sWarned = false;
 
 bool EnvIs(const char* name, const char* value) {
@@ -342,6 +352,10 @@ void PortXD_CheatsFrame(void) {
   while (sNextScheduled < sScheduled.size() && sScheduled[sNextScheduled].frame <= frame) {
     ReplayLine(sScheduled[sNextScheduled++].action);
   }
+  if (!sPlaythroughChosen && xd::speedrun::FieldMapUp()) {
+    sPlaythroughChosen = true;
+    SetTitleMenu(false);
+  }
   const uint32_t presses = PortSpeedups_CheatMenuPresses();
   if (!sEnabledNow.load()) {
     sShown = false;
@@ -352,7 +366,10 @@ void PortXD_CheatsFrame(void) {
     sShown = true;
     sStandIn = true;
   }
-  if (presses > 0 && !sStandIn && !PortXD_OpenCheatMenu()) std::fprintf(stderr, "[cheats] the cheat menu could not open now (another page is open)\n");
+  if (presses > 0 && !sStandIn) {
+    if (!PortXD_OpenCheatMenu()) std::fprintf(stderr, "[cheats] the cheat menu could not open now (another page is open)\n");
+    else if (!sPlaythroughChosen) SetTitleMenu(true);
+  }
   if (presses > 0 && sStandIn) sShown = !sShown;
   if (sStandIn && sShown && ImGui::GetCurrentContext() != nullptr) DrawWindow();
 }
@@ -411,6 +428,8 @@ const char* PortXD_CheatsStateText(void) {
   return text.c_str();
 }
 void PortXD_CheatsApplyState(const char* text) {
+  sPlaythroughChosen = true;
+  SetTitleMenu(false);
   es::Registry& r = es::Global();
   if (!r.Bool("cheats.enabled").Get()) return;
   for (int i = 0; i < kCount; i++) {
@@ -426,7 +445,15 @@ void PortXD_CheatsApplyState(const char* text) {
     if (eq != std::string::npos) r.SetFromText("cheats." + part.substr(0, eq), part.substr(eq + 1));
   }
 }
-void PortXD_CheatsAllOff(void) {
+void PortXD_CheatsNewGame(void) {
+  sPlaythroughChosen = true;
+  static bool chosen = false;
+  chosen = sEnabledNow.load() && (chosen || EnvIs(kTitleMenuEnv, "1"));
+  SetTitleMenu(false);
+  if (chosen) {
+    std::fprintf(stderr, "[cheats] the cheats chosen at the title stay on (%s)\n", PortXD_CheatsStateText());
+    return;
+  }
   es::Registry& r = es::Global();
   for (int i = 0; i < kCount; i++) {
     const std::string id = i == kWin ? "cheats.win_battles" : kInfo[i].setting;

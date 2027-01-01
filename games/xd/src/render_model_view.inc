@@ -87,7 +87,8 @@ void Update(_GSmodel* model) {
     if(warmup<14) {out.writingImage.store(0);return;}
     out.width=out.height=side;
     out.missing=joints.size()!=motion.bones || layout->animIndex!=int(motion.slot);
-    if(!out.serial) std::fprintf(stderr,"[editor] %zu joints, expected %u, %u slots\n",joints.size(),motion.bones,layout->animCount);
+    if(!out.serial) std::fprintf(stderr,"[editor] %zu joints, expected %u, %u slots (model flags %X, top joint flags %X)\n",joints.size(),motion.bones,layout->animCount,
+        unsigned(layout->flags),layout->jobj?static_cast<Joint*>(layout->jobj)->flags:0u);
     ++out.serial;
   }
   out.writingImage.store(0);

@@ -15260,8 +15260,8 @@
 = Cheat: maxed EVs
 > チート：努力値を最大に
 
-= Pokemon you receive from now on have every effort value at the game's maximum (100).
-> これから受け取るポケモンの努力値はすべてゲームの最大値（100）になります。
+= Pokemon you receive from now on have 85 effort points in every stat: 510 in all, the most the game allows.
+> これから受け取るポケモンの努力値は全能力85ずつ、合計510（ゲームの上限）になります。
 
 = Cheat: no damage taken
 > チート：ダメージを受けない

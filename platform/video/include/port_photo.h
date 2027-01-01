@@ -29,6 +29,7 @@ bool PortPhoto_LiveBefore(void);
 bool PortPhoto_LiveAfter(void);
 void PortPhoto_LiveStep(float seconds, float share);
 void PortPhoto_LiveView(bool camera);
+void PortPhoto_LiveAgain(void);
 
 #ifdef __cplusplus
 }

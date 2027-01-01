@@ -124,6 +124,7 @@ void PortXD_PoolExp(void* poke, uint32_t data) {
   pokemon_SetPoolExp(poke, data);
 }
 
+int32_t PortXD_RealHeroGet(void* hero, void* pokemon, uint8_t allowPCBox);
 int32_t PortXD_RealHeroCatch(void* hero, void* pokemon, uint32_t a3, uint32_t a4, uint8_t allowPCBox);
 void pokemonBiosSetMaxHpRnd(void* p, uint16_t v);
 void pokemonBiosSetPhyAtkRnd(void* p, uint16_t v);
@@ -144,7 +145,7 @@ int32_t pokemon_GetHp(void* p);
 int32_t pokemon_GetMaxHp(void* p);
 void pokemon_SetHp(void* p, uint16_t v);
 
-int32_t heroCatchPokemon(void* hero, void* pokemon, uint32_t a3, uint32_t a4, uint8_t allowPCBox) {
+static void ReceivedCheats(void* hero, void* pokemon) {
   if ((PortXD_CheatOn(kIvs) || PortXD_CheatOn(kEvs)) && pokemon != nullptr && pokemonBiosGetPokemonDataId(pokemon) != 0 &&
       pokemonIsDarkPokemon(pokemon) == 0 && heroGetStatus(hero, 3, 0) == heroGetStatus(nullptr, 3, 0)) {
     const int32_t hp = pokemon_GetHp(pokemon), maxHp = pokemon_GetMaxHp(pokemon);
@@ -153,15 +154,24 @@ int32_t heroCatchPokemon(void* hero, void* pokemon, uint32_t a3, uint32_t a4, ui
       pokemonBiosSetSpeAtkRnd(pokemon, 31); pokemonBiosSetSpeDefRnd(pokemon, 31); pokemonBiosSetNimblenessRnd(pokemon, 31);
     }
     if (PortXD_CheatOn(kEvs)) {
-      pokemonBiosSetMaxHpEffort(pokemon, 100); pokemonBiosSetPhyAtkEffort(pokemon, 100); pokemonBiosSetPhyDefEffort(pokemon, 100);
-      pokemonBiosSetSpeAtkEffort(pokemon, 100); pokemonBiosSetSpeDefEffort(pokemon, 100); pokemonBiosSetNimblenessEffort(pokemon, 100);
+      pokemonBiosSetMaxHpEffort(pokemon, 85); pokemonBiosSetPhyAtkEffort(pokemon, 85); pokemonBiosSetPhyDefEffort(pokemon, 85);
+      pokemonBiosSetSpeAtkEffort(pokemon, 85); pokemonBiosSetSpeDefEffort(pokemon, 85); pokemonBiosSetNimblenessEffort(pokemon, 85);
     }
     pokemonResetBasisStatus(pokemon);
     const int32_t newMax = pokemon_GetMaxHp(pokemon);
     if (maxHp > 0 && hp > 0) pokemon_SetHp(pokemon, static_cast<uint16_t>(std::max<int64_t>(1, static_cast<int64_t>(hp) * newMax / maxHp)));
     std::fprintf(stderr, "[cheats] received Pokemon %u: IVs %s, EVs %s\n", pokemonBiosGetPokemonDataId(pokemon), PortXD_CheatOn(kIvs) ? "31" : "as drawn",
-                 PortXD_CheatOn(kEvs) ? "100" : "as drawn");
+                 PortXD_CheatOn(kEvs) ? "85" : "as drawn");
   }
+}
+
+int32_t heroGetPokemon(void* hero, void* pokemon, uint8_t allowPCBox) {
+  ReceivedCheats(hero, pokemon);
+  return PortXD_RealHeroGet(hero, pokemon, allowPCBox);
+}
+
+int32_t heroCatchPokemon(void* hero, void* pokemon, uint32_t a3, uint32_t a4, uint8_t allowPCBox) {
+  ReceivedCheats(hero, pokemon);
   xd::forms::SexLookSync(pokemon);
   return PortXD_RealHeroCatch(hero, pokemon, a3, a4, allowPCBox);
 }

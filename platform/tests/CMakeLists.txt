@@ -83,6 +83,8 @@ target_link_libraries(platform_dsp_reference PUBLIC platform_dsp)
 add_executable(dsp_equiv_test dsp_equiv_test.cpp)
 target_link_libraries(dsp_equiv_test PRIVATE platform_dsp platform_dsp_reference)
 
+add_executable(big_copy_test big_copy_test.cpp)
+
 add_executable(async_callbacks_test async_callbacks_test.cpp)
 target_link_libraries(async_callbacks_test PRIVATE platform_sdk aurora::dvd aurora::core aurora::os)
 aurora_copy_runtime_dlls(async_callbacks_test)

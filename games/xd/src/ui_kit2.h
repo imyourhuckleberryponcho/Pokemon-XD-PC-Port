@@ -30,6 +30,8 @@ std::vector<uint8_t> DiscFile(const char* name);
 bool RawTexture(uint32_t resId, std::vector<uint8_t>& out);
 bool DecodeTexture(const uint8_t* texture, size_t size, std::vector<uint8_t>& rgba, int& w, int& h);
 
+bool FacePicture(uint32_t texId, std::vector<uint8_t>& rgba, int& w, int& h);
+
 void Reset();
 int Count();
 

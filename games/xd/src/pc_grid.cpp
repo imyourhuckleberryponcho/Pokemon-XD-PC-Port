@@ -1,3 +1,4 @@
+#include <aurora/imgui.h>
 #include <dolphin/pad.h>
 #include <imgui.h>
 #include <port_imgui.h>
@@ -6,6 +7,7 @@
 #include <settings.h>
 
 #include "memo_sprites.h"
+#include "ui_kit2.h"
 #include "xd_pokedex.h"
 #include "xd_ui.h"
 
@@ -15,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -26,9 +29,13 @@ void* savedataGetStatus(int32_t, int32_t);
 void* pcboxGetPokemonBoxName(void* base, int8_t box);
 uint8_t pokemonCheckValid(void* pokemon);
 uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
+uint8_t pokemonBiosGetTamagoFlag(void* pokemon);
+uint32_t menuFaceGetID(void* pokemon);
+uint32_t menuFaceGetTexID(uint16_t face);
 void PortVideo_SetFrameDrawer(void (*draw)());
 void PortInput_SetPadObserver(void (*observer)(const PADStatus* status));
 }
+bool menuFaceBiosGetRareFlag(uint16_t face);
 
 namespace {
 
@@ -61,6 +68,8 @@ bool MainState(int* box = nullptr) {
 struct BoxView {
   std::string name;
   uint16_t species[kSlots] = {};
+  uint16_t face[kSlots] = {};
+  bool egg[kSlots] = {};
   int used = 0;
 };
 
@@ -86,9 +95,44 @@ BoxView ReadBox(int b) {
     void* p = rec + kFirstPokemon + static_cast<size_t>(i) * kPokemonBytes;
     if (pokemonCheckValid(p) == 0) continue;
     v.species[i] = pokemonBiosGetPokemonDataId(p);
+    v.face[i] = static_cast<uint16_t>(menuFaceGetID(p));
+    v.egg[i] = pokemonBiosGetTamagoFlag(p) != 0;
     v.used++;
   }
   return v;
+}
+
+struct FaceTex {
+  ImTextureID tex{};
+  bool ok = false;
+};
+std::map<uint16_t, FaceTex> sFaces;
+
+enum class Drawn { Yes, None, Later };
+Drawn DrawFace(ImDrawList* dl, uint16_t face, float cx, float cy, float size, int* budget) {
+  if (face == 0) return Drawn::None;
+  auto it = sFaces.find(face);
+  if (it == sFaces.end()) {
+    if (*budget <= 0) return Drawn::Later;
+    --*budget;
+    FaceTex f;
+    std::vector<uint8_t> all;
+    int w = 0, h = 0;
+    constexpr int kTile = 42;
+    const uint32_t id = menuFaceGetTexID(face);
+    if (id != 0 && xd::kit2::FacePicture(id, all, w, h) && w >= kTile && h >= kTile) {
+      const int top = menuFaceBiosGetRareFlag(face) && h >= 2 * kTile ? kTile : 0;
+      std::vector<uint8_t> part(static_cast<size_t>(kTile) * kTile * 4);
+      for (int y = 0; y < kTile; y++) std::memcpy(&part[static_cast<size_t>(y) * kTile * 4], &all[(static_cast<size_t>(top + y) * w) * 4], kTile * 4);
+      f.tex = aurora_imgui_add_texture(kTile, kTile, part.data());
+      f.ok = true;
+    }
+    if (!f.ok) std::fprintf(stderr, "[pc grid] no picture for face row %u (texture %08X, %zu bytes, %d x %d)\n", face, id, all.size(), w, h);
+    it = sFaces.emplace(face, f).first;
+  }
+  if (!it->second.ok) return Drawn::None;
+  dl->AddImage(it->second.tex, xd::ui::At(cx - size / 2, cy - size / 2), xd::ui::At(cx + size / 2, cy + size / 2), ImVec2(.5f / 42.f, .5f / 42.f), ImVec2(41.5f / 42.f, 41.5f / 42.f));
+  return Drawn::Yes;
 }
 
 struct Layout {
@@ -117,7 +161,7 @@ Layout LayoutFor(int n) {
 
 struct Page {
   int count = 8, cursor = 0, current = 0;
-  int loadTick = 0;
+  bool told = false;
   std::vector<BoxView> boxes;
   bool chosen = false;
 };
@@ -144,7 +188,9 @@ void PageOpen(void*) {
 constexpr uint8_t kWhite[4] = {0xF4, 0xF4, 0xF4, 0xFF};
 constexpr uint8_t kGoldC[4] = {0xFF, 0xD8, 0x68, 0xFF};
 
-void DrawBox(ImDrawList* dl, const Layout& l, int b, float x, float y, bool sel, int* budget) {
+struct Count { int shown = 0, balls = 0, later = 0; };
+
+void DrawBox(ImDrawList* dl, const Layout& l, int b, float x, float y, bool sel, int* budget, Count* count) {
   const BoxView& v = P.boxes[static_cast<size_t>(b)];
   const bool cur = b == P.current;
   const float wallY = y + l.bar, wallH = l.wallH;
@@ -157,9 +203,11 @@ void DrawBox(ImDrawList* dl, const Layout& l, int b, float x, float y, bool sel,
   for (int i = 0; i < kSlots; i++) {
     if (v.species[i] == 0) continue;
     const float cx = wx + px * (static_cast<float>(i % 6) + 0.5f), cy = wallY + py * (static_cast<float>(i / 6) + 0.5f);
-    if (!xd::pokedex::SmallPicture(dl, v.species[i], cx, cy, size, budget)) {
-      xd::ui::BallMark(dl, cx, cy, std::max(4.f, size * 0.6f));
-    }
+    const Drawn face = DrawFace(dl, v.face[i], cx, cy, size, budget);
+    if (face == Drawn::Yes) { count->shown++; continue; }
+    if (face == Drawn::Later) { count->later++; continue; }
+    if (!v.egg[i] && xd::pokedex::SmallPicture(dl, v.species[i], cx, cy, size, budget)) count->shown++;
+    else count->balls++, xd::ui::BallMark(dl, cx, cy, std::max(4.f, size * 0.6f));
   }
   const float s = l.small ? 0.42f : 0.62f;
   std::string name = v.name.empty() ? Tr("BOX") + " " + std::to_string(b + 1) : v.name;
@@ -191,10 +239,15 @@ bool PageFrame(void*, const PortMenuInput* in) {
   Pill(dl, 52.f, 40.f, 262.f, 74.f);
   constexpr uint8_t kPink[4] = {0xFF, 0x70, 0xB0, 0xFF};
   xd::ui::Text(dl, 70.f, 46.f, Tr("Choose a box"), kPink, 0.95f, 170.f, 1);
-  int budget = 12;
+  int budget = 24;
+  Count count;
   for (int b = 0; b < P.count; b++) {
     const int c = b % l.cols, r = b / l.cols;
-    DrawBox(dl, l, b, l.x0 + c * (l.cw + l.gapX), l.y0 + r * (l.ch + l.gapY), b == P.cursor, &budget);
+    DrawBox(dl, l, b, l.x0 + c * (l.cw + l.gapX), l.y0 + r * (l.ch + l.gapY), b == P.cursor, &budget, &count);
+  }
+  if (!P.told && count.later == 0 && budget > 0) {
+    P.told = true;
+    std::fprintf(stderr, "[pc grid] pictures shown: %d, Poke Balls: %d\n", count.shown, count.balls);
   }
   Pill(dl, 222.f, 410.f, 432.f, 452.f);
   xd::ui::Prompt(dl, 240.f, 433.f, {"A"}, Tr("GO TO BOX"));

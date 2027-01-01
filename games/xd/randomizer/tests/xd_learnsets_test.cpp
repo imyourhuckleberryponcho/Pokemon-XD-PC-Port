@@ -165,6 +165,30 @@ int main() {
     check(xl::Build(sorted, gen4Only) == xl::Build(unsorted, gen4Only), "a list out of level order gives the game the same row");
   }
 
+  {
+    using V = std::vector<uint32_t>;
+    const xl::Moves all{true, true}, gen3{false, false};
+    const auto any = [](uint32_t) { return true; };
+    check(xl::EvolutionMovesOf(134, all, any) == V{55} && xl::EvolutionMovesOf(135, all, any) == V{84} && xl::EvolutionMovesOf(136, all, any) == V{52} &&
+              xl::EvolutionMovesOf(196, all, any) == V{93} && xl::EvolutionMovesOf(197, all, any) == V{228} && xl::EvolutionMovesOf(470, all, any) == V{75} &&
+              xl::EvolutionMovesOf(471, all, any) == V{196} && xl::EvolutionMovesOf(700, all, any) == V{604},
+          "evolution moves: all eight of the Eevee family (Water Gun, Thunder Shock, Ember, Confusion, Pursuit, Razor Leaf, Icy Wind, Fairy Wind)");
+    check(xl::EvolutionMovesOf(700, gen3, any).empty() && xl::EvolutionMovesOf(133, all, any).empty() && xl::EvolutionMovesOf(0, all, any).empty() && xl::EvolutionMovesOf(2000, all, any).empty(),
+          "evolution moves: none for a move the playthrough lacks, for a species that is no evolution and for a number outside the table");
+    check(xl::EvolutionMovesOf(26, all, [](uint32_t m) { return m != 94; }).empty(), "evolution moves: a move the row's own list does not have is not offered (Raichu: Psychic is its Alolan form's)");
+    check(xl::EvolutionMovesOf(745, all, any) == V{37} && xl::EvolutionMovesOf(745, all, [](uint32_t m) { return m == 729; }) == V{729}, "evolution moves: Dusk Lycanroc has Thrash alone, the Midday form Accelerock");
+    std::vector<xl::Raw> raw7;
+    bool same = xl::BuiltIn(7, raw7);
+    for (const xl::Raw& r : raw7) {
+      V zero;
+      for (const auto& [level, move] : r.entries) if (level == 0 && xl::GameMove(move, all) != 0) zero.push_back(xl::GameMove(move, all));
+      const auto row = xl::Build(r, all);
+      const V got = xl::EvolutionMovesOf(r.national, all, [&](uint32_t m) { return std::any_of(row.begin(), row.end(), [m](const auto& e) { return e.second == m; }); });
+      same = same && got == zero;
+    }
+    check(same, "evolution moves: for 1-493 exactly the level 0 rows of the Gen 7 lists");
+  }
+
   const auto& sc = xd::randomizer::GetSchema();
   engine::randomizer::Settings s;
   check(s.Get(sc, "learnsets") == 0, "the randomizer's \"learnsets\" switch is 0 (the game's own lists) by default");

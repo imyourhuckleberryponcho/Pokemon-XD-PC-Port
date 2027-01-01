@@ -25,6 +25,7 @@ struct BattleTransport {
 bool Active();
 bool RoomZMoves();
 bool SureHits();
+bool AbilityMoveRules();
 int ChoosingSide();
 
 struct Pick { int box = -1; int slot = 0; };

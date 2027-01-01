@@ -128,6 +128,31 @@ bool RawTexture(uint32_t resId, std::vector<uint8_t>& out) {
 
 bool DecodeTexture(const uint8_t* texture, size_t size, std::vector<uint8_t>& rgba, int& w, int& h) { return DecodeToRgba(texture, size, rgba, w, h); }
 
+bool FacePicture(uint32_t texId, std::vector<uint8_t>& rgba, int& w, int& h) {
+  static std::vector<uint8_t> bytes;
+  static FsysArchive fsys{};
+  static std::map<uint32_t, uint32_t> entries;
+  static bool tried = false;
+  if (!tried) {
+    tried = true;
+    bytes = ReadDiscFile("poke_face.fsys");
+    if (!bytes.empty() && Fsys_Open(bytes.data(), bytes.size(), &fsys)) {
+      for (uint32_t i = 0; i < fsys.count; i++) {
+        FsysEntry e;
+        if (Fsys_Entry(&fsys, i, &e) && e.type == 9) entries.emplace(e.id, i);
+      }
+    }
+  }
+  const auto it = entries.find(texId > 0xFFFF ? texId >> 16 : texId);
+  if (it == entries.end()) return false;
+  uint32_t size = 0;
+  uint8_t* data = Fsys_Extract(&fsys, it->second, &size);
+  if (data == nullptr) return false;
+  const bool ok = DecodeToRgba(data, size, rgba, w, h);
+  std::free(data);
+  return ok;
+}
+
 const Image& Texture(uint32_t resId) {
   const auto it = sImages.find(resId);
   if (it != sImages.end()) return it->second;
